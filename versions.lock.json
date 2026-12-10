@@ -1,11 +1,11 @@
 {
   "$comment": "Release tag of each app, newest (the deployed one) first, at most 3. Updated daily by .github/workflows/update.yml; edit the first tag to pin a version.",
   "apps": {
-    "photocraft": ["v0.24.4","v0.24.3","v0.24.1"],
+    "photocraft": ["v0.24.6","v0.24.4","v0.24.3"],
     "vectorcraft": ["v0.25.3","v0.25.2","v0.25.1"],
     "designcraft": ["v0.22.0","v0.21.1","v0.20.1"],
     "lightcraft": ["v0.22.0","v0.21.1","v0.20.0"],
-    "lightcraft-classic": ["v26.49.3","v26.49.2","v26.49.1"],
+    "lightcraft-classic": ["v26.50.1","v26.49.3","v26.49.2"],
     "filmcraft": ["v0.21.1","v0.21.0","v0.20.1"],
     "effectcraft": ["v0.26.0","v0.25.1","v0.24.1"],
     "pdfcraft": ["v0.23.2","v0.23.1","v0.23.0"],
@@ -13,7 +13,7 @@
     "gridcraft": ["v0.20.0","v0.19.1","v0.18.0"],
     "deckcraft": ["v0.20.0","v0.19.1","v0.18.1"],
     "cadcraft": ["v0.21.0","v0.20.1","v0.19.0"],
-    "solidcraft": ["v0.59.0","v0.58.0","v0.57.0"],
+    "solidcraft": ["v0.60.2","v0.59.0","v0.58.0"],
     "soundcraft": ["v0.21.0","v0.20.1","v0.19.0"],
     "lemon-studio": ["v0.0.1-web.26","v0.0.1-web.25","v0.0.1-web.8"],
     "figcraft": ["v0.20.0","v0.19.0","v0.18.1"]
