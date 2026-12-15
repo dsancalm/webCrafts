@@ -26,6 +26,12 @@ jobs:
           node-version: 22
           cache: npm
 
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: release-zips-${{ hashFiles('versions.lock.json', 'apps.json') }}
+          restore-keys: release-zips-
+
       - run: npm ci
 
       - name: Unit tests
@@ -38,7 +44,8 @@ jobs:
 
       # Opens every app in headless Chrome under the same /<repo>/ path Pages uses. A failure here is
       # reported (job summary, screenshots artifact) but doesn't hold back the deploy: an upstream release
-      # with a problem shouldn't keep every other app from updating.
+      # with a problem shouldn't keep every other app from updating. (update.yml --verify checks new
+      # releases before promoting them, so this is the last line of defense, not the first.)
       - name: Smoke test in Chrome
         continue-on-error: true
         run: node scripts/smoke.mjs --screenshots smoke

@@ -154,3 +154,25 @@ test('build.mjs installs the versions in versions.lock.json', async () => {
     gh.close()
   }
 })
+
+// `pin` in apps.json wins over versions.lock.json: it is the version the update check keeps the lock on too.
+test('build.mjs installs the release an app is pinned to', async () => {
+  const page = (title) => `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head><body></body></html>`
+  const release = (tag, date) => ({ tag_name: tag, published_at: date, prerelease: false, assets: [{ name: `app-web-${tag}.zip`, state: 'uploaded', zip: makeZip({ 'index.html': page(tag) }) }] })
+  const gh = await fakeGitHub({ 'o/pinned': [release('v3', '2026-10-03T00:00:00Z'), release('v2', '2026-10-02T00:00:00Z')] })
+  const dir = tempDir()
+  const catalog = join(dir, 'apps.json')
+  writeFileSync(catalog, JSON.stringify({ groups: [{ id: 'g', name: { en: 'G' }, apps: [{ id: 'photocraft', name: 'photocraft', repo: 'o/pinned', pin: 'v2', description: { en: 'p' } }] }] }))
+  const lock = join(dir, 'versions.lock.json')
+  writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v3', 'v2'] } }))
+  const out = join(dir, 'dist')
+  try {
+    const env = { ...process.env, GITHUB_API_URL: gh.url, GITHUB_TOKEN: '', GITHUB_STEP_SUMMARY: '', GITHUB_ACTIONS: '' }
+    await run(process.execPath, ['scripts/build.mjs', '--catalog', catalog, '--out', out, '--cache', join(dir, 'c'), '--lock', lock], { cwd: root, env })
+    const versions = JSON.parse(readFileSync(join(out, 'versions.json'), 'utf8')).apps
+    assert.equal(versions.photocraft.tag, 'v2')
+    assert.match(readFileSync(join(out, 'photocraft', 'index.html'), 'utf8'), /<title>v2<\/title>/)
+  } finally {
+    gh.close()
+  }
+})

@@ -7,6 +7,12 @@ WordCraft, GridCraft, FilmCraft, SolidCraft, Lemon Studio…). Inspirado en
 pero escrito desde cero y sin servidor: cada app es el zip web oficial de la **última release** de su
 repositorio en GitHub, servido tal cual.
 
+Cada día, el workflow `update.yml` mira si hay releases nuevas, las prueba en un build temporal y en Chrome
+y solo entonces mueve `versions.lock.json` y despliega; una release que falle se queda atrás y el resumen de
+la ejecución dice por qué. Para quedarse en una versión concreta de una app, se pone `"pin": "v1.2.3"` en su
+entrada de `apps.json`. La prueba en Chrome del deploy (`smoke.mjs`) sigue ahí como última red: si una app
+falla, se avisa en el resumen y en las capturas, pero no bloquea el despliegue de las demás.
+
 ## Licencia
 
 El código de este repositorio (scripts, panel, workflow y tests) se publica bajo la [licencia MIT](LICENSE).
