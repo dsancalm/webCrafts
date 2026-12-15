@@ -55,10 +55,11 @@ async function pool(items, limit, fn) {
   }))
 }
 
-// The release versions.lock.json names for the app. One not in it yet, or whose locked release is gone, gets
-// the release scripts/update.mjs would pick.
+// The release versions.lock.json names for the app (or the one its `pin` names, which update.mjs also keeps
+// first in the lock). One not in it yet, or whose locked release is gone, gets the release scripts/update.mjs
+// would pick.
 async function resolve(app) {
-  const tag = lockedTag(lock, app.id)
+  const tag = app.pin ?? lockedTag(lock, app.id)
   if (tag) {
     try {
       const release = await getRelease(app.repo, tag)

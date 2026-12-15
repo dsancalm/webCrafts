@@ -5,10 +5,14 @@
 // app that needs cross-origin isolation must get it. Other console errors are reported but don't fail it:
 // headless Chromium has no GPU, and several apps say so.
 //
-//   node scripts/smoke.mjs [--dir dist] [--wait 8000] [--only id,id] [--screenshots dir]
+//   node scripts/smoke.mjs [--dir dist] [--wait 8000] [--only id,id] [--screenshots dir] [--report file]
+//
+// --report writes the outcome of each app as JSON ({ "apps": { <id>: { "ok": bool, "problems": [...] } } }),
+// which scripts/update.mjs --verify reads. With --only, an app listed there and missing from the build
+// counts as a problem: that is how a release that doesn't install shows up when it's checked.
 //
 // Browser: $CHROME_PATH, else Playwright's Chromium in $PLAYWRIGHT_BROWSERS_PATH, else Chrome/Chromium.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright-core'
@@ -20,6 +24,7 @@ const { values: opts } = parseArgs({
     wait: { type: 'string', default: '8000' },
     only: { type: 'string' },
     screenshots: { type: 'string' },
+    report: { type: 'string' },
   },
 })
 
@@ -41,6 +46,9 @@ const OPTIONAL = [/\/fonts\/manifest\.txt$/, /_zh_han[st]\.otf$/]
 const { apps } = JSON.parse(readFileSync(join(opts.dir, 'versions.json'), 'utf8'))
 const only = opts.only && new Set(opts.only.split(','))
 const installed = Object.entries(apps).filter(([id, a]) => a.status === 'ok' && (!only || only.has(id))).map(([id]) => id)
+if (only) {
+  for (const id of only) if (!installed.includes(id)) console.log(`${id}: not installed in ${opts.dir} (status ${apps[id]?.status ?? 'unknown'})`)
+}
 const catalog = JSON.parse(readFileSync('apps.json', 'utf8')).groups.flatMap((g) => g.apps)
 const isolated = new Set(catalog.filter((a) => a.isolated).map((a) => a.id))
 
@@ -55,6 +63,8 @@ if (opts.screenshots) mkdirSync(opts.screenshots, { recursive: true })
 
 const problems = []
 const report = []
+// What the JSON report says about each app checked with --only ({ [id]: { ok, problems } }).
+const outcomes = {}
 
 // The dashboard: every app link must answer 200.
 {
@@ -122,6 +132,13 @@ console.log(report.join('\n'))
 if (process.env.GITHUB_STEP_SUMMARY) {
   const lines = ['### Smoke test', '', ...report.map((r) => `- ${r}`), '', problems.length ? `**${problems.length} problem(s):**` : 'Passed.', ...problems.map((p) => `- ${p}`)]
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')
+}
+if (opts.report) {
+  for (const id of only ? [...only] : installed) {
+    const mine = problems.filter((p) => p.startsWith(`${id}: `))
+    outcomes[id] = { ok: mine.length === 0, problems: mine }
+  }
+  writeFileSync(opts.report, JSON.stringify({ apps: outcomes }, null, 2) + '\n')
 }
 if (problems.length) {
   console.error(`\n${problems.length} problem(s):\n${problems.map((p) => `- ${p}`).join('\n')}`)
