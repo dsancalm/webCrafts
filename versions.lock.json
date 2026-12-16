@@ -1,5 +1,5 @@
 {
-  "$comment": "Release tag of each app, newest (the deployed one) first, at most 3. Updated daily by .github/workflows/update.yml; edit the first tag to pin a version.",
+  "$comment": "Release tag of each app, newest (the deployed one) first, at most 3. Updated daily by .github/workflows/update.yml, which puts a pinned app (pin in apps.json) on its pin; to stay on an older version of any app, set pin in apps.json.",
   "apps": {
     "photocraft": ["v0.24.6","v0.24.4","v0.24.3"],
     "vectorcraft": ["v0.25.3","v0.25.2","v0.25.1"],
@@ -13,7 +13,7 @@
     "gridcraft": ["v0.20.0","v0.19.1","v0.18.0"],
     "deckcraft": ["v0.20.0","v0.19.1","v0.18.1"],
     "cadcraft": ["v0.21.0","v0.20.1","v0.19.0"],
-    "solidcraft": ["v0.64.0","v0.63.0","v0.62.0"],
+    "solidcraft": ["v0.66.0","v0.64.0","v0.63.0"],
     "soundcraft": ["v0.21.0","v0.20.1","v0.19.0"],
     "lemon-studio": ["v0.0.1-web.26","v0.0.1-web.25","v0.0.1-web.8"],
     "figcraft": ["v0.20.0","v0.19.0","v0.18.1"]
