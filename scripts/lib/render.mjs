@@ -15,13 +15,13 @@ const TRASH_ICON =
 const formatDate = (iso) => (iso ? new Date(iso).toISOString().slice(0, 10) : '')
 
 function card(app, result) {
-  const status = result?.status ?? 'missing'
+  const status = result.status
   const href = status === 'ok' ? `${app.id}/` : status === 'external' ? app.external : null
   const search = [app.name, app.alternativeTo, app.description.en, app.description.es, app.repo].join(' ').toLowerCase()
   const badges = [
     app.experimental && `<span class="badge warn">${t('Experimental')}</span>`,
-    status === 'external' && result?.reason !== 'size' && `<span class="badge">${t('Hosted by the project', 'Alojada por el proyecto')}</span>`,
-    status === 'external' && result?.reason === 'size' &&
+    status === 'external' && result.reason !== 'size' && `<span class="badge">${t('Hosted by the project', 'Alojada por el proyecto')}</span>`,
+    status === 'external' && result.reason === 'size' &&
       `<span class="badge">${t('Too big for GitHub Pages: opens a hosted copy', 'Demasiado grande para GitHub Pages: abre una copia alojada')}</span>`,
     status === 'too-big' && `<span class="badge muted">${t('Too big for GitHub Pages', 'Demasiado grande para GitHub Pages')}</span>`,
     status === 'missing' && `<span class="badge muted">${t('No web release yet', 'Aún sin versión web')}</span>`,
@@ -66,7 +66,7 @@ function section(group, results) {
 }
 
 export function renderDashboard({ catalog, results, builtAt, siteRepo }) {
-  const ready = catalog.apps.filter((a) => ['ok', 'external'].includes(results[a.id]?.status)).length
+  const ready = catalog.apps.filter((a) => ['ok', 'external'].includes(results[a.id].status)).length
   const source = siteRepo ? `https://github.com/${siteRepo}` : null
   return `<!doctype html>
 <html lang="en" data-lang="en">

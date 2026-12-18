@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
-// versions.lock.json: the release tags each app has been on, newest (the deployed one) first, at most KEEP.
+// versions.lock.json: the last KEEP release tags of each app, the deployed one first.
 // scripts/update.mjs moves it forward; scripts/build.mjs installs the first tag of each app.
 const KEEP = 3
 

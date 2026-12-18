@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds the static site into dist/: the dashboard, plus each app of apps.json unpacked into dist/<id>/ from
-// the web zip of the release versions.lock.json names for it (scripts/update.mjs moves those forward). An app
-// not in versions.lock.json yet gets the release lib/releases.mjs picks.
+// the web zip of the release lib/releases.mjs resolves (its pin, else its tag in versions.lock.json, which
+// scripts/update.mjs moves forward).
 //
 //   node scripts/build.mjs [--out dist] [--cache .cache] [--only id,id] [--list] [--strict] [--catalog apps.json]
 //                          [--lock versions.lock.json] [--budget-mb 950] [--pack-all]
@@ -59,7 +59,7 @@ async function pool(items, limit, fn) {
   }))
 }
 
-// The release to install (lib/releases.mjs says which), with a warning when it isn't the locked one.
+// The release to install (lib/releases.mjs says which); warns when the pinned or locked tag can't be used.
 async function resolve(app) {
   const picked = await resolveRelease(app, lock, github, { lockFile: opts.lock })
   if (picked.warning) warn(`${app.id}: ${picked.warning}`)
@@ -127,11 +127,9 @@ await pool(catalog.apps, 3, async (app) => {
   }
 })
 
-// Over the size budget: every app that can be packed gets its .gz copies made (an app with a service worker
-// of its own can't be: ours would take its place), and counts at its packed size. If that's still too much,
-// apps go: first the biggest with a hosted copy, linked to it, else the biggest, left out. Then the apps
-// that packing saves the least stay unpacked, while the site still fits: as few apps as possible depend on
-// our worker.
+// Over budget, every app that can be packed (not one with a service worker of its own: ours would take its
+// place) counts at its packed size; if that's still too much, apps go as --budget-mb says. Then those packing
+// saves least stay unpacked while the site fits, so as few apps as possible depend on our worker.
 const budget = Number(opts['budget-mb']) * 1024 ** 2
 let total = walk(out).reduce((n, f) => n + statSync(f).size, 0)
 const plans = {}
