@@ -80,7 +80,7 @@ test('no web zip anywhere gives null', () => {
 })
 
 // A stand-in for lib/github.mjs over a list of releases per repo.
-const fakeGitHub = (repos) => ({
+const githubStub = (repos) => ({
   getRelease: async (repo, tag) => {
     const r = repos[repo]?.find((x) => x.tag_name === tag)
     if (!r) throw new Error(`GitHub API 404 for repos/${repo}/releases/tags/${tag}: Not Found`)
@@ -90,7 +90,7 @@ const fakeGitHub = (repos) => ({
 })
 
 test('resolveRelease installs the locked tag, or the pinned one over it', async () => {
-  const gh = fakeGitHub({
+  const gh = githubStub({
     'o/a': [release('v3', '2026-03-01T00:00:00Z', ['a-web-3.zip']), release('v2', '2026-02-01T00:00:00Z', ['a-web-2.zip']), release('v1', '2026-01-01T00:00:00Z', ['a-web-1.zip'])],
   })
   const lock = { apps: { a: ['v2', 'v1'] } }
@@ -103,7 +103,7 @@ test('resolveRelease installs the locked tag, or the pinned one over it', async 
 })
 
 test('resolveRelease falls back to the newest release, and says why', async () => {
-  const gh = fakeGitHub({
+  const gh = githubStub({
     'o/a': [release('v3', '2026-03-01T00:00:00Z', ['a-web-3.zip']), release('v2', '2026-02-01T00:00:00Z', ['a-linux.tar.gz'])],
   })
   const app = { id: 'a', repo: 'o/a' }

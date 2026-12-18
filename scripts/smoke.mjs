@@ -68,7 +68,6 @@ const report = []
     if (status !== 200) problems.push(`dashboard: ${href} answered ${status}`)
   }
   if (hrefs.length !== installed.length && !only) problems.push(`dashboard: ${hrefs.length} app links for ${installed.length} installed apps`)
-  // (lazy images below the fold haven't loaded yet: ask for them)
   for (const src of await page.$$eval('img', (imgs) => imgs.map((i) => i.src))) {
     const status = (await page.request.get(src)).status()
     if (status !== 200) problems.push(`dashboard: image ${src} answered ${status}`)

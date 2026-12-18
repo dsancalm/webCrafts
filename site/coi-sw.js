@@ -68,6 +68,5 @@ self.addEventListener('fetch', (event) => {
   const mine = url.origin === self.location.origin && (request.method === 'GET' || request.method === 'HEAD')
   if (mine && packedSizes.has(url.pathname)) return event.respondWith(unpack(url.pathname, request).then(isolated))
   // A worker from before the app was packed (isolated apps have one) looks for packed files too.
-  if (isolate) return event.respondWith((mine ? plain(url.pathname, request) : fetch(request)).then(isolated))
-  if (mine && packed.length) event.respondWith(plain(url.pathname, request))
+  if (isolate || mine) event.respondWith((mine ? plain(url.pathname, request) : fetch(request)).then(isolated))
 })

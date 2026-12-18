@@ -1,6 +1,6 @@
 # Futuras mejoras: compilar las apps optimizadas para velocidad
 
-Hoy webCrafts sirve el zip web oficial de la última release de cada app. Este documento
+Hoy webCrafts sirve el zip web oficial de la release de cada app que fija versions.lock.json. Este documento
 explica qué se podría ganar compilando las apps nosotros mismos, cómo lo hace el sitio original
 ([playground.daijro.dev](https://playground.daijro.dev/), repositorio
 [daijro/openplayground](https://github.com/daijro/openplayground)) y los pasos para hacerlo aquí.

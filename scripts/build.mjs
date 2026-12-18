@@ -80,8 +80,6 @@ if (opts.list) {
 
 const out = opts.out
 rmSync(out, { recursive: true, force: true })
-mkdirSync(join(out, 'assets'), { recursive: true })
-mkdirSync(join(out, 'icons'), { recursive: true })
 mkdirSync(opts.cache, { recursive: true })
 for (const f of ['style.css', 'main.js', 'favicon.svg']) cpSync(join('site', f), join(out, 'assets', f))
 for (const app of catalog.apps) {

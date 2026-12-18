@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process'
 import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { KEEP, promote, readLock, writeLock } from '../scripts/lib/lock.mjs'
+import { promote, readLock, writeLock } from '../scripts/lib/lock.mjs'
 import { app, fakeGitHub, tempDir, writeCatalog } from './helpers.mjs'
 
 const root = join(import.meta.dirname, '..')
@@ -28,7 +28,6 @@ test('promote puts the new tag first, keeps 3 and never repeats one', () => {
   const lock = { apps: { a: ['v3', 'v2', 'v1'] } }
   promote(lock, 'a', 'v4')
   assert.deepEqual(lock.apps.a, ['v4', 'v3', 'v2'])
-  assert.equal(lock.apps.a.length, KEEP)
   promote(lock, 'a', 'v2')
   assert.deepEqual(lock.apps.a, ['v2', 'v4', 'v3'])
   promote(lock, 'b', 'v1')

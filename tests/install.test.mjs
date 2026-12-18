@@ -164,6 +164,14 @@ test('installZip refuses an archive with a link out of its folder, and keeps the
   })
   installZip(inside, join(out, 'inside'), { app: { id: 'inside' }, siteDir: site })
   assert.ok(lstatSync(join(out, 'inside', 'alias.html')).isSymbolicLink())
+  // A link back in through the name of the zip's top folder, which the installed folder doesn't keep.
+  const back = zipOf((src) => {
+    mkdirSync(join(src, 'app-web'))
+    writeFileSync(join(src, 'app-web', 'index.html'), '<html></html>')
+    symlinkSync('../app-web/index.html', join(src, 'app-web', 'alias.html'))
+  })
+  assert.throws(() => installZip(back, join(out, 'back'), { app: { id: 'back' }, siteDir: site }), /link out of the app's folder: alias\.html/)
+  assert.ok(!existsSync(join(out, 'back')))
 
   const leak = zipOf((src) => {
     writeFileSync(join(src, 'index.html'), '<html></html>')

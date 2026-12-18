@@ -1,9 +1,6 @@
 // Dashboard behavior: language and naming toggles (both remembered), search, local dates and "Clear data".
 const root = document.documentElement
-const store = {
-  get: (k) => { try { return localStorage.getItem(k) } catch { return null } },
-  set: (k, v) => { try { localStorage.setItem(k, v) } catch {} },
-}
+const save = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
 const TEXT = {
   en: {
     search: 'Search apps',
@@ -28,7 +25,7 @@ const TEXT = {
     failed: 'No se pudieron borrar algunos datos (la consola del navegador dice por qué).',
   },
 }
-const text = () => TEXT[root.dataset.lang === 'es' ? 'es' : 'en']
+const text = () => TEXT[root.dataset.lang]
 
 const filter = document.getElementById('filter')
 const naming = document.getElementById('naming')
@@ -49,17 +46,17 @@ function applyLang(lang) {
 
 for (const b of langButtons) {
   b.addEventListener('click', () => {
-    store.set('webcrafts-lang', b.dataset.setLang)
+    save('webcrafts-lang', b.dataset.setLang)
     applyLang(b.dataset.setLang)
   })
 }
-applyLang(root.dataset.lang === 'es' ? 'es' : 'en')
+applyLang(root.dataset.lang)
 
 naming.checked = root.dataset.naming === 'alternative'
 naming.addEventListener('change', () => {
   if (naming.checked) root.dataset.naming = 'alternative'
   else delete root.dataset.naming
-  store.set('webcrafts-naming', naming.checked ? 'alternative' : 'own')
+  save('webcrafts-naming', naming.checked ? 'alternative' : 'own')
 })
 
 // Search: every word typed must appear in the card's name, alternative, description or repo.

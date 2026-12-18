@@ -4,8 +4,8 @@ Un sitio estático, desplegable gratis en **GitHub Pages**, que reúne en un pan
 aplicaciones de código abierto que sustituyen a programas creativos y de oficina (PhotoCraft, VectorCraft,
 WordCraft, GridCraft, FilmCraft, SolidCraft, NoteCraft, MailCraft, TextureCraft, Paint.RS…). Inspirado en
 [playground.daijro.dev](https://playground.daijro.dev/) ([daijro/openplayground](https://github.com/daijro/openplayground)),
-pero escrito desde cero y sin servidor: cada app es el zip web oficial de la **última release** de su
-repositorio en GitHub, con los mínimos ajustes para servirlo desde una subcarpeta de GitHub Pages.
+pero escrito desde cero y sin servidor: cada app es el zip web oficial de una release de su repositorio en
+GitHub (la que fija `versions.lock.json`), con los mínimos ajustes para servirlo desde una subcarpeta de GitHub Pages.
 
 Cada día, el workflow `update.yml` mira si hay releases nuevas, las prueba en un build temporal y en Chrome
 y solo entonces mueve `versions.lock.json` y despliega; una release que falle se queda atrás y el resumen de

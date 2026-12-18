@@ -20,7 +20,7 @@ async function request(url, init = {}, { auth = true } = {}) {
     } catch (e) {
       if (attempt >= 4) throw e
     }
-    if (res && (res.ok || res.status < 500 || attempt >= 4)) return res
+    if (res && (res.status < 500 || attempt >= 4)) return res
     await sleep(attempt * 2000)
   }
 }

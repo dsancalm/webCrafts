@@ -183,7 +183,9 @@ export function packApp(dir, { packed, sizes }, { isolated, siteDir }) {
 export function installZip(zip, dest, { app, iconPath, siteDir }) {
   const tmp = mkdtempSync(join(dirname(dest), `.tmp-${app.id}-`))
   try {
-    const root = unzip(zip, join(tmp, 'x'))
+    // Checked under its final name: a link back in through the zip's top folder (../app-web/f) would dangle.
+    const root = join(tmp, basename(dest))
+    renameSync(unzip(zip, join(tmp, '.x')), root)
     // unzip and tar keep symbolic links: one out of the folder would serve, and publish, a file of the runner.
     const inside = realpathSync(root) + sep
     const link = walk(root).find((f) => lstatSync(f).isSymbolicLink() && !(existsSync(f) && realpathSync(f).startsWith(inside)))

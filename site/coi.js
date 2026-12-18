@@ -50,7 +50,7 @@
   if (!window.isSecureContext || !('serviceWorker' in navigator) || reloaded) return startWhenParsed()
   navigator.serviceWorker.register(worker).then(
     (registration) => {
-      // Already in charge, but this load bypassed it (a hard reload): load again through it.
+      // Ours already, yet the page isn't isolated (a worker from a build without isolation): load again through it.
       if (ours()) return reload()
       navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true })
       // A worker that was already active claims nothing new; nudge it.
