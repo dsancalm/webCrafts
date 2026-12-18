@@ -32,18 +32,19 @@ export function pickRelease(releases, app) {
 // `lockFile` only names the lock in the warning.
 export async function resolveRelease(app, lock, github, { lockFile = 'versions.lock.json' } = {}) {
   const tag = app.pin ?? lockedTag(lock, app.id)
-  let warning
+  let problem
   if (tag) {
     try {
       const release = await github.getRelease(app.repo, tag)
       const asset = webAsset(release, app)
       if (asset) return { release, asset }
-      warning = `${tag} from ${lockFile} has no web zip; using its newest release instead`
+      problem = `${tag} from ${lockFile} has no web zip`
     } catch (e) {
       if (!/ 404 /.test(e.message)) throw e
-      warning = `${tag} from ${lockFile} no longer exists; using its newest release instead`
+      problem = `${tag} from ${lockFile} no longer exists`
     }
   }
   const pick = pickRelease(await github.listReleases(app.repo), app)
+  const warning = problem && `${problem}${pick ? '; using its newest release instead' : ', and there is no other release to use'}`
   return { release: pick?.release ?? null, asset: pick?.asset ?? null, warning }
 }
