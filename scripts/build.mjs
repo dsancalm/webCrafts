@@ -59,8 +59,8 @@ async function pool(items, limit, fn) {
 // The release to install (lib/releases.mjs says which), with a warning when it isn't the locked one.
 async function resolve(app) {
   const picked = await resolveRelease(app, lock, github, { lockFile: opts.lock })
-  if (picked?.warning) warn(`${app.id}: ${picked.warning}`)
-  return picked
+  if (picked.warning) warn(`${app.id}: ${picked.warning}`)
+  return picked.release ? picked : null
 }
 
 if (opts.list) {
