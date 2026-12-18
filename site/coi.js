@@ -7,7 +7,7 @@
   const worker = new URL('webcrafts-coi-sw.js', document.currentScript.src)
   const session = {
     get: () => { try { return sessionStorage.getItem(KEY) } catch { return null } },
-    set: () => { try { sessionStorage.setItem(KEY, '1') } catch {} },
+    set: () => { try { sessionStorage.setItem(KEY, String(Date.now())) } catch {} },
     clear: () => { try { sessionStorage.removeItem(KEY) } catch {} },
   }
 
@@ -33,8 +33,14 @@
     session.clear()
     return startWhenParsed()
   }
-  // No service workers (insecure origin, some private modes), or the reload didn't help: give up.
-  if (!window.isSecureContext || !('serviceWorker' in navigator) || session.get()) {
+  // No service workers (insecure origin, some private modes), or the reload just made didn't help: give up.
+  // Only a mark from the last few seconds counts. The isolated page's own clear() doesn't always reach the
+  // tab's other pages: going in and out of a COOP page swaps the tab's browsing context group, and Chrome then
+  // shows an older copy of sessionStorage that still has the mark. An old mark would give up on the next
+  // visit with no worker (after "Clear data", a hard reload or an evicted worker) instead of reloading.
+  const marked = Number(session.get())
+  const justReloaded = marked > 0 && Date.now() - marked < 10_000
+  if (!window.isSecureContext || !('serviceWorker' in navigator) || justReloaded) {
     session.clear()
     return startWhenParsed()
   }

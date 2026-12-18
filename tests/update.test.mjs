@@ -149,6 +149,7 @@ process.exitCode = fail.size ? 1 : 0
     `import { writeFileSync } from 'node:fs'
 const args = process.argv.slice(2)
 const arg = (n) => args[args.indexOf(n) + 1]
+if (!args.includes('--catalog')) throw new Error('smoke.mjs needs --catalog to know which apps are isolated')
 const ids = arg('--only').split(',')
 const fail = new Set((process.env.STUB_SMOKE_FAIL ?? '').split(',').filter(Boolean))
 const apps = Object.fromEntries(ids.map((id) => [id, fail.has(id) ? { ok: false, problems: [id + ': panicked at src/lib.rs:1'] } : { ok: true, problems: [] }]))

@@ -37,6 +37,10 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      # The dashboard's "Clear data" button in the runner's Chrome, on a site built from fake releases.
+      - name: Browser tests
+        run: npm run test:browser
+
       - name: Build the site from the latest releases
         run: node scripts/build.mjs
         env:

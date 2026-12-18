@@ -6,16 +6,21 @@
 // headless Chromium has no GPU, and several apps say so.
 //
 //   node scripts/smoke.mjs [--dir dist] [--wait 8000] [--only id,id] [--screenshots dir] [--report file]
+//                          [--catalog apps.json]
 //
 // --report writes the outcome of each app as JSON ({ "apps": { <id>: { "ok": bool, "problems": [...] } } }),
 // which scripts/update.mjs --verify reads. With --only, an app listed there and missing from the build
 // counts as a problem: that is how a release that doesn't install shows up when it's checked.
 //
-// Browser: $CHROME_PATH, else Playwright's Chromium in $PLAYWRIGHT_BROWSERS_PATH, else Chrome/Chromium.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+// --catalog is the apps.json that says which apps need cross-origin isolation.
+//
+// Browser: see lib/browser.mjs.
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright-core'
+import { findBrowser } from './lib/browser.mjs'
+import { loadCatalog } from './lib/catalog.mjs'
 import { serve } from './serve.mjs'
 
 const { values: opts } = parseArgs({
@@ -25,19 +30,9 @@ const { values: opts } = parseArgs({
     only: { type: 'string' },
     screenshots: { type: 'string' },
     report: { type: 'string' },
+    catalog: { type: 'string', default: 'apps.json' },
   },
 })
-
-function findBrowser() {
-  if (process.env.CHROME_PATH) return process.env.CHROME_PATH
-  const pw = process.env.PLAYWRIGHT_BROWSERS_PATH
-  if (pw && existsSync(pw)) {
-    for (const d of readdirSync(pw).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse()) {
-      for (const sub of ['chrome-linux/chrome', 'chrome-linux64/chrome']) if (existsSync(join(pw, d, sub))) return join(pw, d, sub)
-    }
-  }
-  return ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync)
-}
 
 // Files apps ask for that their release doesn't ship, and do fine without: PhotoCraft's optional fonts/ folder
 // and the CJK fonts LightCraft loads on demand.
@@ -49,8 +44,7 @@ const installed = Object.entries(apps).filter(([id, a]) => a.status === 'ok' && 
 if (only) {
   for (const id of only) if (!installed.includes(id)) console.log(`${id}: not installed in ${opts.dir} (status ${apps[id]?.status ?? 'unknown'})`)
 }
-const catalog = JSON.parse(readFileSync('apps.json', 'utf8')).groups.flatMap((g) => g.apps)
-const isolated = new Set(catalog.filter((a) => a.isolated).map((a) => a.id))
+const isolated = new Set(loadCatalog(opts.catalog).apps.filter((a) => a.isolated).map((a) => a.id))
 
 const executablePath = findBrowser()
 if (!executablePath) throw new Error('No Chrome/Chromium found: set CHROME_PATH')

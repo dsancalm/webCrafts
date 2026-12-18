@@ -1,0 +1,30 @@
+# Dependabot opens a weekly pull request when the npm dev dependency (playwright-core, smoke.mjs's driver) or
+# an action used in .github/workflows has a new version. Every pull request runs pages.yml (unit tests,
+# browser tests, build and smoke test), so a red check says the update needs a look before merging.
+# The apps' own releases are not npm packages: update.yml moves those, daily.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: Europe/Madrid
+    commit-message:
+      prefix: npm
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: Europe/Madrid
+    commit-message:
+      prefix: actions
+    groups:
+      actions:
+        patterns:
+          - '*'

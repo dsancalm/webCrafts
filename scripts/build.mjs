@@ -17,10 +17,10 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync, sta
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { loadCatalog } from './lib/catalog.mjs'
-import { downloadAsset, getRelease, listReleases } from './lib/github.mjs'
+import * as github from './lib/github.mjs'
 import { installZip, walk } from './lib/install.mjs'
-import { lockedTag, readLock } from './lib/lock.mjs'
-import { assetPattern, pickRelease } from './lib/releases.mjs'
+import { readLock } from './lib/lock.mjs'
+import { resolveRelease } from './lib/releases.mjs'
 import { renderDashboard, renderNotFound } from './lib/render.mjs'
 
 // GitHub Pages: published sites may be at most 1 GB, and git-hosted files at most 100 MB.
@@ -55,24 +55,11 @@ async function pool(items, limit, fn) {
   }))
 }
 
-// The release versions.lock.json names for the app (or the one its `pin` names, which update.mjs also keeps
-// first in the lock). One not in it yet, or whose locked release is gone, gets the release scripts/update.mjs
-// would pick.
+// The release to install (lib/releases.mjs says which), with a warning when it isn't the locked one.
 async function resolve(app) {
-  const tag = app.pin ?? lockedTag(lock, app.id)
-  if (tag) {
-    try {
-      const release = await getRelease(app.repo, tag)
-      const asset = release.assets.find((a) => assetPattern(app).test(a.name) && (a.state ?? 'uploaded') === 'uploaded')
-      if (asset) return { release, asset }
-      warn(`${app.id}: ${tag} from ${opts.lock} has no web zip; using its newest release instead`)
-    } catch (e) {
-      if (!/ 404 /.test(e.message)) throw e
-      warn(`${app.id}: ${tag} from ${opts.lock} no longer exists; using its newest release instead`)
-    }
-  }
-  const pick = pickRelease(await listReleases(app.repo), app)
-  return pick && { release: pick.release, asset: pick.asset }
+  const picked = await resolveRelease(app, lock, github, { lockFile: opts.lock })
+  if (picked?.warning) warn(`${app.id}: ${picked.warning}`)
+  return picked
 }
 
 if (opts.list) {
@@ -118,7 +105,7 @@ await pool(catalog.apps, 3, async (app) => {
       console.log(`${app.id}: ${asset.name} (cached)`)
     } else {
       console.log(`${app.id}: downloading ${asset.name} (${mb(asset.size)}) from ${release.tag_name}`)
-      await downloadAsset(asset, `${zip}.part`)
+      await github.downloadAsset(asset, `${zip}.part`)
       rmSync(zip, { force: true })
       cpSync(`${zip}.part`, zip)
       rmSync(`${zip}.part`, { force: true })

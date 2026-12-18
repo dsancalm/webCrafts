@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_ASSET, pickRelease } from '../scripts/lib/releases.mjs'
+import { DEFAULT_ASSET, pickRelease, resolveRelease } from '../scripts/lib/releases.mjs'
 
 const release = (tag, date, names, extra = {}) => ({
   tag_name: tag,
@@ -78,4 +78,49 @@ test('skipTags passes over broken releases', () => {
 test('no web zip anywhere gives null', () => {
   assert.equal(pickRelease([release('v1', '2026-01-01T00:00:00Z', ['app.msi'])], {}), null)
   assert.equal(pickRelease([], {}), null)
+})
+
+// A stand-in for lib/github.mjs over a list of releases per repo.
+const fakeGitHub = (repos) => ({
+  getRelease: async (repo, tag) => {
+    const r = repos[repo]?.find((x) => x.tag_name === tag)
+    if (!r) throw new Error(`GitHub API 404 for repos/${repo}/releases/tags/${tag}: Not Found`)
+    return r
+  },
+  listReleases: async (repo) => repos[repo] ?? [],
+})
+
+test('resolveRelease installs the locked tag, or the pinned one over it', async () => {
+  const gh = fakeGitHub({
+    'o/a': [release('v3', '2026-03-01T00:00:00Z', ['a-web-3.zip']), release('v2', '2026-02-01T00:00:00Z', ['a-web-2.zip']), release('v1', '2026-01-01T00:00:00Z', ['a-web-1.zip'])],
+  })
+  const lock = { apps: { a: ['v2', 'v1'] } }
+  const locked = await resolveRelease({ id: 'a', repo: 'o/a' }, lock, gh)
+  assert.equal(locked.release.tag_name, 'v2')
+  assert.equal(locked.asset.name, 'a-web-2.zip')
+  assert.equal(locked.warning, undefined)
+  const pinned = await resolveRelease({ id: 'a', repo: 'o/a', pin: 'v1' }, lock, gh)
+  assert.equal(pinned.release.tag_name, 'v1')
+})
+
+test('resolveRelease falls back to the newest release, and says why', async () => {
+  const gh = fakeGitHub({
+    'o/a': [release('v3', '2026-03-01T00:00:00Z', ['a-web-3.zip']), release('v2', '2026-02-01T00:00:00Z', ['a-linux.tar.gz'])],
+  })
+  const app = { id: 'a', repo: 'o/a' }
+  const fresh = await resolveRelease(app, { apps: {} }, gh)
+  assert.equal(fresh.release.tag_name, 'v3')
+  assert.equal(fresh.warning, undefined)
+  const noZip = await resolveRelease(app, { apps: { a: ['v2'] } }, gh, { lockFile: 'lock.json' })
+  assert.equal(noZip.release.tag_name, 'v3')
+  assert.equal(noZip.warning, 'v2 from lock.json has no web zip; using its newest release instead')
+  const gone = await resolveRelease(app, { apps: { a: ['v0'] } }, gh)
+  assert.equal(gone.release.tag_name, 'v3')
+  assert.match(gone.warning, /^v0 from versions\.lock\.json no longer exists/)
+  assert.equal(await resolveRelease({ id: 'b', repo: 'o/b' }, { apps: {} }, gh), null)
+})
+
+test('resolveRelease lets errors other than a missing tag through', async () => {
+  const gh = { getRelease: async () => { throw new Error("GitHub API 502 for x: Bad Gateway") }, listReleases: async () => [] }
+  await assert.rejects(resolveRelease({ id: 'a', repo: 'o/a' }, { apps: { a: ['v1'] } }, gh), /502/)
 })
