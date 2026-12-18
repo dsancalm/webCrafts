@@ -1,6 +1,6 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 
 // Turning a release's web zip into the folder the site serves.
 
@@ -42,6 +42,18 @@ export function clean(root) {
     if (twin !== f && existsSync(twin)) rm(f)
   }
   return removed
+}
+
+// wasm-bindgen's JS imports ./snippets/… from its own folder. A build that moved that JS into a subfolder but
+// left snippets/ at the top (PhotoCraft: app/photocraft-web.js) gets a copy of it next to the JS.
+export function placeSnippets(root) {
+  const top = join(root, 'snippets')
+  if (!existsSync(top)) return
+  for (const f of walk(root)) {
+    const dir = dirname(f)
+    if (!f.endsWith('.js') || dir === root || f.startsWith(top + sep) || existsSync(join(dir, 'snippets'))) continue
+    if (/["'`]\.\/snippets\//.test(readFileSync(f, 'utf8'))) cpSync(top, join(dir, 'snippets'), { recursive: true })
+  }
 }
 
 // Puts `snippet` as early in the page as possible: after <meta charset>, else after <head>, else after <html>.
@@ -86,6 +98,7 @@ export function installZip(zip, dest, { app, iconPath, siteDir }) {
     const root = unzip(zip, join(tmp, 'x'))
     if (!existsSync(join(root, 'index.html'))) throw new Error('the zip has no index.html')
     const removed = clean(root)
+    placeSnippets(root)
     let iconFile
     if (iconPath && existsSync(iconPath)) {
       iconFile = 'webcrafts-icon.png'
