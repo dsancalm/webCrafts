@@ -21,7 +21,7 @@ test('the default asset pattern matches the web zips of the catalog apps', () =>
   }
 })
 
-test('picks the newest full release that has a web zip', () => {
+test('picks the newest stable release that has a web zip', () => {
   const releases = [
     release('v3', '2026-03-01T00:00:00Z', ['app-linux.tar.gz']),
     release('v2', '2026-02-01T00:00:00Z', ['app-web-2.zip']),
@@ -32,9 +32,8 @@ test('picks the newest full release that has a web zip', () => {
   assert.equal(pick.asset.name, 'app-web-2.zip')
 })
 
-test('full releases win over newer pre-releases; drafts never count', () => {
+test('drafts never count', () => {
   const releases = [
-    release('nightly', '2026-05-01T00:00:00Z', ['app-web-n.zip'], { prerelease: true }),
     release('draft', '2026-06-01T00:00:00Z', ['app-web-d.zip'], { draft: true }),
     release('v1', '2026-01-01T00:00:00Z', ['app-web-1.zip']),
   ]

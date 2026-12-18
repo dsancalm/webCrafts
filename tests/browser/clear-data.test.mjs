@@ -6,13 +6,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
-import { chromium } from 'playwright-core'
-import { findBrowser } from '../../scripts/lib/browser.mjs'
-import { serve } from '../../scripts/serve.mjs'
-import { app, buildSite, release, tempDir } from '../helpers.mjs'
+import { app, buildSite, page, release, tempDir } from '../helpers.mjs'
+import { withBrowser } from './helpers.mjs'
 
 // Each app sets a cookie for its folder and one with no path, and caches 3 MB under its folder.
-const page = (title) => `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head><body><script type="module" src="./main.js"></script></body></html>`
 const appJs = `
 const folder = location.pathname.replace(/[^/]*$/, '')
 document.cookie = 'mine=1; path=' + folder
@@ -33,11 +30,7 @@ async function buildDist() {
 }
 
 test('"Clear data" deletes only what is under the site, and isolated apps work again afterwards', { timeout: 120_000 }, async () => {
-  const executablePath = findBrowser()
-  assert.ok(executablePath, 'No Chrome/Chromium found: set CHROME_PATH')
-  const { server, url: site } = await serve({ dir: await buildDist(), base: '/webCrafts/', port: 0 })
-  const browser = await chromium.launch({ executablePath })
-  try {
+  await withBrowser(await buildDist(), async (browser, site) => {
     const context = await browser.newContext()
     const tab = await context.newPage()
     const errors = []
@@ -105,8 +98,5 @@ test('"Clear data" deletes only what is under the site, and isolated apps work a
       assert.deepEqual(await isolatedNow(), { isolated: true, url: lemon }, `isolated after hard reload ${round}`)
     }
     assert.deepEqual(errors, [])
-  } finally {
-    await browser.close()
-    server.close()
-  }
+  })
 })

@@ -5,11 +5,13 @@
 //   gzipped, so the page has to be in its hands before the app asks for them.
 // The build held back this page's module scripts (type="text/x-webcrafts-module"), and they start here
 // once the page is isolated (or in the worker's hands), or straight away when it can't be (the app then
-// reports what it lacks).
+// reports what it lacks). They run after DOMContentLoaded: a module that waits for that event waits forever.
 ;(() => {
   const worker = new URL('webcrafts-coi-sw.js', document.currentScript.src)
   const packOnly = document.currentScript.dataset.webcrafts === 'pack'
-  const ready = () => (packOnly ? Boolean(navigator.serviceWorker?.controller) : window.crossOriginIsolated)
+  // Not just any controller: another Pages site on the same origin may have a worker over this folder.
+  const ours = () => navigator.serviceWorker?.controller?.scriptURL === worker.href
+  const ready = () => (packOnly ? ours() : window.crossOriginIsolated)
   // A reload made to come back through the worker carries ?webcrafts-coi in its URL, and the param comes off
   // the address bar before the app starts. The mark travels with that one navigation: sessionStorage can't
   // hold it, because going in and out of a COOP page swaps the tab's browsing context group and Chrome then
@@ -49,7 +51,7 @@
   navigator.serviceWorker.register(worker).then(
     (registration) => {
       // Already in charge, but this load bypassed it (a hard reload): load again through it.
-      if (navigator.serviceWorker.controller) return reload()
+      if (ours()) return reload()
       navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true })
       // A worker that was already active claims nothing new; nudge it.
       registration.active?.postMessage('claim')

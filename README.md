@@ -5,7 +5,7 @@ aplicaciones de código abierto que sustituyen a programas creativos y de oficin
 WordCraft, GridCraft, FilmCraft, SolidCraft, NoteCraft, MailCraft, TextureCraft, Paint.RS…). Inspirado en
 [playground.daijro.dev](https://playground.daijro.dev/) ([daijro/openplayground](https://github.com/daijro/openplayground)),
 pero escrito desde cero y sin servidor: cada app es el zip web oficial de la **última release** de su
-repositorio en GitHub, servido tal cual.
+repositorio en GitHub, con los mínimos ajustes para servirlo desde una subcarpeta de GitHub Pages.
 
 Cada día, el workflow `update.yml` mira si hay releases nuevas, las prueba en un build temporal y en Chrome
 y solo entonces mueve `versions.lock.json` y despliega; una release que falle se queda atrás y el resumen de
@@ -16,9 +16,10 @@ falla, se avisa en el resumen y en las capturas, pero no bloquea el despliegue d
 GitHub Pages admite sitios de 1 GB como mucho, y las apps juntas pesan más. Cuando el sitio no cabe, el build
 **empaqueta** apps: guarda sus archivos grandes comprimidos con gzip (`archivo.gz`) y un service worker en la
 carpeta de la app se los devuelve al navegador descomprimidos. La primera visita a una app empaquetada recarga
-la página una vez, para que el service worker se haga cargo. Si ni empaquetando todas cabe, primero se enlaza
-a su copia alojada (`external`) la más grande que tenga una; si no hay, se deja fuera la más grande. Después solo se empaquetan las apps que hace falta
-para caber. Una app con service worker propio no se puede empaquetar. En un navegador sin service workers (algunos modos privados) las apps empaquetadas no cargan.
+la página una vez, para que el service worker se haga cargo. Si ni empaquetando todas cabe, la más grande de
+las que tienen copia alojada (`external`) pasa a enlazarla; si ninguna la tiene, se deja fuera la más grande.
+Después solo se empaquetan las apps que hace falta para caber. Una app con service worker propio no se puede
+empaquetar. En un navegador sin service workers (algunos modos privados) las apps empaquetadas no cargan.
 
 ## Licencia
 

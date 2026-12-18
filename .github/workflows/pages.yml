@@ -41,7 +41,7 @@ jobs:
       - name: Browser tests
         run: npm run test:browser
 
-      - name: Build the site from the latest releases
+      - name: Build the site from versions.lock.json
         run: node scripts/build.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}

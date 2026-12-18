@@ -28,7 +28,7 @@ const TYPES = {
   '.zip': 'application/zip',
 }
 
-export function serve({ dir = 'dist', base = `/${(process.env.GITHUB_REPOSITORY ?? '/webCrafts').split('/')[1]}/`, port = 8080 } = {}) {
+export function serve({ dir, base = `/${(process.env.GITHUB_REPOSITORY ?? '/webCrafts').split('/')[1]}/`, port }) {
   const prefix = base.endsWith('/') ? base : `${base}/`
   const send = (res, status, file) => {
     res.writeHead(status, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'content-length': statSync(file).size })

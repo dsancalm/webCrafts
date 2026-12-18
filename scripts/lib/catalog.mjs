@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs'
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const REPO = /^[\w.-]+\/[\w.-]+$/
 
-// apps.json, checked, with each app knowing its group.
-export function loadCatalog(file = 'apps.json') {
+// apps.json, checked.
+export function loadCatalog(file) {
   return parseCatalog(JSON.parse(readFileSync(file, 'utf8')))
 }
 
@@ -27,7 +27,7 @@ export function parseCatalog(data) {
         if (app.skipTags && !(Array.isArray(app.skipTags) && app.skipTags.every((t) => typeof t === 'string'))) {
           throw new Error(`app ${app.id}: skipTags must be a list of tags`)
         }
-        return { ...app, group: g.id }
+        return app
       }),
     }
   })

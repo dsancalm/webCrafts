@@ -46,7 +46,6 @@ let updates = [] // releases to move to: { app, from, to, line }
 const pins = [] // pinned apps whose lock entry moves: { app, from, to }
 const heldBack = [] // new releases that failed --verify: { app, from, to, reason }
 const lookupFailures = []
-let lookups = 0
 
 for (const app of catalog.apps) {
   const current = lockedTag(lock, app.id)
@@ -58,7 +57,6 @@ for (const app of catalog.apps) {
     console.log(`${app.id}: pinned at ${app.pin}${current && current !== app.pin ? ` (was ${current})` : ''}`)
     continue
   }
-  lookups++
   try {
     const pick = pickRelease(await listReleases(app.repo), app)
     if (!pick) {
@@ -80,10 +78,8 @@ for (const app of catalog.apps) {
   }
 }
 
-// Builds the releases about to be promoted into a temporary site and opens them in headless Chrome, the same
-// check the deploy runs. Returns the ids that shouldn't be promoted, with the reason.
+// The --verify check (see the header). Returns the ids that shouldn't be promoted, with the reason.
 function verifyUpdates() {
-  const rejected = new Map()
   const tmp = mkdtempSync(join(tmpdir(), 'webcrafts-verify-'))
   try {
     const tempLock = join(tmp, 'versions.lock.json')
@@ -119,10 +115,9 @@ function verifyUpdates() {
     const versionsFile = join(dist, 'versions.json')
     if (!existsSync(versionsFile)) {
       warn('verification: there is no trial build to judge; promoting without it')
-      return rejected
+      return new Map()
     }
     const built = JSON.parse(readFileSync(versionsFile, 'utf8')).apps
-    // Only the ones that installed are worth opening in the browser.
     const builtIds = ids.filter((id) => built[id]?.status === 'ok')
     let smoke = null
     if (builtIds.length) {
@@ -180,8 +175,8 @@ const message = [
   pins.length ? `Pin ${pins.map((p) => `${p.app.name} ${p.to}`).join(', ')}` : null,
   !changed && !pins.length ? `Drop ${dropped.join(', ')} from versions.lock.json` : null,
 ].filter(Boolean).join('; ')
-if (commit) console.log(`\n${message}`)
-else console.log('\nNo app has a new release: nothing to deploy.')
+const nothing = heldBack.length ? 'Nothing to deploy.' : 'No app has a new release: nothing to deploy.'
+console.log(`\n${commit ? message : nothing}`)
 
 if (opts['message-file'] && commit) writeFileSync(opts['message-file'], `${message}\n`)
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\ncommit=${commit}\n`)
@@ -193,8 +188,9 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   }
   if (pins.length) lines.push('', '### Pinned', '', ...pins.map((p) => `- ${p.app.name} at ${p.to}${p.from ? ` (was ${p.from})` : ''}`))
   if (lookupFailures.length) lines.push('', '### Lookups failed', '', ...lookupFailures.map((f) => `- ${f}`))
-  if (!commit) lines.push('No app has a new release: nothing to deploy.')
+  if (!commit) lines.push('', nothing)
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')
 }
 // Every lookup failing means GitHub's API is down or refusing us: worth a red run.
+const lookups = catalog.apps.filter((a) => !a.pin).length
 if (lookups > 0 && lookupFailures.length === lookups) process.exitCode = 1

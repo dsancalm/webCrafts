@@ -113,6 +113,9 @@ function writeWorker(dir, siteDir, { isolate, packed = [], sizes = {} }) {
 const PACK_MIN = 512 * 1024
 const NO_PACK = /\.(html?|png|jpe?g|gif|webp|avif|ico|mp3|mp4|m4a|ogg|opus|webm|flac|woff2?|zip|gz|br|zst|xz|7z)$/i
 
+const localPath = (url) => url.replace(/^\.\//, '').split(/[?#]/)[0]
+const HREF = /\bhref=["']?([^"'\s>]+)/i
+
 // Files the browser fetches before the worker is in charge, so they can't be packed: the page's classic scripts
 // and stylesheets (module scripts are held back until then).
 export function loadedEarly(html) {
@@ -120,8 +123,8 @@ export function loadedEarly(html) {
   for (const tag of html.match(/<(script|link)\b[^>]*>/gi) ?? []) {
     const isScript = /^<script/i.test(tag)
     if (isScript ? /\btype=["']?(module|text\/x-webcrafts-module)\b/i.test(tag) : !/\brel=["']?stylesheet\b/i.test(tag)) continue
-    const src = tag.match(isScript ? /\bsrc=["']?([^"'\s>]+)/i : /\bhref=["']?([^"'\s>]+)/i)?.[1]
-    if (src) names.add(src.replace(/^\.\//, '').split(/[?#]/)[0])
+    const src = tag.match(isScript ? /\bsrc=["']?([^"'\s>]+)/i : HREF)?.[1]
+    if (src) names.add(localPath(src))
   }
   return names
 }
@@ -135,7 +138,7 @@ export function packFiles(dir) {
   let saved = 0
   const early = existsSync(join(dir, 'index.html')) ? loadedEarly(readFileSync(join(dir, 'index.html'), 'utf8')) : new Set()
   for (const f of walk(dir)) {
-    const name = relative(dir, f).split('\\').join('/')
+    const name = relative(dir, f)
     if (NO_PACK.test(name) || name.startsWith('webcrafts-') || early.has(name) || existsSync(`${f}.gz`)) continue
     const size = statSync(f).size
     if (size < PACK_MIN) continue
@@ -159,8 +162,8 @@ export function dropPreloads(html, packed) {
   const names = new Set(packed)
   return html.replace(/<link\b[^>]*>/gi, (tag) => {
     if (!/\brel=["']?(preload|modulepreload|prefetch)\b/i.test(tag)) return tag
-    const href = tag.match(/\bhref=["']?([^"'\s>]+)/i)?.[1]
-    return href && names.has(href.replace(/^\.\//, '').split(/[?#]/)[0]) ? '' : tag
+    const href = tag.match(HREF)?.[1]
+    return href && names.has(localPath(href)) ? '' : tag
   })
 }
 

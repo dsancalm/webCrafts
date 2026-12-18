@@ -7,12 +7,10 @@
 //   npm run test:browser      (needs Chrome: see scripts/lib/browser.mjs)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { chromium } from 'playwright-core'
-import { findBrowser } from '../../scripts/lib/browser.mjs'
-import { serve } from '../../scripts/serve.mjs'
 import { app, buildSite, release, tempDir } from '../helpers.mjs'
+import { withBrowser } from './helpers.mjs'
 
 const pad = (n) => `\n/*${'compressible padding '.repeat(Math.ceil(n / 22))}*/\n`
 const DATA = 'the original bytes '.repeat(110_000) // about 2 MB
@@ -39,21 +37,17 @@ const build = (dir, budget = '1') =>
   })
 
 test('packed apps get their original files back on the first visit, isolated or not', { timeout: 120_000 }, async () => {
-  const executablePath = findBrowser()
-  assert.ok(executablePath, 'No Chrome/Chromium found: set CHROME_PATH')
   const dir = tempDir()
-  await build(dir)
+  const { versions } = await build(dir)
   const dist = join(dir, 'dist')
   for (const id of ['photocraft', 'lemon-studio']) {
     for (const f of ['main.js', 'worker.js', 'data.bin']) {
       assert.ok(existsSync(join(dist, id, `${f}.gz`)) && !existsSync(join(dist, id, f)), `${id}/${f} is stored packed`)
     }
   }
-  assert.equal(JSON.parse(readFileSync(join(dist, 'versions.json'), 'utf8')).apps.photocraft.packed, 3)
+  assert.equal(versions.photocraft.packed, 3)
 
-  const { server, url: site } = await serve({ dir: dist, base: '/webCrafts/', port: 0 })
-  const browser = await chromium.launch({ executablePath })
-  try {
+  await withBrowser(dist, async (browser, site) => {
     for (const id of ['photocraft', 'lemon-studio']) {
       const context = await browser.newContext()
       const tab = await context.newPage()
@@ -69,22 +63,15 @@ test('packed apps get their original files back on the first visit, isolated or 
       assert.deepEqual(problems, [], `${id}: no failed requests or errors`)
       await context.close()
     }
-  } finally {
-    await browser.close()
-    server.close()
-  }
+  })
 })
 
 test('an isolated app keeps working for a returning visitor after the site is rebuilt with it packed', { timeout: 120_000 }, async () => {
-  const executablePath = findBrowser()
-  assert.ok(executablePath, 'No Chrome/Chromium found: set CHROME_PATH')
   const dir = tempDir()
   await build(dir, '100000')
   const dist = join(dir, 'dist')
   assert.ok(existsSync(join(dist, 'lemon-studio', 'data.bin')), 'first build: nothing packed')
-  const { server, url: site } = await serve({ dir: dist, base: '/webCrafts/', port: 0 })
-  const browser = await chromium.launch({ executablePath })
-  try {
+  await withBrowser(dist, async (browser, site) => {
     const context = await browser.newContext()
     const tab = await context.newPage()
     const started = () => tab.waitForFunction(() => document.title.startsWith('started'), null, { timeout: 20_000 })
@@ -102,8 +89,33 @@ test('an isolated app keeps working for a returning visitor after the site is re
     assert.match(await tab.title(), /^started true worker-ok /, 'the old worker finds the packed files')
     assert.equal(await tab.evaluate(() => crossOriginIsolated), true)
     assert.deepEqual(problems, [])
-  } finally {
-    await browser.close()
-    server.close()
-  }
+  })
+})
+
+// On <user>.github.io every Pages site of the user shares the origin: a worker another site registered over
+// this one's folder (here, over /webCrafts/) mustn't be taken for the app's own.
+test('packed apps start under a foreign service worker whose scope covers their folder', { timeout: 120_000 }, async () => {
+  const dir = tempDir()
+  await build(dir)
+  const dist = join(dir, 'dist')
+  writeFileSync(join(dist, 'foreign-sw.js'), "addEventListener('activate', (e) => e.waitUntil(clients.claim()))\naddEventListener('fetch', () => {})")
+  await withBrowser(dist, async (browser, site) => {
+    for (const id of ['photocraft', 'lemon-studio']) {
+      const context = await browser.newContext()
+      const tab = await context.newPage()
+      await tab.goto(site)
+      await tab.evaluate(async () => {
+        await navigator.serviceWorker.register('foreign-sw.js')
+        await navigator.serviceWorker.ready
+      })
+      const problems = []
+      tab.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`))
+      await tab.goto(`${site}${id}/`)
+      await tab.waitForFunction(() => document.title.startsWith('started'), null, { timeout: 20_000 })
+      assert.equal(await tab.title(), `started true worker-ok ${DATA.length}`, `${id}: the app's own worker serves its packed files`)
+      if (id === 'lemon-studio') assert.equal(await tab.evaluate(() => crossOriginIsolated), true)
+      assert.deepEqual(problems, [], `${id}: no failed requests`)
+      await context.close()
+    }
+  })
 })

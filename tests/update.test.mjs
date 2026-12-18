@@ -5,15 +5,24 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { KEEP, promote, readLock, writeLock } from '../scripts/lib/lock.mjs'
-import { fakeGitHub, tempDir } from './helpers.mjs'
+import { app, fakeGitHub, tempDir, writeCatalog } from './helpers.mjs'
 
 const root = join(import.meta.dirname, '..')
 const run = promisify(execFile)
-
-// Helpers the update.mjs tests share.
-const writeCatalog = (file, apps) => writeFileSync(file, JSON.stringify({ groups: [{ id: 'g', name: { en: 'G' }, apps }] }))
-const app = (id, name, repo, extra = {}) => ({ id, name, repo, description: { en: id }, ...extra })
 const webRelease = (tag, date, name) => ({ tag_name: tag, published_at: date, prerelease: false, assets: [{ name, state: 'uploaded' }] })
+
+// Runs `script` on <dir>/apps.json and <dir>/versions.lock.json against the fake GitHub `gh`, with the commit
+// message going to <dir>/message.txt. Resolves to its { stdout, stderr } and what it wrote to GITHUB_OUTPUT.
+async function runUpdate(dir, gh, { script = 'scripts/update.mjs', args = [], env = {} } = {}) {
+  const output = join(dir, 'output')
+  writeFileSync(output, '')
+  const { stdout, stderr } = await run(
+    process.execPath,
+    [script, '--catalog', join(dir, 'apps.json'), '--lock', join(dir, 'versions.lock.json'), '--message-file', join(dir, 'message.txt'), ...args],
+    { cwd: root, env: { ...process.env, GITHUB_API_URL: gh.url, GITHUB_TOKEN: '', GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: '', ...env } },
+  )
+  return { stdout, stderr, output: readFileSync(output, 'utf8') }
+}
 
 test('promote puts the new tag first, keeps 3 and never repeats one', () => {
   const lock = { apps: { a: ['v3', 'v2', 'v1'] } }
@@ -44,37 +53,30 @@ test('update.mjs moves apps to their newest stable release, and only reports a c
     'o/grid': [release('nightly', '2026-10-03T00:00:00Z', true)],
   })
   const dir = tempDir()
-  const catalog = join(dir, 'apps.json')
-  writeCatalog(catalog, [
-    app('photocraft', 'PhotoCraft', 'o/photo'),
-    app('wordcraft', 'WordCraft', 'o/word'),
-    app('lemon-studio', 'Lemon Studio', 'o/lemon', { prerelease: true }),
-    app('gridcraft', 'GridCraft', 'o/grid'),
-  ])
   const lock = join(dir, 'versions.lock.json')
+  writeCatalog(join(dir, 'apps.json'), [
+    app('photocraft', 'o/photo', { name: 'PhotoCraft' }),
+    app('wordcraft', 'o/word', { name: 'WordCraft' }),
+    app('lemon-studio', 'o/lemon', { name: 'Lemon Studio', prerelease: true }),
+    app('gridcraft', 'o/grid', { name: 'GridCraft' }),
+  ])
   writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v2', 'v1', 'v0'], wordcraft: ['v1'], 'lemon-studio': ['web.8'], gridcraft: ['v1'], removed: ['v1'] } }))
-  const output = join(dir, 'output')
-  const message = join(dir, 'message.txt')
-  const env = { ...process.env, GITHUB_API_URL: gh.url, GITHUB_TOKEN: '', GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: '' }
-  const args = ['scripts/update.mjs', '--catalog', catalog, '--lock', lock, '--message-file', message]
   try {
-    writeFileSync(output, '')
-    await run(process.execPath, args, { cwd: root, env })
+    const first = await runUpdate(dir, gh)
     assert.deepEqual(readLock(lock).apps, {
       photocraft: ['v3', 'v2', 'v1'], // the stable one, not the newer pre-release; 3 kept
       wordcraft: ['v1'], // up to date
       'lemon-studio': ['web.9', 'web.8'], // follows pre-releases
       gridcraft: ['v1'], // no stable release: untouched
     })
-    assert.equal(readFileSync(output, 'utf8'), 'changed=true\ncommit=true\n')
-    assert.equal(readFileSync(message, 'utf8'), 'Update PhotoCraft v2 → v3, Lemon Studio web.8 → web.9\n')
+    assert.equal(first.output, 'changed=true\ncommit=true\n')
+    assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update PhotoCraft v2 → v3, Lemon Studio web.8 → web.9\n')
 
     // Nothing new: no change, no commit, the file untouched.
     const before = readFileSync(lock, 'utf8')
-    writeFileSync(output, '')
-    const { stdout } = await run(process.execPath, args, { cwd: root, env })
+    const { stdout, output } = await runUpdate(dir, gh)
     assert.match(stdout, /No app has a new release: nothing to deploy\./)
-    assert.equal(readFileSync(output, 'utf8'), 'changed=false\ncommit=false\n')
+    assert.equal(output, 'changed=false\ncommit=false\n')
     assert.equal(readFileSync(lock, 'utf8'), before)
   } finally {
     gh.close()
@@ -86,28 +88,20 @@ test('pin keeps an app on its tag, whatever its newest release is', async () => 
     'o/photo': [webRelease('v2', '2026-10-03T00:00:00Z', 'photo-web-2.zip'), webRelease('v1', '2026-10-01T00:00:00Z', 'photo-web-1.zip')],
   })
   const dir = tempDir()
-  const catalog = join(dir, 'apps.json')
   const lock = join(dir, 'versions.lock.json')
-  writeCatalog(catalog, [app('photocraft', 'PhotoCraft', 'o/photo', { pin: 'v1' })])
+  writeCatalog(join(dir, 'apps.json'), [app('photocraft', 'o/photo', { name: 'PhotoCraft', pin: 'v1' })])
   writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1', 'v0'] } }))
-  const output = join(dir, 'output')
-  const message = join(dir, 'message.txt')
-  const env = { ...process.env, GITHUB_API_URL: gh.url, GITHUB_TOKEN: '', GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: '' }
-  const args = ['scripts/update.mjs', '--catalog', catalog, '--lock', lock, '--message-file', message]
   try {
-    writeFileSync(output, '')
-    const { stdout } = await run(process.execPath, args, { cwd: root, env })
+    const { stdout, output } = await runUpdate(dir, gh)
     assert.match(stdout, /photocraft: pinned at v1/)
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v1', 'v0'] })
-    assert.equal(readFileSync(output, 'utf8'), 'changed=false\ncommit=false\n')
+    assert.equal(output, 'changed=false\ncommit=false\n')
 
     // Moving the pin moves the lock: it commits (no deploy: the pin shipped with the commit).
-    writeCatalog(catalog, [app('photocraft', 'PhotoCraft', 'o/photo', { pin: 'v2' })])
-    writeFileSync(output, '')
-    await run(process.execPath, args, { cwd: root, env })
+    writeCatalog(join(dir, 'apps.json'), [app('photocraft', 'o/photo', { name: 'PhotoCraft', pin: 'v2' })])
+    assert.equal((await runUpdate(dir, gh)).output, 'changed=false\ncommit=true\n')
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v2', 'v1', 'v0'] })
-    assert.equal(readFileSync(output, 'utf8'), 'changed=false\ncommit=true\n')
-    assert.equal(readFileSync(message, 'utf8'), 'Pin PhotoCraft v2\n')
+    assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Pin PhotoCraft v2\n')
   } finally {
     gh.close()
   }
@@ -160,34 +154,27 @@ test('update.mjs --verify holds back releases that fail the trial build or Chrom
     'o/new': [webRelease('v2', '2026-10-03T00:00:00Z', 'new-web-2.zip')],
   })
   const dir = tempDir()
-  const catalog = join(dir, 'apps.json')
   const lock = join(dir, 'versions.lock.json')
-  writeCatalog(catalog, [app('photocraft', 'PhotoCraft', 'o/photo'), app('wordcraft', 'WordCraft', 'o/word'), app('newapp', 'NewApp', 'o/new')])
-  writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1'], wordcraft: ['v1'] } }))
-  const output = join(dir, 'output')
   const summary = join(dir, 'summary.md')
-  const message = join(dir, 'message.txt')
-  const update = stubScripts()
-  const env = {
-    ...process.env,
-    GITHUB_API_URL: gh.url,
-    GITHUB_TOKEN: '',
-    GITHUB_OUTPUT: output,
-    GITHUB_STEP_SUMMARY: summary,
-    STUB_BUILD_FAIL: 'wordcraft',
-    STUB_SMOKE_FAIL: 'photocraft,newapp',
-  }
+  writeCatalog(join(dir, 'apps.json'), [
+    app('photocraft', 'o/photo', { name: 'PhotoCraft' }),
+    app('wordcraft', 'o/word', { name: 'WordCraft' }),
+    app('newapp', 'o/new', { name: 'NewApp' }),
+  ])
+  writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1'], wordcraft: ['v1'] } }))
+  const script = stubScripts()
+  const verify = (fails) =>
+    runUpdate(dir, gh, { script, args: ['--verify'], env: { GITHUB_STEP_SUMMARY: summary, STUB_BUILD_FAIL: '', STUB_SMOKE_FAIL: '', ...fails } })
   try {
-    writeFileSync(output, '')
-    const { stderr } = await run(process.execPath, [update, '--verify', '--catalog', catalog, '--lock', lock, '--message-file', message], { cwd: root, env })
+    const { stderr, output } = await verify({ STUB_BUILD_FAIL: 'wordcraft', STUB_SMOKE_FAIL: 'photocraft,newapp' })
     // WordCraft's new release doesn't install; PhotoCraft's panics in Chrome: both stay on v1.
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v1'], wordcraft: ['v1'], newapp: ['v2'] })
     assert.match(stderr, /wordcraft: v2 doesn't install: the zip has no index\.html; staying on v1/)
     assert.match(stderr, /photocraft: v2 fails in Chrome: panicked at src\/lib\.rs:1; staying on v1/)
     // NewApp has no earlier version to stay on, so it goes in with a warning.
     assert.match(stderr, /newapp: v2 fails in Chrome: panicked at src\/lib\.rs:1 and there is no earlier version/)
-    assert.equal(readFileSync(output, 'utf8'), 'changed=true\ncommit=true\n')
-    assert.equal(readFileSync(message, 'utf8'), 'Update NewApp v2\n')
+    assert.equal(output, 'changed=true\ncommit=true\n')
+    assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update NewApp v2\n')
     const lines = readFileSync(summary, 'utf8')
     assert.match(lines, /### New releases\n\n- NewApp v2/)
     assert.match(lines, /### Held back.*\n\n- PhotoCraft v2: fails in Chrome: panicked at src\/lib\.rs:1; stays on v1/)
@@ -196,13 +183,17 @@ test('update.mjs --verify holds back releases that fail the trial build or Chrom
 
     // Everything passes: all promoted.
     writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1'], wordcraft: ['v1'] } }))
-    writeFileSync(output, '')
-    await run(process.execPath, [update, '--verify', '--catalog', catalog, '--lock', lock, '--message-file', message], {
-      cwd: root,
-      env: { ...env, STUB_BUILD_FAIL: '', STUB_SMOKE_FAIL: '' },
-    })
+    await verify({})
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v2', 'v1'], wordcraft: ['v2', 'v1'], newapp: ['v2'] })
-    assert.equal(readFileSync(message, 'utf8'), 'Update PhotoCraft v1 → v2, WordCraft v1 → v2, NewApp v2\n')
+    assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update PhotoCraft v1 → v2, WordCraft v1 → v2, NewApp v2\n')
+
+    // Every new release held back: nothing to deploy, but there were new releases, and the summary says so.
+    writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1'], wordcraft: ['v1'], newapp: ['v2'] } }))
+    writeFileSync(summary, '')
+    const held = await verify({ STUB_SMOKE_FAIL: 'photocraft,wordcraft' })
+    assert.equal(held.output, 'changed=false\ncommit=false\n')
+    assert.doesNotMatch(held.stdout, /No app has a new release/)
+    assert.match(readFileSync(summary, 'utf8'), /### Held back[^]*- WordCraft v2: [^\n]*; stays on v1\n\nNothing to deploy\.\n$/)
   } finally {
     gh.close()
   }

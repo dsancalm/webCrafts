@@ -6,8 +6,7 @@ export const KEEP = 3
 
 export function readLock(file) {
   if (!existsSync(file)) return { apps: {} }
-  const lock = JSON.parse(readFileSync(file, 'utf8'))
-  return { ...lock, apps: lock.apps ?? {} }
+  return { apps: JSON.parse(readFileSync(file, 'utf8')).apps ?? {} }
 }
 
 export const lockedTag = (lock, id) => lock.apps[id]?.[0]

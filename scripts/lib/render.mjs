@@ -32,10 +32,10 @@ function card(app, result) {
       ? `<a class="version" href="${esc(result.url)}" title="${esc(result.asset)}">${esc(result.tag)}</a>` +
         (result.date ? ` <time datetime="${esc(result.date)}">${formatDate(result.date)}</time>` : '')
       : ''
+  const names = `<span class="own">${esc(app.name)}</span><span class="alt">${esc(app.alternativeTo ?? app.name)}</span>`
   const open = href
-    ? `<a class="stretch" href="${esc(href)}"${status === 'external' ? ' rel="noopener"' : ''}><span class="visually-hidden">${t('Open', 'Abrir')} </span>` +
-      `<span class="own">${esc(app.name)}</span><span class="alt">${esc(app.alternativeTo ?? app.name)}</span></a>`
-    : `<span class="own">${esc(app.name)}</span><span class="alt">${esc(app.alternativeTo ?? app.name)}</span>`
+    ? `<a class="stretch" href="${esc(href)}"${status === 'external' ? ' rel="noopener"' : ''}><span class="visually-hidden">${t('Open', 'Abrir')} </span>${names}</a>`
+    : names
   const subtitle = app.alternativeTo
     ? `<span class="own">${t('Alternative to', 'Alternativa a')} ${esc(app.alternativeTo)}</span>` +
       `<span class="alt">${esc(app.name)} · ${t('open source', 'código abierto')}</span>`
