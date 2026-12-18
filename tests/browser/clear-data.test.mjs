@@ -99,12 +99,27 @@ test('"Clear data" deletes only what is under the site, and isolated apps work a
     await tab.click('dialog.reset .close')
     assert.equal(await tab.evaluate(() => document.querySelector('dialog.reset').open), false)
 
-    // Back in the isolated app, in the same tab, once its first visit's reload is long past: the service worker
-    // comes back and the page is isolated again (it used to give up and start without isolation).
-    await tab.waitForTimeout(11_000)
-    await tab.goto(`${site}lemon-studio/`)
-    await started()
-    assert.equal(await tab.evaluate(() => crossOriginIsolated), true, 'the isolated app is isolated again after clearing')
+    // Back in the isolated app, in the same tab: the service worker comes back and the page is isolated again.
+    // Over and over (a mark kept in sessionStorage used to make it give up on one of these visits), and after a
+    // hard reload, which bypasses the worker.
+    const isolatedNow = async () => {
+      await started()
+      return tab.evaluate(() => ({ isolated: crossOriginIsolated, url: location.href }))
+    }
+    const lemon = `${site}lemon-studio/`
+    for (let round = 1; round <= 3; round++) {
+      await tab.goto(site)
+      await tab.evaluate(async () => {
+        for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister()
+      })
+      await tab.goto(lemon)
+      assert.deepEqual(await isolatedNow(), { isolated: true, url: lemon }, `isolated again after clearing, round ${round}`)
+    }
+    const cdp = await context.newCDPSession(tab)
+    for (let round = 1; round <= 3; round++) {
+      await cdp.send('Page.reload', { ignoreCache: true })
+      assert.deepEqual(await isolatedNow(), { isolated: true, url: lemon }, `isolated after hard reload ${round}`)
+    }
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()
