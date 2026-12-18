@@ -27,8 +27,8 @@ export function pickRelease(releases, app) {
 
 // The release the build installs for the app: the one its `pin` names, else the first tag versions.lock.json
 // has for it (scripts/update.mjs keeps a pin first there too). One not in the lock yet, or whose tag is gone
-// or has no web zip, gets the release pickRelease would choose, and `warning` says why. Null when there is
-// none. `github` supplies getRelease(repo, tag) and listReleases(repo) (lib/github.mjs, or a fake in tests);
+// or has no web zip, gets the release pickRelease would choose, and `warning` says why. With no release to
+// install, `release` and `asset` are null (and `warning` still says what happened to the locked tag). `github` supplies getRelease(repo, tag) and listReleases(repo) (lib/github.mjs, or a fake in tests);
 // `lockFile` only names the lock in the warning.
 export async function resolveRelease(app, lock, github, { lockFile = 'versions.lock.json' } = {}) {
   const tag = app.pin ?? lockedTag(lock, app.id)
@@ -45,5 +45,5 @@ export async function resolveRelease(app, lock, github, { lockFile = 'versions.l
     }
   }
   const pick = pickRelease(await github.listReleases(app.repo), app)
-  return pick && { ...pick, warning }
+  return { release: pick?.release ?? null, asset: pick?.asset ?? null, warning }
 }

@@ -221,7 +221,15 @@ if (dialog) {
   const result = dialog.querySelector('.result')
   const [cancel, go, close] = ['.cancel', '.go', '.close'].map((s) => dialog.querySelector(s))
 
+  // `busy` while a deletion runs: the dialog can be closed (Escape) and opened again meanwhile, and then it
+  // shows that one until it ends instead of offering a second. `opened` tells a late size estimate from an
+  // earlier opening to stay quiet.
+  let busy = false
+  let opened = 0
+
   document.querySelector('.reset-open').addEventListener('click', async () => {
+    if (busy) return dialog.showModal()
+    const mine = ++opened
     result.hidden = true
     result.replaceChildren()
     cancel.hidden = go.hidden = false
@@ -231,14 +239,15 @@ if (dialog) {
     dialog.showModal()
     try {
       const { bytes } = await siteCachesIn(false)
-      if (dialog.open && !go.disabled) usageLine.textContent = text().toDelete(formatSize(bytes))
+      if (mine === opened && dialog.open && !go.disabled) usageLine.textContent = text().toDelete(formatSize(bytes))
     } catch {}
   })
 
   go.addEventListener('click', async () => {
     go.disabled = true
+    busy = true
     usageLine.textContent = text().working
-    const done = await clearSiteData(appIds)
+    const done = await clearSiteData(appIds).finally(() => (busy = false))
     const t = text()
     const lines = [
       done.workers && t.workers(done.workers),
