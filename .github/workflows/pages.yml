@@ -37,7 +37,7 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      # The dashboard's "Clear data" button in the runner's Chrome, on a site built from fake releases.
+      # tests/browser/: "Clear data" and packed apps in the runner's Chrome, on sites built from fake releases.
       - name: Browser tests
         run: npm run test:browser
 
@@ -46,11 +46,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-      # Opens every app in headless Chrome under the same /<repo>/ path Pages uses. On other branches (so on
-      # their pull requests too) a failure turns the check red. On the default branch it is reported (job
-      # summary, screenshots artifact) but doesn't hold back the deploy: an upstream release with a problem
-      # shouldn't keep every other app from updating. (update.yml --verify checks new releases before promoting them,
-      # so this is the last line of defense, not the first.)
+      # Every app in headless Chrome under /<repo>/, as Pages serves it. Off the default branch a failure turns
+      # the check red; on it, it's only reported (summary, screenshots), so one bad upstream release doesn't
+      # hold back the deploy (update.yml --verify already checked new releases).
       - name: Smoke test in Chrome
         continue-on-error: ${{ github.ref_name == github.event.repository.default_branch }}
         run: node scripts/smoke.mjs --screenshots smoke

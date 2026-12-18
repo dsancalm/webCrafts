@@ -9,8 +9,7 @@
 //                          [--catalog apps.json]
 //
 // --report writes the outcome of each app as JSON ({ "apps": { <id>: { "ok": bool, "problems": [...] } } }),
-// which scripts/update.mjs --verify reads. With --only, an app listed there and missing from the build
-// counts as a problem: that is how a release that doesn't install shows up when it's checked.
+// which scripts/update.mjs --verify reads.
 //
 // --catalog is the apps.json that says which apps need cross-origin isolation.
 //
@@ -49,6 +48,7 @@ const isolated = new Set(loadCatalog(opts.catalog).apps.filter((a) => a.isolated
 const executablePath = findBrowser()
 if (!executablePath) throw new Error('No Chrome/Chromium found: set CHROME_PATH')
 const { server, url: site } = await serve({ dir: opts.dir, port: 0 })
+const origin = new URL(site).origin
 const browser = await chromium.launch({
   executablePath,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
@@ -57,8 +57,6 @@ if (opts.screenshots) mkdirSync(opts.screenshots, { recursive: true })
 
 const problems = []
 const report = []
-// What the JSON report says about each app checked with --only ({ [id]: { ok, problems } }).
-const outcomes = {}
 
 // The dashboard: every app link must answer 200.
 {
@@ -85,7 +83,6 @@ for (const id of installed) {
   const page = await context.newPage()
   const failed = []
   const errors = []
-  const origin = new URL(site).origin
   const optional = []
   page.on('response', (r) => {
     if (!r.url().startsWith(origin) || r.status() < 400) return
@@ -128,6 +125,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')
 }
 if (opts.report) {
+  const outcomes = {}
   for (const id of only ? [...only] : installed) {
     const mine = problems.filter((p) => p.startsWith(`${id}: `))
     outcomes[id] = { ok: mine.length === 0, problems: mine }

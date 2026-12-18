@@ -4,8 +4,7 @@
 //   request through and adds COOP/COEP to the answers, plus CORP so same-site resources load under
 //   require-corp. Opaque (no-cors cross-origin) answers can't be changed and are passed through as is.
 // - packed: files of the folder stored gzipped (<file>.gz) to fit GitHub Pages' size limit, served decompressed.
-const { isolate = false, packed = [], sizes = {} } = self.WEBCRAFTS ?? { isolate: true }
-const packedPaths = new Set(packed.map((p) => new URL(p, self.location).pathname))
+const { isolate, packed, sizes } = self.WEBCRAFTS
 // The original size of each packed file, by path, for Content-Length.
 const packedSizes = new Map(packed.map((p) => [new URL(p, self.location).pathname, sizes[p]]))
 
@@ -39,7 +38,8 @@ const isolated = (response) => {
 // The original bytes of a gzipped answer for `path` (only its headers, for a HEAD request).
 const inflate = (gz, path, request) => {
   const headers = new Headers({ 'Content-Type': TYPES[path.split('.').pop().toLowerCase()] ?? 'application/octet-stream' })
-  if (packedSizes.get(path) !== undefined) headers.set('Content-Length', String(packedSizes.get(path)))
+  const size = packedSizes.get(path)
+  if (size !== undefined) headers.set('Content-Length', String(size))
   if (request.method === 'HEAD') return new Response(null, { status: 200, headers })
   return new Response(gz.body.pipeThrough(new DecompressionStream('gzip')), { status: 200, headers })
 }
@@ -66,7 +66,7 @@ self.addEventListener('fetch', (event) => {
   if (request.cache === 'only-if-cached' && request.mode !== 'same-origin') return
   const url = new URL(request.url)
   const mine = url.origin === self.location.origin && (request.method === 'GET' || request.method === 'HEAD')
-  if (mine && packedPaths.has(url.pathname)) return event.respondWith(unpack(url.pathname, request).then(isolated))
+  if (mine && packedSizes.has(url.pathname)) return event.respondWith(unpack(url.pathname, request).then(isolated))
   // A worker from before the app was packed (isolated apps have one) looks for packed files too.
   if (isolate) return event.respondWith((mine ? plain(url.pathname, request) : fetch(request)).then(isolated))
   if (mine && packed.length) event.respondWith(plain(url.pathname, request))

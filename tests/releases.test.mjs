@@ -122,6 +122,9 @@ test('resolveRelease falls back to the newest release, and says why', async () =
   const nothing = await resolveRelease({ id: 'b', repo: 'o/b' }, { apps: { b: ['v1'] } }, gh)
   assert.equal(nothing.release, null)
   assert.equal(nothing.warning, 'v1 from versions.lock.json no longer exists, and there is no other release to use')
+  // A pin that names no release: the warning points at apps.json, where the pin is.
+  const badPin = await resolveRelease({ ...app, pin: 'v9' }, { apps: { a: ['v3'] } }, gh)
+  assert.equal(badPin.warning, 'v9 from pin in apps.json no longer exists; using its newest release instead')
 })
 
 test('resolveRelease lets errors other than a missing tag through', async () => {

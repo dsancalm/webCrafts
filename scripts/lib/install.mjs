@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import { constants, gzipSync } from 'node:zlib'
@@ -17,13 +17,13 @@ export const walk = (dir) =>
   })
 
 // A release archive: a .zip, or a .tar.gz (MailCraft's web build).
-export function unzip(zip, dir) {
+function unzip(zip, dir) {
   mkdirSync(dir, { recursive: true })
   if (/\.(tar\.gz|tgz)$/i.test(zip)) execFileSync('tar', ['-xzf', zip, '-C', dir], { stdio: ['ignore', 'ignore', 'inherit'] })
   else execFileSync('unzip', ['-q', '-o', zip, '-d', dir], { stdio: ['ignore', 'ignore', 'inherit'] })
   // Most archives hold one folder (name-web-1.2.3/) with the site in it.
   const top = readdirSync(dir).filter((f) => !HOST_FILES.has(f))
-  if (top.length === 1 && statSync(join(dir, top[0])).isDirectory()) return join(dir, top[0])
+  if (top.length === 1 && lstatSync(join(dir, top[0])).isDirectory()) return join(dir, top[0])
   return dir
 }
 
@@ -51,7 +51,7 @@ export function clean(root, { keepGz = false } = {}) {
 
 // wasm-bindgen's JS imports ./snippets/… from its own folder. A build that moved that JS into a subfolder but
 // left snippets/ at the top (PhotoCraft: app/photocraft-web.js) gets a copy of it next to the JS.
-export function placeSnippets(root) {
+function placeSnippets(root) {
   const top = join(root, 'snippets')
   if (!existsSync(top)) return
   for (const f of walk(root)) {
@@ -97,26 +97,24 @@ export function patchPage(html, { iconFile, isolated, names = new Set() }) {
 }
 
 // The app's own service worker, if it registers one. Ours (for isolation or packed files) would take its folder.
-export const hasOwnWorker = (root) =>
+const hasOwnWorker = (root) =>
   walk(root).some((f) => /\.(m?js|html?)$/i.test(f) && !basename(f).startsWith('webcrafts-') && /serviceWorker\s*\??\.\s*register\b/.test(readFileSync(f, 'utf8')))
 
 // The service worker of an app folder, with what it has to do: add the isolation headers, and serve the
 // packed files (stored gzipped as <file>.gz) decompressed. `packed` holds paths relative to the folder.
-export function writeWorker(dir, siteDir, { isolate, packed = [], sizes = {} }) {
+function writeWorker(dir, siteDir, { isolate, packed = [], sizes = {} }) {
   const config = `self.WEBCRAFTS = ${JSON.stringify({ isolate: Boolean(isolate), packed, sizes })}\n`
   writeFileSync(join(dir, 'webcrafts-coi-sw.js'), config + readFileSync(join(siteDir, 'coi-sw.js'), 'utf8'))
   cpSync(join(siteDir, 'coi.js'), join(dir, 'webcrafts-coi.js'))
 }
 
-// Packing: GitHub Pages counts a site's stored bytes (1 GB at most) and can't send Content-Encoding for a
-// file we compressed, so the biggest files of an app are stored gzipped, and its service worker hands the
-// page the original bytes. Files the browser loads before the worker is in charge (the page) aren't packed,
-// nor files that are already compressed.
+// Packing: GitHub Pages counts a site's stored bytes (1 GB at most) and can't send Content-Encoding, so the
+// biggest files of an app are stored gzipped, and its service worker hands the page the original bytes.
 const PACK_MIN = 512 * 1024
 const NO_PACK = /\.(html?|png|jpe?g|gif|webp|avif|ico|mp3|mp4|m4a|ogg|opus|webm|flac|woff2?|zip|gz|br|zst|xz|7z)$/i
 
-// Files the page loads as classic scripts or stylesheets: the browser asks for them on the first visit, before
-// the worker is in charge (module scripts are held back until then), so they can't be packed.
+// Files the browser fetches before the worker is in charge, so they can't be packed: the page's classic scripts
+// and stylesheets (module scripts are held back until then).
 export function loadedEarly(html) {
   const names = new Set()
   for (const tag of html.match(/<(script|link)\b[^>]*>/gi) ?? []) {
@@ -183,6 +181,10 @@ export function installZip(zip, dest, { app, iconPath, siteDir }) {
   const tmp = mkdtempSync(join(dirname(dest), `.tmp-${app.id}-`))
   try {
     const root = unzip(zip, join(tmp, 'x'))
+    // unzip and tar keep symbolic links: one out of the folder would serve, and publish, a file of the runner.
+    const inside = realpathSync(root) + sep
+    const link = walk(root).find((f) => lstatSync(f).isSymbolicLink() && !(existsSync(f) && realpathSync(f).startsWith(inside)))
+    if (link) throw new Error(`the zip has a link out of the app's folder: ${relative(root, link)}`)
     if (!existsSync(join(root, 'index.html'))) throw new Error('the zip has no index.html')
     const removed = clean(root, { keepGz: app.keepGz })
     placeSnippets(root)
@@ -199,11 +201,9 @@ export function installZip(zip, dest, { app, iconPath, siteDir }) {
     rmSync(dest, { recursive: true, force: true })
     renameSync(root, dest)
     const files = walk(dest)
-    const sizes = files.map((f) => statSync(f).size)
     return {
       files: files.length,
-      bytes: sizes.reduce((a, b) => a + b, 0),
-      largest: Math.max(0, ...sizes),
+      bytes: files.reduce((n, f) => n + statSync(f).size, 0),
       removed,
       ownWorker,
     }

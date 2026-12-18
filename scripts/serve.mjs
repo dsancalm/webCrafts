@@ -28,9 +28,7 @@ const TYPES = {
   '.zip': 'application/zip',
 }
 
-export const defaultBase = () => `/${(process.env.GITHUB_REPOSITORY ?? '/webCrafts').split('/')[1]}/`
-
-export function serve({ dir = 'dist', base = defaultBase(), port = 8080, host = '127.0.0.1' } = {}) {
+export function serve({ dir = 'dist', base = `/${(process.env.GITHUB_REPOSITORY ?? '/webCrafts').split('/')[1]}/`, port = 8080 } = {}) {
   const prefix = base.endsWith('/') ? base : `${base}/`
   const send = (res, status, file) => {
     res.writeHead(status, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'content-length': statSync(file).size })
@@ -52,7 +50,7 @@ export function serve({ dir = 'dist', base = defaultBase(), port = 8080, host = 
     if (path === prefix.slice(0, -1)) return res.writeHead(301, { location: prefix + url.search }).end()
     if (!path.startsWith(prefix)) return notFound(res)
     const rel = normalize(path.slice(prefix.length))
-    if (rel.startsWith('..') || rel.split(sep).some((p) => p.startsWith('..'))) return notFound(res)
+    if (rel.split(sep).some((p) => p.startsWith('..'))) return notFound(res)
     let file = join(dir, rel)
     if (existsSync(file) && statSync(file).isDirectory()) {
       if (!path.endsWith('/')) return res.writeHead(301, { location: `${path}/${url.search}` }).end()
@@ -61,11 +59,11 @@ export function serve({ dir = 'dist', base = defaultBase(), port = 8080, host = 
     if (!existsSync(file) || !statSync(file).isFile()) return notFound(res)
     send(res, 200, file)
   })
-  return new Promise((resolve) => server.listen(port, host, () => resolve({ server, url: `http://${host}:${server.address().port}${prefix}` })))
+  return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve({ server, url: `http://127.0.0.1:${server.address().port}${prefix}` })))
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { values } = parseArgs({ options: { dir: { type: 'string', default: 'dist' }, base: { type: 'string' }, port: { type: 'string', default: '8080' } } })
-  const { url } = await serve({ dir: values.dir, base: values.base ?? defaultBase(), port: Number(values.port) })
+  const { url } = await serve({ dir: values.dir, base: values.base, port: Number(values.port) })
   console.log(`Serving ${values.dir} at ${url}`)
 }

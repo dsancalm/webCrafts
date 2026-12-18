@@ -27,6 +27,8 @@
       const script = document.createElement('script')
       for (const { name, value } of held.attributes) if (name !== 'type') script.setAttribute(name, value)
       script.type = 'module'
+      // A created script is async unless told otherwise: the modules would no longer run in the page's order.
+      script.async = held.hasAttribute('async')
       script.textContent = held.textContent
       held.replaceWith(script)
     }

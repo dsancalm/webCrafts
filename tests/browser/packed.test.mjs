@@ -7,22 +7,18 @@
 //   npm run test:browser      (needs Chrome: see scripts/lib/browser.mjs)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFile } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { promisify } from 'node:util'
 import { chromium } from 'playwright-core'
 import { findBrowser } from '../../scripts/lib/browser.mjs'
 import { serve } from '../../scripts/serve.mjs'
-import { fakeGitHub, makeZip, tempDir } from '../helpers.mjs'
-
-const root = join(import.meta.dirname, '..', '..')
-const run = promisify(execFile)
+import { app, buildSite, release, tempDir } from '../helpers.mjs'
 
 const pad = (n) => `\n/*${'compressible padding '.repeat(Math.ceil(n / 22))}*/\n`
 const DATA = 'the original bytes '.repeat(110_000) // about 2 MB
-const page = '<!doctype html><html><head><meta charset="utf-8"><title>app</title><link rel="preload" href="./data.bin" as="fetch" crossorigin></head><body><script type="module" src="./main.js"></script></body></html>'
+const page = '<!doctype html><html><head><meta charset="utf-8"><title>app</title><link rel="preload" href="./data.bin" as="fetch" crossorigin></head><body><script type="module" src="./main.js"></script><script type="module">(globalThis.ran ??= []).push("inline")</script></body></html>'
 const mainJs = `
+(globalThis.ran ??= []).push('main')
 const data = await (await fetch('data.bin')).text()
 const head = await fetch('data.bin', { method: 'HEAD' })
 const worker = await new Promise((resolve) => {
@@ -33,28 +29,21 @@ document.title = 'started ' + (data === 'the original bytes '.repeat(110_000)) +
 ${pad(600 * 1024)}`
 const workerJs = `postMessage('worker-ok')${pad(600 * 1024)}`
 
-async function buildSite({ budget = '1', out } = {}) {
-  const zip = makeZip({ 'index.html': page, 'main.js': mainJs, 'worker.js': workerJs, 'data.bin': DATA })
-  const release = (name) => [{ tag_name: 'v1', published_at: '2026-10-01T00:00:00Z', prerelease: false, assets: [{ name, state: 'uploaded', zip }] }]
-  const gh = await fakeGitHub({ 'o/plain': release('plain-web.zip'), 'o/iso': release('iso-web.zip') })
-  const dir = tempDir()
-  const catalog = join(dir, 'apps.json')
-  const app = (id, repo, extra = {}) => ({ id, name: id, repo, description: { en: id, es: id }, ...extra })
-  writeFileSync(catalog, JSON.stringify({ groups: [{ id: 'g', name: { en: 'G', es: 'G' }, apps: [app('photocraft', 'o/plain'), app('lemon-studio', 'o/iso', { isolated: true })] }] }))
-  out ??= join(dir, 'dist')
-  try {
-    const env = { ...process.env, GITHUB_API_URL: gh.url, GITHUB_TOKEN: '', GITHUB_STEP_SUMMARY: '', GITHUB_ACTIONS: '' }
-    await run(process.execPath, ['scripts/build.mjs', '--catalog', catalog, '--out', out, '--cache', join(dir, 'cache'), '--lock', join(dir, 'none.json'), '--budget-mb', budget], { cwd: root, env })
-  } finally {
-    gh.close()
-  }
-  return out
-}
+const files = { 'index.html': page, 'main.js': mainJs, 'worker.js': workerJs, 'data.bin': DATA }
+// Into `dir`/dist, with a budget that packs both apps unless said otherwise.
+const build = (dir, budget = '1') =>
+  buildSite(dir, {
+    releases: { 'o/plain': [release('v1', files)], 'o/iso': [release('v1', files)] },
+    apps: [app('photocraft', 'o/plain'), app('lemon-studio', 'o/iso', { isolated: true })],
+    args: ['--budget-mb', budget],
+  })
 
 test('packed apps get their original files back on the first visit, isolated or not', { timeout: 120_000 }, async () => {
   const executablePath = findBrowser()
   assert.ok(executablePath, 'No Chrome/Chromium found: set CHROME_PATH')
-  const dist = await buildSite()
+  const dir = tempDir()
+  await build(dir)
+  const dist = join(dir, 'dist')
   for (const id of ['photocraft', 'lemon-studio']) {
     for (const f of ['main.js', 'worker.js', 'data.bin']) {
       assert.ok(existsSync(join(dist, id, `${f}.gz`)) && !existsSync(join(dist, id, f)), `${id}/${f} is stored packed`)
@@ -75,6 +64,7 @@ test('packed apps get their original files back on the first visit, isolated or 
       await tab.goto(`${site}${id}/`)
       await tab.waitForFunction(() => document.title.startsWith('started'), null, { timeout: 20_000 })
       assert.equal(await tab.title(), `started true worker-ok ${DATA.length}`, `${id}: the module, fetch(), HEAD and the worker got the original files`)
+      assert.deepEqual(await tab.evaluate(() => ran), ['main', 'inline'], `${id}: the held modules run in the page's order`)
       if (id === 'lemon-studio') assert.equal(await tab.evaluate(() => crossOriginIsolated), true, 'the packed isolated app is still isolated')
       assert.deepEqual(problems, [], `${id}: no failed requests or errors`)
       await context.close()
@@ -88,7 +78,9 @@ test('packed apps get their original files back on the first visit, isolated or 
 test('an isolated app keeps working for a returning visitor after the site is rebuilt with it packed', { timeout: 120_000 }, async () => {
   const executablePath = findBrowser()
   assert.ok(executablePath, 'No Chrome/Chromium found: set CHROME_PATH')
-  const dist = await buildSite({ budget: '100000' })
+  const dir = tempDir()
+  await build(dir, '100000')
+  const dist = join(dir, 'dist')
   assert.ok(existsSync(join(dist, 'lemon-studio', 'data.bin')), 'first build: nothing packed')
   const { server, url: site } = await serve({ dir: dist, base: '/webCrafts/', port: 0 })
   const browser = await chromium.launch({ executablePath })
@@ -99,7 +91,7 @@ test('an isolated app keeps working for a returning visitor after the site is re
     await tab.goto(`${site}lemon-studio/`)
     await started()
 
-    await buildSite({ out: dist }) // the same site, now with the app packed
+    await build(dir) // the same site, now with the app packed
     assert.ok(existsSync(join(dist, 'lemon-studio', 'data.bin.gz')))
     const problems = []
     tab.on('pageerror', (e) => problems.push(e.message))

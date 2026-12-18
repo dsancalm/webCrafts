@@ -4,19 +4,19 @@
 // not in versions.lock.json yet gets its newest stable release.
 //
 //   node scripts/build.mjs [--out dist] [--cache .cache] [--only id,id] [--list] [--strict] [--catalog apps.json]
-//                          [--lock versions.lock.json] [--budget-mb 950]
+//                          [--lock versions.lock.json] [--budget-mb 950] [--pack-all]
 //
 //   --only       build just these apps (the others show as unavailable)
 //   --list       only print the release each app would be installed from
 //   --strict     exit with an error when an app with a web release fails to install
 //   --budget-mb  the most the site may weigh; over it, apps are packed (their big files stored gzipped,
-//                served by a service worker), and if that isn't enough, the biggest are linked to their
-//                hosted copy (`external` in apps.json), or else left out
+//                served by a service worker), and if that isn't enough, the biggest app with a hosted copy
+//                (`external` in apps.json) is linked to it, else the biggest is left out
 //   --pack-all   pack every app that can be, whatever the budget (update.mjs --verify: a new release is
 //                checked the way the deployed site may serve it)
 //
 // Set GITHUB_TOKEN to lift GitHub's anonymous API limit (60 requests an hour).
-import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { loadCatalog } from './lib/catalog.mjs'
@@ -110,15 +110,12 @@ await pool(catalog.apps, 3, async (app) => {
     } else {
       console.log(`${app.id}: downloading ${asset.name} (${mb(asset.size)}) from ${release.tag_name}`)
       await github.downloadAsset(asset, `${zip}.part`)
-      rmSync(zip, { force: true })
-      cpSync(`${zip}.part`, zip)
-      rmSync(`${zip}.part`, { force: true })
+      renameSync(`${zip}.part`, zip)
     }
     const facts = installZip(zip, join(out, app.id), { app, iconPath: join('icons', `${app.id}.png`), siteDir: 'site' })
     results[app.id] = {
       status: 'ok',
       tag: release.tag_name,
-      prerelease: release.prerelease,
       date: release.published_at,
       url: release.html_url,
       asset: asset.name,
@@ -134,8 +131,9 @@ await pool(catalog.apps, 3, async (app) => {
 
 // Over the size budget: every app that can be packed gets its .gz copies made (an app with a service worker
 // of its own can't be: ours would take its place), and counts at its packed size. If that's still too much,
-// the biggest apps go: to their hosted copy when they have one, else left out. Then the apps that packing
-// saves the least stay unpacked, while the site still fits: as few apps as possible depend on our worker.
+// apps go: first the biggest with a hosted copy, linked to it, else the biggest, left out. Then the apps
+// that packing saves the least stay unpacked, while the site still fits: as few apps as possible depend on
+// our worker.
 const budget = Number(opts['budget-mb']) * 1024 ** 2
 let total = walk(out).reduce((n, f) => n + statSync(f).size, 0)
 const plans = {}
@@ -187,10 +185,10 @@ const versions = Object.fromEntries(
 )
 writeFileSync(join(out, 'versions.json'), JSON.stringify({ builtAt, apps: versions }, null, 2) + '\n')
 
-// Zips of releases no longer current only take cache space.
+// Zips of releases no longer current, and failed downloads, only take cache space.
 for (const f of readdirSync(opts.cache)) {
   const p = join(opts.cache, f)
-  if (/\.(zip|tar\.gz)$/.test(f) && !usedZips.has(p) && !only) rmSync(p, { force: true })
+  if (/\.(zip|tar\.gz)(\.part)?$/.test(f) && !usedZips.has(p) && !only) rmSync(p, { force: true })
 }
 
 // Report.

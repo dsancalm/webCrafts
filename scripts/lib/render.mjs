@@ -19,7 +19,7 @@ function card(app, result) {
   const href = status === 'ok' ? `${app.id}/` : status === 'external' ? app.external : null
   const search = [app.name, app.alternativeTo, app.description.en, app.description.es, app.repo].join(' ').toLowerCase()
   const badges = [
-    app.experimental && `<span class="badge warn">${t('Experimental', 'Experimental')}</span>`,
+    app.experimental && `<span class="badge warn">${t('Experimental')}</span>`,
     status === 'external' && result?.reason !== 'size' && `<span class="badge">${t('Hosted by the project', 'Alojada por el proyecto')}</span>`,
     status === 'external' && result?.reason === 'size' &&
       `<span class="badge">${t('Too big for GitHub Pages: opens a hosted copy', 'Demasiado grande para GitHub Pages: abre una copia alojada')}</span>`,

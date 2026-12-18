@@ -16,7 +16,7 @@ test('apps.json is valid and every app has an icon and both descriptions', () =>
   }
 })
 
-test('rejects duplicate ids, bad ids and bad repos', () => {
+test('rejects duplicate ids, bad ids, bad repos and bad pins', () => {
   const group = (apps) => ({ groups: [{ id: 'g', name: { en: 'G' }, apps }] })
   const app = (extra) => ({ id: 'a', name: 'A', repo: 'o/a', description: { en: 'A' }, ...extra })
   assert.throws(() => parseCatalog(group([app(), app()])), /duplicate/)
@@ -24,4 +24,7 @@ test('rejects duplicate ids, bad ids and bad repos', () => {
   assert.throws(() => parseCatalog(group([app({ repo: 'nope' })])), /owner\/name/)
   assert.throws(() => parseCatalog(group([app({ asset: '(' })])), /Invalid regular expression/)
   assert.throws(() => parseCatalog(group([app({ skipTags: 'v1' })])), /skipTags/)
+  assert.equal(parseCatalog(group([app({ pin: 'v1.2.3' })])).apps[0].pin, 'v1.2.3')
+  assert.throws(() => parseCatalog(group([app({ pin: true })])), /pin must be a release tag/)
+  assert.throws(() => parseCatalog(group([app({ pin: '' })])), /pin must be a release tag/)
 })

@@ -1,6 +1,5 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseCatalog } from '../scripts/lib/catalog.mjs'
 import { rejectedUpdates } from '../scripts/lib/verify.mjs'
 
 test('rejectedUpdates holds back apps that did not install or failed in Chrome, with the reason', () => {
@@ -29,11 +28,4 @@ test('rejectedUpdates holds back apps that did not install or failed in Chrome, 
 test('without a smoke report only the build counts', () => {
   const built = { good: { status: 'ok' }, broken: { status: 'failed' } }
   assert.deepEqual([...rejectedUpdates(['good', 'broken'], built, null).keys()], ['broken'])
-})
-
-test('pin must be a release tag', () => {
-  const app = (extra) => ({ groups: [{ id: 'g', name: { en: 'G' }, apps: [{ id: 'a', name: 'A', repo: 'o/a', description: { en: 'A' }, ...extra }] }] })
-  assert.equal(parseCatalog(app({ pin: 'v1.2.3' })).apps[0].pin, 'v1.2.3')
-  assert.throws(() => parseCatalog(app({ pin: true })), /pin must be a release tag/)
-  assert.throws(() => parseCatalog(app({ pin: '' })), /pin must be a release tag/)
 })

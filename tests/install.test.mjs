@@ -2,11 +2,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { clean, discardPack, dropPreloads, hasIcon, holdModules, injectEarly, installZip, loadedEarly, packApp, packFiles, patchPage, relativize } from '../scripts/lib/install.mjs'
 import { makeZip, tempDir } from './helpers.mjs'
+
+const site = join(import.meta.dirname, '..', 'site')
 
 test('injectEarly goes after <meta charset>, else <head>, else <html>', () => {
   assert.equal(injectEarly('<html><head><meta charset="utf-8"><title>x</title>', '<i>'), '<html><head><meta charset="utf-8"><i><title>x</title>')
@@ -95,7 +97,6 @@ test('installZip flattens the top folder, patches the page and reports sizes', (
   const out = tempDir()
   const icon = join(out, 'icon.png')
   writeFileSync(icon, 'png')
-  const site = join(import.meta.dirname, '..', 'site')
   const facts = installZip(zip, join(out, 'app'), { app: { id: 'app' }, iconPath: icon, siteDir: site })
   assert.equal(facts.files, 4) // index.html, wasm, license, icon
   assert.deepEqual(facts.removed, ['_headers'])
@@ -107,7 +108,6 @@ test('installZip flattens the top folder, patches the page and reports sizes', (
 // PhotoCraft's zip ships its wasm-bindgen JS in app/ but its snippets/ at the top: the browser asks for
 // app/snippets/…, gets a 404, and the app never starts. The copy has to sit where the import resolves.
 test('installZip puts snippets/ next to the JS that imports it, when the build left it elsewhere', () => {
-  const site = join(import.meta.dirname, '..', 'site')
   const out = tempDir()
   const zip = makeZip({
     'pc-web/index.html': '<html><meta charset="utf-8"><script type="module">import "./boot.js"</script></html>',
@@ -125,7 +125,6 @@ test('installZip puts snippets/ next to the JS that imports it, when the build l
 })
 
 test('installZip sets up isolation files for isolated apps and rejects zips without a page', () => {
-  const site = join(import.meta.dirname, '..', 'site')
   const out = tempDir()
   const zip = makeZip({ 'index.html': '<html><meta charset="utf-8"><script type="module" src="./b.mjs"></script></html>', 'b.mjs': '' })
   installZip(zip, join(out, 'iso'), { app: { id: 'iso', isolated: true }, siteDir: site })
@@ -142,12 +141,46 @@ test('installZip takes a .tar.gz too (MailCraft publishes its web build as one)'
   const tgz = join(tempDir(), 'mail-web-1.0.tar.gz')
   execFileSync('tar', ['-czf', tgz, '-C', src, 'mail-web-1.0'])
   const out = tempDir()
-  installZip(tgz, join(out, 'mail'), { app: { id: 'mail' }, siteDir: join(import.meta.dirname, '..', 'site') })
+  installZip(tgz, join(out, 'mail'), { app: { id: 'mail' }, siteDir: site })
   assert.ok(existsSync(join(out, 'mail', 'index.html')), 'the top folder is flattened as with a zip')
 })
 
+// unzip and tar keep an archive's symbolic links: one leading out of the app's folder would serve, and publish,
+// a file of the machine that builds the site.
+test('installZip refuses an archive with a link out of its folder, and keeps the links inside it', (t) => {
+  const outside = tempDir()
+  writeFileSync(join(outside, 'index.html'), 'a file of the runner')
+  const zipOf = (make) => {
+    const src = tempDir()
+    make(src)
+    const zip = join(tempDir(), 'app-web.zip')
+    execFileSync('zip', ['-q', '-y', '-r', zip, '.'], { cwd: src })
+    return zip
+  }
+  const out = tempDir()
+  const inside = zipOf((src) => {
+    writeFileSync(join(src, 'index.html'), '<html></html>')
+    symlinkSync('index.html', join(src, 'alias.html'))
+  })
+  installZip(inside, join(out, 'inside'), { app: { id: 'inside' }, siteDir: site })
+  assert.ok(lstatSync(join(out, 'inside', 'alias.html')).isSymbolicLink())
+
+  const leak = zipOf((src) => {
+    writeFileSync(join(src, 'index.html'), '<html></html>')
+    symlinkSync(join(outside, 'index.html'), join(src, 'leak.txt'))
+  })
+  const probe = tempDir()
+  execFileSync('unzip', ['-q', leak, '-d', probe], { stdio: 'ignore' })
+  if (!lstatSync(join(probe, 'leak.txt')).isSymbolicLink()) return t.skip('this unzip turns links that lead out into plain files')
+  assert.throws(() => installZip(leak, join(out, 'leak'), { app: { id: 'leak' }, siteDir: site }), /link out of the app's folder: leak\.txt/)
+  assert.ok(!existsSync(join(out, 'leak')))
+  // A lone top-level link to a folder isn't the app's folder either.
+  const top = zipOf((src) => symlinkSync(outside, join(src, 'app-web')))
+  assert.throws(() => installZip(top, join(out, 'top'), { app: { id: 'top' }, siteDir: site }), /link out of the app's folder: app-web/)
+  assert.ok(!existsSync(join(out, 'top')))
+})
+
 test('installZip notices an app that registers its own service worker', () => {
-  const site = join(import.meta.dirname, '..', 'site')
   const out = tempDir()
   const own = makeZip({ 'index.html': '<html></html>', 'boot.js': "navigator.serviceWorker.register('sw.js')" })
   assert.equal(installZip(own, join(out, 'own'), { app: { id: 'own' }, siteDir: site }).ownWorker, true)
@@ -194,7 +227,6 @@ test('dropPreloads drops only preloads of packed files', () => {
 })
 
 test('packApp hands the packed files to the folder\'s service worker and holds the app until it is in charge', () => {
-  const site = join(import.meta.dirname, '..', 'site')
   const dir = tempDir()
   writeFileSync(join(dir, 'index.html'), '<html><head><meta charset="utf-8"><link rel="preload" href="./a_bg.wasm"></head><script type="module" src="./a.js"></script></html>')
   writeFileSync(join(dir, 'a_bg.wasm'), Buffer.alloc(1024 * 1024))

@@ -16,8 +16,8 @@ falla, se avisa en el resumen y en las capturas, pero no bloquea el despliegue d
 GitHub Pages admite sitios de 1 GB como mucho, y las apps juntas pesan más. Cuando el sitio no cabe, el build
 **empaqueta** apps: guarda sus archivos grandes comprimidos con gzip (`archivo.gz`) y un service worker en la
 carpeta de la app se los devuelve al navegador descomprimidos. La primera visita a una app empaquetada recarga
-la página una vez, para que el service worker se haga cargo. Si ni empaquetando todas cabe, se deja fuera la
-más grande (o se enlaza a su copia alojada, `external`), y después solo se empaquetan las apps que hace falta
+la página una vez, para que el service worker se haga cargo. Si ni empaquetando todas cabe, primero se enlaza
+a su copia alojada (`external`) la más grande que tenga una; si no hay, se deja fuera la más grande. Después solo se empaquetan las apps que hace falta
 para caber. Una app con service worker propio no se puede empaquetar. En un navegador sin service workers (algunos modos privados) las apps empaquetadas no cargan.
 
 ## Licencia

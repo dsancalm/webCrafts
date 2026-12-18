@@ -2,7 +2,6 @@
 // The app update check (.github/workflows/update.yml): moves each app in versions.lock.json to its newest
 // stable release with a web zip (an app with `prerelease: true` in apps.json: its newest release of any
 // kind). An app without one stays on the version it has, and an app with `pin` stays on its pinned tag.
-// Each app keeps its last 3 tags.
 //
 //   node scripts/update.mjs [--catalog apps.json] [--lock versions.lock.json] [--cache .cache]
 //                           [--verify] [--message-file path]
@@ -48,7 +47,6 @@ const pins = [] // pinned apps whose lock entry moves: { app, from, to }
 const heldBack = [] // new releases that failed --verify: { app, from, to, reason }
 const lookupFailures = []
 let lookups = 0
-let failures = 0
 
 for (const app of catalog.apps) {
   const current = lockedTag(lock, app.id)
@@ -76,7 +74,6 @@ for (const app of catalog.apps) {
     updates.push({ app, from: current, to: tag, line: `${app.name} ${current ? `${current} → ` : ''}${tag}` })
     console.log(`${app.id}: ${current ?? 'nothing'} → ${tag}`)
   } catch (e) {
-    failures++
     const text = `${app.id}: ${e.message}; stays on ${current ?? 'nothing'}`
     lookupFailures.push(text)
     warn(text)
@@ -90,7 +87,7 @@ function verifyUpdates() {
   const tmp = mkdtempSync(join(tmpdir(), 'webcrafts-verify-'))
   try {
     const tempLock = join(tmp, 'versions.lock.json')
-    writeLock(tempLock, structuredClone(lock), order)
+    writeLock(tempLock, lock, order)
     const ids = updates.map((u) => u.app.id)
     const dist = join(tmp, 'dist')
     const node = process.execPath
@@ -200,4 +197,4 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')
 }
 // Every lookup failing means GitHub's API is down or refusing us: worth a red run.
-if (lookups > 0 && failures === lookups) process.exitCode = 1
+if (lookups > 0 && lookupFailures.length === lookups) process.exitCode = 1

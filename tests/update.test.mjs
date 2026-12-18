@@ -10,7 +10,7 @@ import { fakeGitHub, tempDir } from './helpers.mjs'
 const root = join(import.meta.dirname, '..')
 const run = promisify(execFile)
 
-// The catalog update.mjs tests share: photocraft and wordcraft follow their releases, ghost is pinned.
+// Helpers the update.mjs tests share.
 const writeCatalog = (file, apps) => writeFileSync(file, JSON.stringify({ groups: [{ id: 'g', name: { en: 'G' }, apps }] }))
 const app = (id, name, repo, extra = {}) => ({ id, name, repo, description: { en: id }, ...extra })
 const webRelease = (tag, date, name) => ({ tag_name: tag, published_at: date, prerelease: false, assets: [{ name, state: 'uploaded' }] })
@@ -45,24 +45,12 @@ test('update.mjs moves apps to their newest stable release, and only reports a c
   })
   const dir = tempDir()
   const catalog = join(dir, 'apps.json')
-  const app = (id, name, repo, extra = {}) => ({ id, name, repo, description: { en: id }, ...extra })
-  writeFileSync(
-    catalog,
-    JSON.stringify({
-      groups: [
-        {
-          id: 'g',
-          name: { en: 'G' },
-          apps: [
-            app('photocraft', 'PhotoCraft', 'o/photo'),
-            app('wordcraft', 'WordCraft', 'o/word'),
-            app('lemon-studio', 'Lemon Studio', 'o/lemon', { prerelease: true }),
-            app('gridcraft', 'GridCraft', 'o/grid'),
-          ],
-        },
-      ],
-    }),
-  )
+  writeCatalog(catalog, [
+    app('photocraft', 'PhotoCraft', 'o/photo'),
+    app('wordcraft', 'WordCraft', 'o/word'),
+    app('lemon-studio', 'Lemon Studio', 'o/lemon', { prerelease: true }),
+    app('gridcraft', 'GridCraft', 'o/grid'),
+  ])
   const lock = join(dir, 'versions.lock.json')
   writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v2', 'v1', 'v0'], wordcraft: ['v1'], 'lemon-studio': ['web.8'], gridcraft: ['v1'], removed: ['v1'] } }))
   const output = join(dir, 'output')
@@ -132,8 +120,11 @@ function stubScripts() {
   cpSync(join(root, 'scripts'), dir, { recursive: true })
   writeFileSync(
     join(dir, 'build.mjs'),
-    `import { mkdirSync, writeFileSync } from 'node:fs'
+    `import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+// Like the real build: it reports to the run it's in.
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### webCrafts build\\n')
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'changed=stub\\n')
 const args = process.argv.slice(2)
 const arg = (n) => args[args.indexOf(n) + 1]
 const ids = arg('--only').split(',')
