@@ -6,10 +6,12 @@ import { serve } from '../scripts/serve.mjs'
 import { tempDir } from './helpers.mjs'
 
 const dir = tempDir()
-mkdirSync(join(dir, 'app', '文'), { recursive: true })
-writeFileSync(join(dir, 'app', '文', 'index.html'), 'x')
-writeFileSync(join(dir, 'app', '..config.json'), '{}')
-const { server, url } = await serve({ dir, base: '/webCrafts/', port: 0 })
+const root = join(dir, 'site')
+mkdirSync(join(root, 'app', '文'), { recursive: true })
+writeFileSync(join(root, 'app', '文', 'index.html'), 'x')
+writeFileSync(join(root, 'app', '..config.json'), '{}')
+writeFileSync(join(dir, 'outside.txt'), 'secret')
+const { server, url } = await serve({ dir: root, base: '/webCrafts/', port: 0 })
 after(() => server.close())
 
 // A folder asked for without its trailing slash is redirected the way Pages does it, whatever its name: a
@@ -20,8 +22,9 @@ test('serve redirects a folder to its trailing slash, keeping the path encoded',
   assert.equal(res.headers.get('location'), '/webCrafts/app/%E6%96%87/?a=1')
 })
 
-// Only a path that climbs out of the site is refused, not a file whose name starts with two dots.
+// Only a path that climbs out of the site is refused, not a file whose name starts with two dots. An encoded
+// slash gets past the URL parser, which only collapses plain or %2e%2e segments.
 test('serve refuses paths out of the site but serves names that start with ..', async () => {
   assert.equal((await fetch(`${url}app/..config.json`)).status, 200)
-  assert.equal((await fetch(`${url}app/%2e%2e/%2e%2e/x`)).status, 404)
+  assert.equal((await fetch(`${url}app/..%2f..%2foutside.txt`)).status, 404)
 })

@@ -142,24 +142,19 @@ function verifyUpdates() {
 
 if (opts.verify && updates.length) {
   const rejected = verifyUpdates()
-  const kept = []
-  for (const u of updates) {
+  updates = updates.filter((u) => {
     const reason = rejected.get(u.app.id)
-    if (!reason) {
-      kept.push(u)
-      continue
-    }
+    if (!reason) return true
     if (!before[u.app.id]) {
       // No earlier version to fall back to: it gets installed anyway when the site is built.
-      kept.push(u)
       warn(`${u.app.id}: ${u.to} ${reason} and there is no earlier version to stay on; add pin or skipTags in apps.json`)
-      continue
+      return true
     }
     lock.apps[u.app.id] = before[u.app.id]
     heldBack.push({ app: u.app, from: u.from, to: u.to, reason })
     warn(`${u.app.id}: ${u.to} ${reason}; staying on ${u.from}`)
-  }
-  updates = kept
+    return false
+  })
 }
 
 // Apps no longer in the catalog leave the file too. That alone needs no deploy: their removal shipped with it.

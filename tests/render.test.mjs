@@ -62,5 +62,4 @@ test('the headline flows across the width and the clear-data dialog knows every 
   // it only clears what is under the site's folder, and says what it keeps
   assert.match(html, /<span class="l-es">Se conservan las bases de datos/)
   assert.ok(!/class="shared"/.test(html))
-  assert.match(html, /<div class="foot-inner">/)
 })

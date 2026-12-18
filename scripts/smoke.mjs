@@ -37,9 +37,7 @@ const OPTIONAL = [/\/fonts\/manifest\.txt$/, /_zh_han[st]\.otf$/, /\/effectcraft
 const { apps } = JSON.parse(readFileSync(join(opts.dir, 'versions.json'), 'utf8'))
 const only = opts.only && new Set(opts.only.split(','))
 const installed = Object.entries(apps).filter(([id, a]) => a.status === 'ok' && (!only || only.has(id))).map(([id]) => id)
-if (only) {
-  for (const id of only) if (!installed.includes(id)) console.log(`${id}: not installed in ${opts.dir} (status ${apps[id]?.status ?? 'unknown'})`)
-}
+for (const id of only || []) if (!installed.includes(id)) console.log(`${id}: not installed in ${opts.dir} (status ${apps[id]?.status ?? 'unknown'})`)
 const isolated = new Set(loadCatalog(opts.catalog).apps.filter((a) => a.isolated).map((a) => a.id))
 
 const executablePath = findBrowser()

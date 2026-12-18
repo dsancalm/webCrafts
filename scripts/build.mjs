@@ -8,7 +8,7 @@
 //
 //   --only       build just these apps (the others show as unavailable)
 //   --list       only print the release each app would be installed from
-//   --strict     exit with an error when an app with a web release fails to install
+//   --strict     exit with an error when an app's release can't be looked up or installed
 //   --budget-mb  the most the site may weigh; over it, apps are packed (their big files stored gzipped,
 //                served by a service worker), and if that isn't enough, the biggest app with a hosted copy
 //                (`external` in apps.json) is linked to it, else the biggest is left out

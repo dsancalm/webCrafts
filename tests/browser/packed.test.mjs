@@ -1,8 +1,5 @@
-// Packed apps in headless Chrome, on a site built from fake releases with a budget small enough that the build
-// packs them: the files the build stored gzipped must reach the app as their original bytes, on the very first
-// visit, for the page's module, a fetch() and a worker alike, without one failed request; a HEAD request gets
-// the original size. An isolated app that is packed must stay cross-origin isolated, and so must one whose
-// worker is from before the site was rebuilt with the app packed (a returning visitor).
+// Packed apps in headless Chrome, on sites built from fake releases with a budget small enough that the build
+// packs them: the stored .gz files must reach the app as their original bytes, with no failed request.
 //
 //   npm run test:browser      (needs Chrome: see scripts/lib/browser.mjs)
 import { test } from 'node:test'
