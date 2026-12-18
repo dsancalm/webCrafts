@@ -34,9 +34,9 @@ const { values: opts } = parseArgs({
   },
 })
 
-// Files apps ask for that their release doesn't ship, and do fine without: PhotoCraft's optional fonts/ folder
-// and the CJK fonts LightCraft loads on demand.
-const OPTIONAL = [/\/fonts\/manifest\.txt$/, /_zh_han[st]\.otf$/]
+// Files apps ask for that their release doesn't ship, and do fine without: PhotoCraft's optional fonts/ folder,
+// the CJK fonts LightCraft loads on demand and EffectCraft's optional startup config (its HOSTING.md).
+const OPTIONAL = [/\/fonts\/manifest\.txt$/, /_zh_han[st]\.otf$/, /\/effectcraft-config\.json$/]
 
 const { apps } = JSON.parse(readFileSync(join(opts.dir, 'versions.json'), 'utf8'))
 const only = opts.only && new Set(opts.only.split(','))

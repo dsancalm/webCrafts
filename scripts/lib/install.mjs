@@ -1,6 +1,6 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { basename, dirname, join, relative } from 'node:path'
+import { basename, dirname, join, relative, sep } from 'node:path'
 import { constants, gzipSync } from 'node:zlib'
 
 // Turning a release's web zip into the folder the site serves.
@@ -27,8 +27,9 @@ export function unzip(zip, dir) {
   return dir
 }
 
-// Removes what the site doesn't need. Returns the paths removed, relative to `root`.
-export function clean(root) {
+// Removes what the site doesn't need. Returns the paths removed, relative to `root`. `keepGz` keeps the
+// precompressed twins, for an app whose page fetches them itself (Paint.RS).
+export function clean(root, { keepGz = false } = {}) {
   const removed = []
   const rm = (p) => {
     rmSync(p, { recursive: true, force: true })
@@ -41,10 +42,23 @@ export function clean(root) {
   // Precompressed twins (x.wasm.gz next to x.wasm) are only for servers that send them with
   // Content-Encoding, which Pages doesn't. A .gz with no twin is something the app fetches itself: kept.
   for (const f of walk(root)) {
+    if (keepGz && f.endsWith('.gz')) continue
     const twin = f.replace(/\.(gz|br)$/, '')
     if (twin !== f && existsSync(twin)) rm(f)
   }
   return removed
+}
+
+// wasm-bindgen's JS imports ./snippets/… from its own folder. A build that moved that JS into a subfolder but
+// left snippets/ at the top (PhotoCraft: app/photocraft-web.js) gets a copy of it next to the JS.
+export function placeSnippets(root) {
+  const top = join(root, 'snippets')
+  if (!existsSync(top)) return
+  for (const f of walk(root)) {
+    const dir = dirname(f)
+    if (!f.endsWith('.js') || dir === root || f.startsWith(top + sep) || existsSync(join(dir, 'snippets'))) continue
+    if (/["'`]\.\/snippets\//.test(readFileSync(f, 'utf8'))) cpSync(top, join(dir, 'snippets'), { recursive: true })
+  }
 }
 
 // Puts `snippet` as early in the page as possible: after <meta charset>, else after <head>, else after <html>.
@@ -154,7 +168,8 @@ export function installZip(zip, dest, { app, iconPath, siteDir }) {
   try {
     const root = unzip(zip, join(tmp, 'x'))
     if (!existsSync(join(root, 'index.html'))) throw new Error('the zip has no index.html')
-    const removed = clean(root)
+    const removed = clean(root, { keepGz: app.keepGz })
+    placeSnippets(root)
     let iconFile
     if (iconPath && existsSync(iconPath)) {
       iconFile = 'webcrafts-icon.png'
