@@ -7,7 +7,7 @@
   const worker = new URL('webcrafts-coi-sw.js', document.currentScript.src)
   const session = {
     get: () => { try { return sessionStorage.getItem(KEY) } catch { return null } },
-    set: () => { try { sessionStorage.setItem(KEY, String(Date.now())) } catch {} },
+    set: (value) => { try { sessionStorage.setItem(KEY, value) } catch {} },
     clear: () => { try { sessionStorage.removeItem(KEY) } catch {} },
   }
 
@@ -24,8 +24,12 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true })
     else start()
   }
+  // The mark is "<time of the last reload>:<reloads in a row>". Reloads more than a minute apart start a
+  // new count.
+  const [markedAt, markedCount] = (session.get() ?? '').split(':').map(Number)
+  const sinceMark = markedAt > 0 ? Date.now() - markedAt : Infinity
   const reload = () => {
-    session.set()
+    session.set(`${Date.now()}:${(sinceMark < 60_000 ? markedCount || 0 : 0) + 1}`)
     location.reload()
   }
 
@@ -33,14 +37,15 @@
     session.clear()
     return startWhenParsed()
   }
-  // No service workers (insecure origin, some private modes), or the reload just made didn't help: give up.
-  // Only a mark from the last few seconds counts. The isolated page's own clear() doesn't always reach the
-  // tab's other pages: going in and out of a COOP page swaps the tab's browsing context group, and Chrome then
-  // shows an older copy of sessionStorage that still has the mark. An old mark would give up on the next
-  // visit with no worker (after "Clear data", a hard reload or an evicted worker) instead of reloading.
-  const marked = Number(session.get())
-  const justReloaded = marked > 0 && Date.now() - marked < 10_000
-  if (!window.isSecureContext || !('serviceWorker' in navigator) || justReloaded) {
+  // No service workers (insecure origin, some private modes), or reloading didn't help: give up. It didn't help
+  // when the reload was just made (the mark is from the last 10 s) or when this is the third one in a row (a
+  // page that loads slowly and still can't be isolated, as in a frame of a page that isn't).
+  // An older mark doesn't count. The isolated page's own clear() doesn't always reach the tab's other pages:
+  // going in and out of a COOP page swaps the tab's browsing context group, and Chrome then shows an older
+  // copy of sessionStorage that still has the mark. It would give up on the next visit with no worker (after
+  // "Clear data", a hard reload or an evicted worker) instead of reloading.
+  const reloadedInVain = sinceMark < 10_000 || (sinceMark < 60_000 && markedCount >= 3)
+  if (!window.isSecureContext || !('serviceWorker' in navigator) || reloadedInVain) {
     session.clear()
     return startWhenParsed()
   }
