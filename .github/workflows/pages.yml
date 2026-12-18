@@ -37,7 +37,7 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      # tests/browser/: "Clear data" and packed apps in the runner's Chrome, on sites built from fake releases.
+      # tests/browser/: "Clear data", packed apps and smoke.mjs in the runner's Chrome, on sites built from fake releases.
       - name: Browser tests
         run: npm run test:browser
 

@@ -16,11 +16,12 @@
   // the address bar before the app starts. The mark travels with that one navigation: sessionStorage can't
   // hold it, because going in and out of a COOP page swaps the tab's browsing context group and Chrome then
   // shows an older copy of it, so a mark there outlives the reload it was meant for.
-  const PARAM = 'webcrafts-coi'
-  const here = new URL(location.href)
-  const reloaded = here.searchParams.has(PARAM)
+  // Added and removed as text: URLSearchParams would re-encode the app's query (%20 as +, a bare flag as flag=).
+  const MARK = /[?&]webcrafts-coi$/
+  const reloaded = MARK.test(location.search)
   if (reloaded) {
-    here.searchParams.delete(PARAM)
+    const here = new URL(location.href)
+    here.search = here.search.replace(MARK, '')
     history.replaceState(history.state, '', here)
   }
 
@@ -41,7 +42,7 @@
   }
   const reload = () => {
     const url = new URL(location.href)
-    url.searchParams.set(PARAM, '')
+    url.search += `${url.search ? '&' : '?'}webcrafts-coi`
     location.replace(url)
   }
 

@@ -16,6 +16,7 @@ export function parseCatalog(data) {
       ...g,
       apps: g.apps.map((app) => {
         if (!ID.test(app.id ?? '')) throw new Error(`app ${JSON.stringify(app.id)}: id must be lowercase-with-dashes`)
+        if (['assets', 'icons'].includes(app.id)) throw new Error(`app ${app.id}: id taken by the dashboard's folders`)
         if (seen.has(app.id)) throw new Error(`app ${app.id}: duplicate id`)
         seen.add(app.id)
         if (!REPO.test(app.repo ?? '')) throw new Error(`app ${app.id}: repo must be owner/name`)

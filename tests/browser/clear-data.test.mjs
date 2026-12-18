@@ -1,8 +1,6 @@
 // The dashboard's "Clear data" button in headless Chrome, on a site built from fake releases: it deletes what
 // the apps keep under the site's folder (service workers, Cache Storage, cookies), leaves what belongs to the
 // whole origin, and an isolated app gets cross-origin isolated again on its next visit.
-//
-//   npm run test:browser      (needs Chrome: see scripts/lib/browser.mjs)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
@@ -39,9 +37,10 @@ test('"Clear data" deletes only what is under the site, and isolated apps work a
 
     await tab.goto(`${site}photocraft/`)
     await started()
-    await tab.goto(`${site}lemon-studio/`)
+    // The reload that installs the worker gives the app back its URL byte for byte (not re-encoded as a form).
+    await tab.goto(`${site}lemon-studio/?file=a%20b&q=~x&flag`)
     await started()
-    assert.equal(await tab.evaluate(() => crossOriginIsolated), true, 'the isolated app is isolated on its first visit')
+    assert.deepEqual(await tab.evaluate(() => [crossOriginIsolated, location.search]), [true, '?file=a%20b&q=~x&flag'], 'the isolated app is isolated on its first visit')
 
     // What belongs to the whole origin, or to another site on it, must stay.
     await tab.goto(`${site}?lang=en`)

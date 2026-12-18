@@ -136,7 +136,7 @@ const budget = Number(opts['budget-mb']) * 1024 ** 2
 let total = walk(out).reduce((n, f) => n + statSync(f).size, 0)
 const plans = {}
 if (total > budget || opts['pack-all']) {
-  for (const app of catalog.apps.filter((a) => results[a.id]?.status === 'ok' && !results[a.id].ownWorker)) {
+  for (const app of catalog.apps.filter((a) => results[a.id].status === 'ok' && !results[a.id].ownWorker)) {
     const plan = packFiles(join(out, app.id))
     if (!plan.packed.length) continue
     plans[app.id] = plan
@@ -146,7 +146,7 @@ if (total > budget || opts['pack-all']) {
 }
 
 while (total > budget) {
-  const installed = catalog.apps.filter((a) => results[a.id]?.status === 'ok').sort((a, b) => results[b.id].bytes - results[a.id].bytes)
+  const installed = catalog.apps.filter((a) => results[a.id].status === 'ok').sort((a, b) => results[b.id].bytes - results[a.id].bytes)
   const app = installed.find((a) => a.external) ?? installed[0]
   if (!app) break
   const { bytes, tag } = results[app.id]
@@ -177,7 +177,7 @@ writeFileSync(join(out, '404.html'), renderNotFound())
 writeFileSync(join(out, '.nojekyll'), '')
 const versions = Object.fromEntries(
   catalog.apps.map((a) => {
-    const { status, reason, tag, date, asset, bytes, packed, error } = results[a.id] ?? {}
+    const { status, reason, tag, date, asset, bytes, packed, error } = results[a.id]
     return [a.id, { status, reason, repo: a.repo, tag, date, asset, bytes, packed, error }]
   }),
 )
@@ -194,7 +194,7 @@ const files = walk(out)
 total = files.reduce((n, f) => n + statSync(f).size, 0)
 const big = files.filter((f) => statSync(f).size > FILE_WARN)
 const rows = catalog.apps.map((a) => {
-  const r = results[a.id] ?? {}
+  const r = results[a.id]
   const note = [r.packed && `packed (${r.packed} files gzipped)`, r.ownWorker && 'own service worker', r.error].filter(Boolean).join('; ')
   return `| ${a.name} | ${r.status}${r.reason ? ` (${r.reason})` : ''} | ${r.tag ?? ''} | ${r.bytes ? mb(r.bytes) : ''} | ${note.replace(/\|/g, '\\|')} |`
 })

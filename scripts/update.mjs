@@ -90,9 +90,7 @@ function verifyUpdates() {
     const script = (name) => join(import.meta.dirname, name)
     // The children's output goes to this run's log, but not to its summary or outputs: this run reports on
     // its own.
-    const env = { ...process.env }
-    delete env.GITHUB_STEP_SUMMARY
-    delete env.GITHUB_OUTPUT
+    const { GITHUB_STEP_SUMMARY, GITHUB_OUTPUT, ...env } = process.env
     console.log(`\nVerifying ${ids.join(', ')} in Chrome...`)
     try {
       execFileSync(

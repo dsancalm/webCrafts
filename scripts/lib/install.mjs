@@ -19,7 +19,7 @@ export const walk = (dir) =>
 // A release archive: a .zip, or a .tar.gz (MailCraft's web build).
 function unzip(zip, dir) {
   mkdirSync(dir, { recursive: true })
-  if (/\.(tar\.gz|tgz)$/i.test(zip)) execFileSync('tar', ['-xzf', zip, '-C', dir], { stdio: ['ignore', 'ignore', 'inherit'] })
+  if (zip.endsWith('.tar.gz')) execFileSync('tar', ['-xzf', zip, '-C', dir], { stdio: ['ignore', 'ignore', 'inherit'] })
   else execFileSync('unzip', ['-q', '-o', zip, '-d', dir], { stdio: ['ignore', 'ignore', 'inherit'] })
   // Most archives hold one folder (name-web-1.2.3/) with the site in it.
   const top = readdirSync(dir).filter((f) => !HOST_FILES.has(f))

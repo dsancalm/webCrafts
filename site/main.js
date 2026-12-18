@@ -77,10 +77,7 @@ filter.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     filter.value = ''
     search()
-  } else if (e.key === 'Enter') {
-    const first = cards.find((c) => !c.hidden && c.querySelector('.stretch'))
-    first?.querySelector('.stretch').click()
-  }
+  } else if (e.key === 'Enter') document.querySelector('.card:not([hidden]) .stretch')?.click()
 })
 if (filter.value) search()
 

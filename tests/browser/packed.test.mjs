@@ -1,7 +1,5 @@
 // Packed apps in headless Chrome, on sites built from fake releases with a budget small enough that the build
 // packs them: the stored .gz files must reach the app as their original bytes, with no failed request.
-//
-//   npm run test:browser      (needs Chrome: see scripts/lib/browser.mjs)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, writeFileSync } from 'node:fs'
