@@ -132,7 +132,7 @@ function verifyUpdates() {
       try {
         execFileSync(
           node,
-          [script('smoke.mjs'), '--dir', dist, '--only', builtIds.join(','), '--report', report],
+          [script('smoke.mjs'), '--dir', dist, '--catalog', opts.catalog, '--only', builtIds.join(','), '--report', report],
           { stdio: ['ignore', 'inherit', 'inherit'], env },
         )
       } catch {
