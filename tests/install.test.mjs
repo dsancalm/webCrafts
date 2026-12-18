@@ -1,8 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { clean, hasIcon, holdModules, injectEarly, installZip, patchPage, relativize } from '../scripts/lib/install.mjs'
+import { gunzipSync } from 'node:zlib'
+import { clean, dropPreloads, hasIcon, holdModules, injectEarly, installZip, packApp, packFiles, patchPage, relativize } from '../scripts/lib/install.mjs'
 import { makeZip, tempDir } from './helpers.mjs'
 
 test('injectEarly goes after <meta charset>, else <head>, else <html>', () => {
@@ -103,4 +106,70 @@ test('installZip sets up isolation files for isolated apps and rejects zips with
   assert.ok(existsSync(join(out, 'iso', 'webcrafts-coi-sw.js')))
   assert.throws(() => installZip(makeZip({ 'readme.txt': 'x' }), join(out, 'bad'), { app: { id: 'bad' }, siteDir: site }), /no index\.html/)
   assert.ok(!existsSync(join(out, 'bad')))
+})
+
+test('installZip takes a .tar.gz too (MailCraft publishes its web build as one)', () => {
+  const src = tempDir()
+  mkdirSync(join(src, 'mail-web-1.0'))
+  writeFileSync(join(src, 'mail-web-1.0', 'index.html'), '<html><meta charset="utf-8"></html>')
+  const tgz = join(tempDir(), 'mail-web-1.0.tar.gz')
+  execFileSync('tar', ['-czf', tgz, '-C', src, 'mail-web-1.0'])
+  const out = tempDir()
+  installZip(tgz, join(out, 'mail'), { app: { id: 'mail' }, siteDir: join(import.meta.dirname, '..', 'site') })
+  assert.ok(existsSync(join(out, 'mail', 'index.html')), 'the top folder is flattened as with a zip')
+})
+
+test('installZip notices an app that registers its own service worker', () => {
+  const site = join(import.meta.dirname, '..', 'site')
+  const out = tempDir()
+  const own = makeZip({ 'index.html': '<html></html>', 'boot.js': "navigator.serviceWorker.register('sw.js')" })
+  assert.equal(installZip(own, join(out, 'own'), { app: { id: 'own' }, siteDir: site }).ownWorker, true)
+  const none = makeZip({ 'index.html': '<html></html>', 'boot.js': 'start()' })
+  assert.equal(installZip(none, join(out, 'none'), { app: { id: 'none' }, siteDir: site }).ownWorker, false)
+})
+
+// Packing is what lets more apps fit in GitHub Pages' 1 GB: it has to shrink what is stored, and give back
+// exactly the original bytes.
+test('packFiles gzips big compressible files only, and the .gz holds the original bytes', () => {
+  const dir = tempDir()
+  const wasm = Buffer.alloc(2 * 1024 * 1024, 'wasm-ish code ')
+  writeFileSync(join(dir, 'app_bg.wasm'), wasm)
+  writeFileSync(join(dir, 'index.html'), Buffer.alloc(1024 * 1024, '<p>'))
+  writeFileSync(join(dir, 'small.js'), 'x'.repeat(1000))
+  writeFileSync(join(dir, 'noise.bin'), randomBytes(1024 * 1024))
+  writeFileSync(join(dir, 'photo.png'), Buffer.alloc(1024 * 1024))
+  const { packed, saved } = packFiles(dir)
+  assert.deepEqual(packed, ['app_bg.wasm'])
+  assert.ok(!existsSync(join(dir, 'app_bg.wasm')))
+  assert.deepEqual(gunzipSync(readFileSync(join(dir, 'app_bg.wasm.gz'))), wasm)
+  assert.equal(saved, wasm.length - statSync(join(dir, 'app_bg.wasm.gz')).size)
+  for (const kept of ['index.html', 'small.js', 'noise.bin', 'photo.png']) assert.ok(existsSync(join(dir, kept)), `${kept} stays as it is`)
+})
+
+test('dropPreloads drops only preloads of packed files', () => {
+  const html = '<link rel="preload" href="./app_bg.wasm" as="fetch"><link rel="modulepreload" href="app.js"><link rel="preload" href="font.woff2"><link rel="stylesheet" href="app.js">'
+  assert.equal(dropPreloads(html, ['app_bg.wasm', 'app.js']), '<link rel="preload" href="font.woff2"><link rel="stylesheet" href="app.js">')
+})
+
+test('packApp hands the packed files to the folder\'s service worker and holds the app until it is in charge', () => {
+  const site = join(import.meta.dirname, '..', 'site')
+  const dir = tempDir()
+  writeFileSync(join(dir, 'index.html'), '<html><head><meta charset="utf-8"><link rel="preload" href="./a_bg.wasm"></head><script type="module" src="./a.js"></script></html>')
+  writeFileSync(join(dir, 'a_bg.wasm'), Buffer.alloc(1024 * 1024))
+  packApp(dir, { isolated: false, siteDir: site })
+  const worker = readFileSync(join(dir, 'webcrafts-coi-sw.js'), 'utf8')
+  assert.match(worker, /^self\.WEBCRAFTS = \{"isolate":false,"packed":\["a_bg\.wasm"\]\}/)
+  const html = readFileSync(join(dir, 'index.html'), 'utf8')
+  assert.match(html, /<script src="webcrafts-coi\.js" data-webcrafts="pack"><\/script>/)
+  assert.match(html, /type="text\/x-webcrafts-module" src="\.\/a\.js"/)
+  assert.doesNotMatch(html, /preload/)
+
+  // An isolated app already has the page script: its worker gets the list, and isolation stays on.
+  const iso = tempDir()
+  const page = patchPage('<html><meta charset="utf-8"><script type="module" src="./a.js"></script></html>', { isolated: true })
+  writeFileSync(join(iso, 'index.html'), page)
+  writeFileSync(join(iso, 'a_bg.wasm'), Buffer.alloc(1024 * 1024))
+  packApp(iso, { isolated: true, siteDir: site })
+  assert.match(readFileSync(join(iso, 'webcrafts-coi-sw.js'), 'utf8'), /^self\.WEBCRAFTS = \{"isolate":true,"packed":\["a_bg\.wasm"\]\}/)
+  assert.equal(readFileSync(join(iso, 'index.html'), 'utf8'), page)
 })
