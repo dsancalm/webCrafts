@@ -163,9 +163,7 @@ if (opts.verify && updates.length) {
 }
 
 // Apps no longer in the catalog leave the file too. That alone needs no deploy: their removal shipped with it.
-const ids = new Set(order)
-const dropped = Object.keys(lock.apps).filter((id) => !ids.has(id))
-for (const id of dropped) delete lock.apps[id]
+const dropped = Object.keys(lock.apps).filter((id) => !order.includes(id))
 
 const changed = updates.length > 0
 const commit = changed || pins.length > 0 || dropped.length > 0

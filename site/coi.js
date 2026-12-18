@@ -11,7 +11,7 @@
   const packOnly = document.currentScript.dataset.webcrafts === 'pack'
   // Not just any controller: another Pages site on the same origin may have a worker over this folder.
   const ours = () => navigator.serviceWorker?.controller?.scriptURL === worker.href
-  const ready = () => (packOnly ? ours() : window.crossOriginIsolated)
+  const ready = () => ours() && (packOnly || window.crossOriginIsolated)
   // A reload made to come back through the worker carries ?webcrafts-coi in its URL, and the param comes off
   // the address bar before the app starts. The mark travels with that one navigation: sessionStorage can't
   // hold it, because going in and out of a COOP page swaps the tab's browsing context group and Chrome then

@@ -20,3 +20,17 @@ test('serve redirects a folder to its trailing slash, keeping the path encoded',
     server.close()
   }
 })
+
+// Only a path that climbs out of the site is refused, not a file whose name starts with two dots.
+test('serve refuses paths out of the site but serves names that start with ..', async () => {
+  const dir = tempDir()
+  mkdirSync(join(dir, 'app'))
+  writeFileSync(join(dir, 'app', '..config.json'), '{}')
+  const { server, url } = await serve({ dir, base: '/webCrafts/', port: 0 })
+  try {
+    assert.equal((await fetch(`${url}app/..config.json`)).status, 200)
+    assert.equal((await fetch(`${url}app/%2e%2e/%2e%2e/x`)).status, 404)
+  } finally {
+    server.close()
+  }
+})

@@ -5,7 +5,6 @@
 //   require-corp. Opaque (no-cors cross-origin) answers can't be changed and are passed through as is.
 // - packed: files of the folder stored gzipped (<file>.gz) to fit GitHub Pages' size limit, served decompressed.
 const { isolate, packed, sizes } = self.WEBCRAFTS
-// The original size of each packed file, by path, for Content-Length.
 const packedSizes = new Map(packed.map((p) => [new URL(p, self.location).pathname, sizes[p]]))
 
 const TYPES = {
@@ -67,6 +66,5 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   const mine = url.origin === self.location.origin && (request.method === 'GET' || request.method === 'HEAD')
   if (mine && packedSizes.has(url.pathname)) return event.respondWith(unpack(url.pathname, request).then(isolated))
-  // A worker from before the app was packed (isolated apps have one) looks for packed files too.
   if (isolate || mine) event.respondWith((mine ? plain(url.pathname, request) : fetch(request)).then(isolated))
 })

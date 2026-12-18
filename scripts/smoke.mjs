@@ -9,11 +9,8 @@
 //                          [--catalog apps.json]
 //
 // --report writes the outcome of each app as JSON ({ "apps": { <id>: { "ok": bool, "problems": [...] } } }),
-// which scripts/update.mjs --verify reads.
-//
-// --catalog is the apps.json that says which apps need cross-origin isolation.
-//
-// Browser: see lib/browser.mjs.
+// which scripts/update.mjs --verify reads. --catalog says which apps need cross-origin isolation; the browser
+// is found as lib/browser.mjs says.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'

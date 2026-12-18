@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds the static site into dist/: the dashboard, plus each app of apps.json unpacked into dist/<id>/ from
 // the web zip of the release versions.lock.json names for it (scripts/update.mjs moves those forward). An app
-// not in versions.lock.json yet gets its newest stable release.
+// not in versions.lock.json yet gets the release lib/releases.mjs picks.
 //
 //   node scripts/build.mjs [--out dist] [--cache .cache] [--only id,id] [--list] [--strict] [--catalog apps.json]
 //                          [--lock versions.lock.json] [--budget-mb 950] [--pack-all]
@@ -70,7 +70,7 @@ if (opts.list) {
   await pool(catalog.apps, 4, async (app) => {
     try {
       const r = await resolve(app)
-      console.log(r ? `${app.id}: ${r.release.tag_name}${r.release.prerelease ? ' (pre-release)' : ''} ${r.asset.name} ${mb(r.asset.size)}` : `${app.id}: no stable web release${app.external ? `, links to ${app.external}` : ''}`)
+      console.log(r ? `${app.id}: ${r.release.tag_name}${r.release.prerelease ? ' (pre-release)' : ''} ${r.asset.name} ${mb(r.asset.size)}` : `${app.id}: no web release${app.external ? `, links to ${app.external}` : ''}`)
     } catch (e) {
       console.log(`${app.id}: ERROR ${e.message}`)
     }

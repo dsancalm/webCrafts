@@ -50,7 +50,7 @@ export function serve({ dir, base = `/${(process.env.GITHUB_REPOSITORY ?? '/webC
     if (path === prefix.slice(0, -1)) return res.writeHead(301, { location: prefix + url.search }).end()
     if (!path.startsWith(prefix)) return notFound(res)
     const rel = normalize(path.slice(prefix.length))
-    if (rel.split(sep).some((p) => p.startsWith('..'))) return notFound(res)
+    if (rel === '..' || rel.startsWith(`..${sep}`)) return notFound(res)
     let file = join(dir, rel)
     if (existsSync(file) && statSync(file).isDirectory()) {
       if (!path.endsWith('/')) return res.writeHead(301, { location: `${url.pathname}/${url.search}` }).end()

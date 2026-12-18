@@ -93,12 +93,25 @@ test('an isolated app keeps working for a returning visitor after the site is re
 })
 
 // On <user>.github.io every Pages site of the user shares the origin: a worker another site registered over
-// this one's folder (here, over /webCrafts/) mustn't be taken for the app's own.
+// this one's folder (here, over /webCrafts/) mustn't be taken for the app's own, even one that isolates the
+// page as coi-serviceworker does.
 test('packed apps start under a foreign service worker whose scope covers their folder', { timeout: 120_000 }, async () => {
   const dir = tempDir()
   await build(dir)
   const dist = join(dir, 'dist')
-  writeFileSync(join(dist, 'foreign-sw.js'), "addEventListener('activate', (e) => e.waitUntil(clients.claim()))\naddEventListener('fetch', () => {})")
+  writeFileSync(join(dist, 'foreign-sw.js'), `
+addEventListener('activate', (e) => e.waitUntil(clients.claim()))
+addEventListener('fetch', (e) => {
+  if (e.request.cache === 'only-if-cached' && e.request.mode !== 'same-origin') return
+  e.respondWith(fetch(e.request).then((r) => {
+    if (!r.status) return r
+    const headers = new Headers(r.headers)
+    headers.set('Cross-Origin-Opener-Policy', 'same-origin')
+    headers.set('Cross-Origin-Embedder-Policy', 'require-corp')
+    headers.set('Cross-Origin-Resource-Policy', 'same-site')
+    return new Response(r.body, { status: r.status, headers })
+  }))
+})`)
   await withBrowser(dist, async (browser, site) => {
     for (const id of ['photocraft', 'lemon-studio']) {
       const context = await browser.newContext()

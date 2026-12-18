@@ -1,5 +1,4 @@
 import { createWriteStream } from 'node:fs'
-import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -42,5 +41,5 @@ export async function downloadAsset(asset, file) {
     res = await request(asset.browser_download_url, {}, { auth: false })
   }
   if (!res.ok) throw new Error(`download ${asset.name}: HTTP ${res.status}`)
-  await pipeline(Readable.fromWeb(res.body), createWriteStream(file))
+  await pipeline(res.body, createWriteStream(file))
 }
