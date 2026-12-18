@@ -9,8 +9,11 @@
 //   --only       build just these apps (the others show as unavailable)
 //   --list       only print the release each app would be installed from
 //   --strict     exit with an error when an app with a web release fails to install
-//   --budget-mb  the most the site may weigh; over it, the biggest apps are linked to their hosted copy
-//                (`external` in apps.json), or else left out
+//   --budget-mb  the most the site may weigh; over it, apps are packed (their big files stored gzipped,
+//                served by a service worker), and if that isn't enough, the biggest are linked to their
+//                hosted copy (`external` in apps.json), or else left out
+//   --pack-all   pack every app that can be, whatever the budget (update.mjs --verify: a new release is
+//                checked the way the deployed site may serve it)
 //
 // Set GITHUB_TOKEN to lift GitHub's anonymous API limit (60 requests an hour).
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -18,7 +21,7 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { loadCatalog } from './lib/catalog.mjs'
 import * as github from './lib/github.mjs'
-import { installZip, walk } from './lib/install.mjs'
+import { discardPack, installZip, packApp, packFiles, walk } from './lib/install.mjs'
 import { readLock } from './lib/lock.mjs'
 import { resolveRelease } from './lib/releases.mjs'
 import { renderDashboard, renderNotFound } from './lib/render.mjs'
@@ -37,6 +40,7 @@ const { values: opts } = parseArgs({
     catalog: { type: 'string', default: 'apps.json' },
     lock: { type: 'string', default: 'versions.lock.json' },
     'budget-mb': { type: 'string', default: '950' },
+    'pack-all': { type: 'boolean', default: false },
   },
 })
 
@@ -99,7 +103,7 @@ await pool(catalog.apps, 3, async (app) => {
       return console.log(`${app.id}: no web release${app.external ? `; linking to ${app.external}` : ''}`)
     }
     const { release, asset } = picked
-    const zip = join(opts.cache, `${app.id}-${asset.id}.zip`)
+    const zip = join(opts.cache, `${app.id}-${asset.id}${/\.(tar\.gz|tgz)$/i.test(asset.name) ? '.tar.gz' : '.zip'}`)
     usedZips.add(zip)
     if (existsSync(zip) && statSync(zip).size === asset.size) {
       console.log(`${app.id}: ${asset.name} (cached)`)
@@ -128,18 +132,47 @@ await pool(catalog.apps, 3, async (app) => {
   }
 })
 
-// Over the size budget, the biggest apps go first: to their hosted copy when they have one, else left out.
+// Over the size budget: every app that can be packed gets its .gz copies made (an app with a service worker
+// of its own can't be: ours would take its place), and counts at its packed size. If that's still too much,
+// the biggest apps go: to their hosted copy when they have one, else left out. Then the apps that packing
+// saves the least stay unpacked, while the site still fits: as few apps as possible depend on our worker.
 const budget = Number(opts['budget-mb']) * 1024 ** 2
 let total = walk(out).reduce((n, f) => n + statSync(f).size, 0)
+const plans = {}
+if (total > budget || opts['pack-all']) {
+  for (const app of catalog.apps.filter((a) => results[a.id]?.status === 'ok' && !results[a.id].ownWorker)) {
+    const plan = packFiles(join(out, app.id))
+    if (!plan.packed.length) continue
+    plans[app.id] = plan
+    total -= plan.saved // counted as packed (on disk, until packApp, there are both copies)
+    results[app.id].bytes -= plan.saved
+  }
+}
+
 while (total > budget) {
   const installed = catalog.apps.filter((a) => results[a.id]?.status === 'ok').sort((a, b) => results[b.id].bytes - results[a.id].bytes)
   const app = installed.find((a) => a.external) ?? installed[0]
   if (!app) break
   const { bytes, tag } = results[app.id]
   rmSync(join(out, app.id), { recursive: true, force: true })
+  delete plans[app.id]
   total -= bytes
   results[app.id] = { status: app.external ? 'external' : 'too-big', reason: 'size', tag, bytes, error: `${tag} is ${mb(bytes)}: over the site's size budget` }
   warn(`${app.id} ${tag} (${mb(bytes)}) doesn't fit the ${opts['budget-mb']} MB budget: ${app.external ? `linking to ${app.external}` : 'left out'}`)
+}
+
+for (const id of Object.keys(plans).sort((a, b) => plans[a].saved - plans[b].saved)) {
+  if (opts['pack-all'] || total + plans[id].saved > budget) break
+  discardPack(join(out, id), plans[id].packed)
+  total += plans[id].saved
+  results[id].bytes += plans[id].saved
+  delete plans[id]
+}
+for (const [id, plan] of Object.entries(plans)) {
+  const { packed, saved } = plan
+  packApp(join(out, id), plan, { isolated: catalog.apps.find((a) => a.id === id).isolated, siteDir: 'site' })
+  results[id].packed = packed.length
+  console.log(`${id}: packed ${packed.length} files, ${mb(saved)} saved, ${mb(results[id].bytes)} stored`)
 }
 
 const builtAt = new Date().toISOString()
@@ -148,8 +181,8 @@ writeFileSync(join(out, '404.html'), renderNotFound())
 writeFileSync(join(out, '.nojekyll'), '')
 const versions = Object.fromEntries(
   catalog.apps.map((a) => {
-    const { status, reason, tag, date, asset, bytes, error } = results[a.id] ?? {}
-    return [a.id, { status, reason, repo: a.repo, tag, date, asset, bytes, error }]
+    const { status, reason, tag, date, asset, bytes, packed, error } = results[a.id] ?? {}
+    return [a.id, { status, reason, repo: a.repo, tag, date, asset, bytes, packed, error }]
   }),
 )
 writeFileSync(join(out, 'versions.json'), JSON.stringify({ builtAt, apps: versions }, null, 2) + '\n')
@@ -157,7 +190,7 @@ writeFileSync(join(out, 'versions.json'), JSON.stringify({ builtAt, apps: versio
 // Zips of releases no longer current only take cache space.
 for (const f of readdirSync(opts.cache)) {
   const p = join(opts.cache, f)
-  if (f.endsWith('.zip') && !usedZips.has(p) && !only) rmSync(p, { force: true })
+  if (/\.(zip|tar\.gz)$/.test(f) && !usedZips.has(p) && !only) rmSync(p, { force: true })
 }
 
 // Report.
@@ -166,7 +199,8 @@ total = files.reduce((n, f) => n + statSync(f).size, 0)
 const big = files.filter((f) => statSync(f).size > FILE_WARN)
 const rows = catalog.apps.map((a) => {
   const r = results[a.id] ?? {}
-  return `| ${a.name} | ${r.status}${r.reason ? ` (${r.reason})` : ''} | ${r.tag ?? ''} | ${r.bytes ? mb(r.bytes) : ''} | ${(r.error ?? '').replace(/\|/g, '\\|')} |`
+  const note = [r.packed && `packed (${r.packed} files gzipped)`, r.ownWorker && 'own service worker', r.error].filter(Boolean).join('; ')
+  return `| ${a.name} | ${r.status}${r.reason ? ` (${r.reason})` : ''} | ${r.tag ?? ''} | ${r.bytes ? mb(r.bytes) : ''} | ${note.replace(/\|/g, '\\|')} |`
 })
 const summary = [
   `### webCrafts build`,

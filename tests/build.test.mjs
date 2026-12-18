@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -83,10 +84,11 @@ test('build.mjs installs releases and renders the dashboard', async () => {
   }
 })
 
-// Over the size budget, the biggest app with a hosted copy is linked to it; without one, it's left out.
+// Over the size budget, with files packing can't shrink, the biggest app with a hosted copy is linked to it;
+// without one, it's left out.
 test('build.mjs keeps the site within its size budget', async () => {
   const page = '<!doctype html><html><head><meta charset="utf-8"><title>x</title></head><body></body></html>'
-  const big = (n) => Buffer.alloc(n * 1024 * 1024, 1)
+  const big = (n) => randomBytes(n * 1024 * 1024)
   const release = (name, files) => [{ tag_name: 'v1', published_at: '2026-10-01T00:00:00Z', prerelease: false, assets: [{ name, state: 'uploaded', zip: makeZip(files) }] }]
   const gh = await fakeGitHub({
     'o/huge': release('huge-web-1.zip', { 'index.html': page, 'data.bin': big(3) }),
@@ -119,6 +121,63 @@ test('build.mjs keeps the site within its size budget', async () => {
     assert.match(index, /href="https:\/\/example\.com\/huge\/"/)
     assert.match(index, /Too big for GitHub Pages: opens a hosted copy/)
     assert.match(index, /<span class="l-en">Too big for GitHub Pages<\/span>/)
+  } finally {
+    gh.close()
+  }
+})
+
+// Over the size budget, apps are counted packed before any is left out: here, with the big apps packed, only
+// the app with a service worker of its own (which can't be packed) has to go. Then an app whose packing the
+// site can do without stays as it is: as few apps as possible depend on our worker.
+test('build.mjs packs apps to stay within the budget before leaving any out, and only as many as it must', async () => {
+  const page = '<!doctype html><html><head><meta charset="utf-8"><title>x</title></head><body><script type="module" src="./main.js"></script></body></html>'
+  const code = (n) => Buffer.alloc(n * 1024 * 1024, 'compressible wasm ')
+  const release = (name, files) => [{ tag_name: 'v1', published_at: '2026-10-01T00:00:00Z', prerelease: false, assets: [{ name, state: 'uploaded', zip: makeZip(files) }] }]
+  const gh = await fakeGitHub({
+    'o/huge': release('huge-web-1.zip', { 'index.html': page, 'main.js': '', 'main_bg.wasm': code(3) }),
+    'o/large': release('large-web-1.zip', { 'index.html': page, 'main.js': '', 'main_bg.wasm': code(2) }),
+    'o/own': release('own-web-1.zip', { 'index.html': page, 'main.js': "navigator.serviceWorker.register('sw.js')", 'main_bg.wasm': code(2) }),
+    'o/small': release('small-web-1.zip', { 'index.html': page, 'main.js': '', 'main_bg.wasm': code(0.6) }),
+  })
+  const dir = tempDir()
+  const catalog = join(dir, 'apps.json')
+  const app = (id, repo) => ({ id, name: id, repo, description: { en: id, es: id } })
+  writeFileSync(catalog, JSON.stringify({ groups: [{ id: 'g', name: { en: 'G' }, apps: [app('photocraft', 'o/huge'), app('wordcraft', 'o/large'), app('gridcraft', 'o/own'), app('deckcraft', 'o/small')] }] }))
+  const out = join(dir, 'dist')
+  try {
+    const env = { ...process.env, GITHUB_API_URL: gh.url, GITHUB_TOKEN: '', GITHUB_STEP_SUMMARY: '', GITHUB_ACTIONS: '' }
+    await run(process.execPath, ['scripts/build.mjs', '--catalog', catalog, '--out', out, '--cache', join(dir, 'c'), '--lock', join(dir, 'none.json'), '--budget-mb', '1.5'], { cwd: root, env })
+    const versions = JSON.parse(readFileSync(join(out, 'versions.json'), 'utf8')).apps
+    assert.equal(versions.photocraft.status, 'ok')
+    assert.equal(versions.photocraft.packed, 1)
+    assert.equal(versions.wordcraft.status, 'ok')
+    assert.equal(versions.wordcraft.packed, 1)
+    assert.ok(existsSync(join(out, 'photocraft', 'main_bg.wasm.gz')))
+    assert.match(readFileSync(join(out, 'photocraft', 'index.html'), 'utf8'), /webcrafts-coi\.js" data-webcrafts="pack"/)
+    assert.equal(versions.gridcraft.status, 'too-big')
+    assert.equal(versions.deckcraft.status, 'ok')
+    assert.equal(versions.deckcraft.packed, undefined, 'the small app fits unpacked')
+    assert.ok(existsSync(join(out, 'deckcraft', 'main_bg.wasm')) && !existsSync(join(out, 'deckcraft', 'main_bg.wasm.gz')))
+    assert.doesNotMatch(readFileSync(join(out, 'deckcraft', 'index.html'), 'utf8'), /webcrafts-coi/)
+  } finally {
+    gh.close()
+  }
+})
+
+// update.mjs --verify checks a new release the way the deployed site may serve it: packed.
+test('build.mjs --pack-all packs every app it can, whatever the budget', async () => {
+  const page = '<!doctype html><html><head><meta charset="utf-8"><title>x</title></head><body><script type="module" src="./main.js"></script></body></html>'
+  const zip = makeZip({ 'index.html': page, 'main.js': '', 'main_bg.wasm': Buffer.alloc(1024 * 1024, 'compressible wasm ') })
+  const gh = await fakeGitHub({ 'o/app': [{ tag_name: 'v1', published_at: '2026-10-01T00:00:00Z', prerelease: false, assets: [{ name: 'app-web-1.zip', state: 'uploaded', zip }] }] })
+  const dir = tempDir()
+  const catalog = join(dir, 'apps.json')
+  writeFileSync(catalog, JSON.stringify({ groups: [{ id: 'g', name: { en: 'G' }, apps: [{ id: 'photocraft', name: 'p', repo: 'o/app', description: { en: 'p' } }] }] }))
+  const out = join(dir, 'dist')
+  try {
+    const env = { ...process.env, GITHUB_API_URL: gh.url, GITHUB_TOKEN: '', GITHUB_STEP_SUMMARY: '', GITHUB_ACTIONS: '' }
+    await run(process.execPath, ['scripts/build.mjs', '--catalog', catalog, '--out', out, '--cache', join(dir, 'c'), '--lock', join(dir, 'none.json'), '--budget-mb', '100000', '--pack-all'], { cwd: root, env })
+    assert.equal(JSON.parse(readFileSync(join(out, 'versions.json'), 'utf8')).apps.photocraft.packed, 1)
+    assert.ok(existsSync(join(out, 'photocraft', 'main_bg.wasm.gz')))
   } finally {
     gh.close()
   }

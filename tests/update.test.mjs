@@ -137,6 +137,8 @@ import { join } from 'node:path'
 const args = process.argv.slice(2)
 const arg = (n) => args[args.indexOf(n) + 1]
 const ids = arg('--only').split(',')
+// The deployed site may serve a release packed: the trial has to check it that way.
+if (!args.includes('--pack-all')) throw new Error('the trial build must pack every app it can (--pack-all)')
 const fail = new Set((process.env.STUB_BUILD_FAIL ?? '').split(',').filter(Boolean))
 mkdirSync(arg('--out'), { recursive: true })
 const apps = Object.fromEntries(ids.map((id) => [id, fail.has(id) ? { status: 'failed', error: 'the zip has no index.html' } : { status: 'ok' }]))

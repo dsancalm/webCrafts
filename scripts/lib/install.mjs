@@ -1,6 +1,7 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { dirname, join, relative, sep } from 'node:path'
+import { basename, dirname, join, relative, sep } from 'node:path'
+import { constants, gzipSync } from 'node:zlib'
 
 // Turning a release's web zip into the folder the site serves.
 
@@ -15,17 +16,20 @@ export const walk = (dir) =>
     return e.isDirectory() ? walk(p) : [p]
   })
 
+// A release archive: a .zip, or a .tar.gz (MailCraft's web build).
 export function unzip(zip, dir) {
   mkdirSync(dir, { recursive: true })
-  execFileSync('unzip', ['-q', '-o', zip, '-d', dir], { stdio: ['ignore', 'ignore', 'inherit'] })
+  if (/\.(tar\.gz|tgz)$/i.test(zip)) execFileSync('tar', ['-xzf', zip, '-C', dir], { stdio: ['ignore', 'ignore', 'inherit'] })
+  else execFileSync('unzip', ['-q', '-o', zip, '-d', dir], { stdio: ['ignore', 'ignore', 'inherit'] })
   // Most archives hold one folder (name-web-1.2.3/) with the site in it.
   const top = readdirSync(dir).filter((f) => !HOST_FILES.has(f))
   if (top.length === 1 && statSync(join(dir, top[0])).isDirectory()) return join(dir, top[0])
   return dir
 }
 
-// Removes what the site doesn't need. Returns the paths removed, relative to `root`.
-export function clean(root) {
+// Removes what the site doesn't need. Returns the paths removed, relative to `root`. `keepGz` keeps the
+// precompressed twins, for an app whose page fetches them itself (Paint.RS).
+export function clean(root, { keepGz = false } = {}) {
   const removed = []
   const rm = (p) => {
     rmSync(p, { recursive: true, force: true })
@@ -38,6 +42,7 @@ export function clean(root) {
   // Precompressed twins (x.wasm.gz next to x.wasm) are only for servers that send them with
   // Content-Encoding, which Pages doesn't. A .gz with no twin is something the app fetches itself: kept.
   for (const f of walk(root)) {
+    if (keepGz && f.endsWith('.gz')) continue
     const twin = f.replace(/\.(gz|br)$/, '')
     if (twin !== f && existsSync(twin)) rm(f)
   }
@@ -77,7 +82,7 @@ export const hasIcon = (html) => /<link\b[^>]*\brel=["']?(shortcut )?icon\b/i.te
 // send COOP/COEP headers. Their module scripts are held back (type changed) until the page is isolated,
 // so the app doesn't start, and fail, on the visit that installs the worker; coi.js starts them.
 export function holdModules(html) {
-  return html.replace(/<script\b([^>]*)\btype=(["'])module\2/gi, '<script$1type=$2text/x-webcrafts-module$2')
+  return html.replace(/<script\b([^>]*)\btype=(["']?)module\2(?=[\s/>])/gi, '<script$1type=$2text/x-webcrafts-module$2')
 }
 
 export function patchPage(html, { iconFile, isolated, names = new Set() }) {
@@ -91,23 +96,103 @@ export function patchPage(html, { iconFile, isolated, names = new Set() }) {
   return head ? injectEarly(out, head) : out
 }
 
+// The app's own service worker, if it registers one. Ours (for isolation or packed files) would take its folder.
+export const hasOwnWorker = (root) =>
+  walk(root).some((f) => /\.(m?js|html?)$/i.test(f) && !basename(f).startsWith('webcrafts-') && /serviceWorker\s*\??\.\s*register\b/.test(readFileSync(f, 'utf8')))
+
+// The service worker of an app folder, with what it has to do: add the isolation headers, and serve the
+// packed files (stored gzipped as <file>.gz) decompressed. `packed` holds paths relative to the folder.
+export function writeWorker(dir, siteDir, { isolate, packed = [], sizes = {} }) {
+  const config = `self.WEBCRAFTS = ${JSON.stringify({ isolate: Boolean(isolate), packed, sizes })}\n`
+  writeFileSync(join(dir, 'webcrafts-coi-sw.js'), config + readFileSync(join(siteDir, 'coi-sw.js'), 'utf8'))
+  cpSync(join(siteDir, 'coi.js'), join(dir, 'webcrafts-coi.js'))
+}
+
+// Packing: GitHub Pages counts a site's stored bytes (1 GB at most) and can't send Content-Encoding for a
+// file we compressed, so the biggest files of an app are stored gzipped, and its service worker hands the
+// page the original bytes. Files the browser loads before the worker is in charge (the page) aren't packed,
+// nor files that are already compressed.
+const PACK_MIN = 512 * 1024
+const NO_PACK = /\.(html?|png|jpe?g|gif|webp|avif|ico|mp3|mp4|m4a|ogg|opus|webm|flac|woff2?|zip|gz|br|zst|xz|7z)$/i
+
+// Files the page loads as classic scripts or stylesheets: the browser asks for them on the first visit, before
+// the worker is in charge (module scripts are held back until then), so they can't be packed.
+export function loadedEarly(html) {
+  const names = new Set()
+  for (const tag of html.match(/<(script|link)\b[^>]*>/gi) ?? []) {
+    const isScript = /^<script/i.test(tag)
+    if (isScript ? /\btype=["']?(module|text\/x-webcrafts-module)\b/i.test(tag) : !/\brel=["']?stylesheet\b/i.test(tag)) continue
+    const src = tag.match(isScript ? /\bsrc=["']?([^"'\s>]+)/i : /\bhref=["']?([^"'\s>]+)/i)?.[1]
+    if (src) names.add(src.replace(/^\.\//, '').split(/[?#]/)[0])
+  }
+  return names
+}
+
+// Writes a gzipped copy (<file>.gz) of each of the app's big files that compresses well, next to it: the
+// build then decides whether to pack the app (packApp) or not (discardPack). Returns the paths (relative
+// to `dir`), their sizes and the bytes packing would save.
+export function packFiles(dir) {
+  const packed = []
+  const sizes = {}
+  let saved = 0
+  const early = existsSync(join(dir, 'index.html')) ? loadedEarly(readFileSync(join(dir, 'index.html'), 'utf8')) : new Set()
+  for (const f of walk(dir)) {
+    const name = relative(dir, f).split('\\').join('/')
+    if (NO_PACK.test(name) || name.startsWith('webcrafts-') || early.has(name) || existsSync(`${f}.gz`)) continue
+    const size = statSync(f).size
+    if (size < PACK_MIN) continue
+    const gz = gzipSync(readFileSync(f), { level: constants.Z_BEST_COMPRESSION })
+    if (gz.length > size * 0.9) continue // not worth a service worker
+    writeFileSync(`${f}.gz`, gz)
+    packed.push(name)
+    sizes[name] = size
+    saved += size - gz.length
+  }
+  return { packed, sizes, saved }
+}
+
+// Takes back what packFiles wrote, for an app that stays as it is.
+export function discardPack(dir, packed) {
+  for (const name of packed) rmSync(join(dir, `${name}.gz`), { force: true })
+}
+
+// Preloads of a packed file would be fetched before the worker is in charge, and fail: they're dropped.
+export function dropPreloads(html, packed) {
+  const names = new Set(packed)
+  return html.replace(/<link\b[^>]*>/gi, (tag) => {
+    if (!/\brel=["']?(preload|modulepreload|prefetch)\b/i.test(tag)) return tag
+    const href = tag.match(/\bhref=["']?([^"'\s>]+)/i)?.[1]
+    return href && names.has(href.replace(/^\.\//, '').split(/[?#]/)[0]) ? '' : tag
+  })
+}
+
+// Packs an installed app with the files packFiles gzipped: keeps only their .gz, and sets up the worker that
+// serves them decompressed, plus the page script that installs the worker and holds the app's modules until
+// it's in charge.
+export function packApp(dir, { packed, sizes }, { isolated, siteDir }) {
+  for (const name of packed) rmSync(join(dir, name))
+  writeWorker(dir, siteDir, { isolate: isolated, packed, sizes })
+  const page = join(dir, 'index.html')
+  let html = dropPreloads(readFileSync(page, 'utf8'), packed)
+  if (!isolated) html = injectEarly(holdModules(html), '\n<script src="webcrafts-coi.js" data-webcrafts="pack"></script>')
+  writeFileSync(page, html)
+}
+
 // Unzips `zip` and installs the app into `dest` (replacing what was there). Returns the install's facts.
 export function installZip(zip, dest, { app, iconPath, siteDir }) {
   const tmp = mkdtempSync(join(dirname(dest), `.tmp-${app.id}-`))
   try {
     const root = unzip(zip, join(tmp, 'x'))
     if (!existsSync(join(root, 'index.html'))) throw new Error('the zip has no index.html')
-    const removed = clean(root)
+    const removed = clean(root, { keepGz: app.keepGz })
     placeSnippets(root)
     let iconFile
     if (iconPath && existsSync(iconPath)) {
       iconFile = 'webcrafts-icon.png'
       cpSync(iconPath, join(root, iconFile))
     }
-    if (app.isolated) {
-      cpSync(join(siteDir, 'coi.js'), join(root, 'webcrafts-coi.js'))
-      cpSync(join(siteDir, 'coi-sw.js'), join(root, 'webcrafts-coi-sw.js'))
-    }
+    if (app.isolated) writeWorker(root, siteDir, { isolate: true })
+    const ownWorker = hasOwnWorker(root)
     const page = join(root, 'index.html')
     const names = new Set(readdirSync(root))
     writeFileSync(page, patchPage(readFileSync(page, 'utf8'), { iconFile, isolated: app.isolated, names }))
@@ -120,6 +205,7 @@ export function installZip(zip, dest, { app, iconPath, siteDir }) {
       bytes: sizes.reduce((a, b) => a + b, 0),
       largest: Math.max(0, ...sizes),
       removed,
+      ownWorker,
     }
   } finally {
     rmSync(tmp, { recursive: true, force: true })

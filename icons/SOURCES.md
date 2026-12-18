@@ -10,14 +10,20 @@ belong to their projects and are used under those projects' licenses.
 | designcraft.png | [storytold/designcraft](https://github.com/storytold/designcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.designcraft.png` | MIT / Apache-2.0 |
 | lightcraft.png | [storytold/lightcraft](https://github.com/storytold/lightcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.lightcraft.png` | MIT / Apache-2.0 |
 | lightcraft-classic.png | [emmertex/lightcraft-classic](https://github.com/emmertex/lightcraft-classic) | `assets/app-icon/hicolor/128x128/apps/app.png` | MIT |
+| firecraft.png | [aliasfoxkde/FireCraft](https://github.com/aliasfoxkde/FireCraft) | `assets/icons/hicolor/256x256/apps/firecraft.png` (scaled) | Apache-2.0 |
+| paint-rs.png | [daijro/paint.rs](https://github.com/daijro/paint.rs) | `assets/app-icon.png` (scaled) | GPL-3.0 |
 | filmcraft.png | [storytold/filmcraft](https://github.com/storytold/filmcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.filmcraft.png` | MIT / Apache-2.0 |
 | effectcraft.png | [storytold/effectcraft](https://github.com/storytold/effectcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.effectcraft.png` | MIT / Apache-2.0 |
 | pdfcraft.png | [storytold/pdfcraft](https://github.com/storytold/pdfcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.pdfcraft.png` | MIT / Apache-2.0 |
 | wordcraft.png | [storytold/wordcraft](https://github.com/storytold/wordcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.wordcraft.png` | MIT / Apache-2.0 |
 | gridcraft.png | [storytold/gridcraft](https://github.com/storytold/gridcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.gridcraft.png` | MIT / Apache-2.0 |
 | deckcraft.png | [storytold/deckcraft](https://github.com/storytold/deckcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.deckcraft.png` | MIT / Apache-2.0 |
+| notecraft.png | [AlienTechSoftware/notecraft](https://github.com/AlienTechSoftware/notecraft) | `website/assets/icon-128.png` | MIT / Apache-2.0 |
+| mailcraft.png | [UCS-Care-Group/mailcraft](https://github.com/UCS-Care-Group/mailcraft) | `assets/app-icon/hicolor/128x128/apps/io.github.billsecond.mailcraft.png` | MIT / Apache-2.0 |
 | cadcraft.png | [storytold/cadcraft](https://github.com/storytold/cadcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.cadcraft.png` | MIT / Apache-2.0 |
 | solidcraft.png | [bherbruck/solvecraft](https://github.com/bherbruck/solvecraft) | `assets/icons/app/linux/exports/hicolor/128x128/apps/ai.storyteller.solidcraft.png` | MIT / Apache-2.0 |
+| texturecraft.png | [storytold/texturecraft](https://github.com/storytold/texturecraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.texturecraft.png` | MIT / Apache-2.0 |
+| materialcraft.png | [storytold/materialcraft](https://github.com/storytold/materialcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.materialcraft.png` | MIT / Apache-2.0 |
 | soundcraft.png | [storytold/soundcraft](https://github.com/storytold/soundcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.soundcraft.png` | MIT / Apache-2.0 |
 | lemon-studio.png | [daijro/Lemon-Studio-web](https://github.com/daijro/Lemon-Studio-web) | `crates/os-app/assets/logo/icon-lemon.png` (scaled) | GPL-3.0 |
 | figcraft.png | [storytold/figcraft](https://github.com/storytold/figcraft) | `assets/app-icon/figcraft-128.png` | MIT / Apache-2.0 |

@@ -1,5 +1,5 @@
 {
-  "$comment": "Catalog of the apps on the dashboard. Each app is served at <site>/<id>/ from the web zip of its newest GitHub release. Fields: id (URL folder), name, repo (owner/name), alternativeTo (the commercial app it replaces, shown as text only), description (en/es), asset (optional regex for the release asset; default matches '-web.zip' / '-web-<version>.zip'), isolated (needs COOP/COEP, added with a service worker), external (a hosted copy to link to when the releases have no web zip, or when the app doesn't fit the site's size budget), skipTags (releases whose web build is broken, passed over for the previous one), pin (stay on this release tag: the daily update never moves it), prerelease (follow pre-releases too; by default only stable releases count), experimental (shows a badge). The version each app is on lives in versions.lock.json.",
+  "$comment": "Catalog of the apps on the dashboard. Each app is served at <site>/<id>/ from the web zip of its newest GitHub release. Fields: id (URL folder), name, repo (owner/name), alternativeTo (the commercial app it replaces, shown as text only), description (en/es), asset (optional regex for the release asset; default matches '-web.zip' / '-web-<version>.zip'), isolated (needs COOP/COEP, added with a service worker), external (a hosted copy to link to when the releases have no web zip, or when the app doesn't fit the site's size budget), skipTags (releases whose web build is broken, passed over for the previous one), pin (stay on this release tag: the daily update never moves it), prerelease (follow pre-releases too; by default only stable releases count), experimental (shows a badge), keepGz (keep the .gz copies the release ships beside its files: the app's page fetches them itself). The version each app is on lives in versions.lock.json.",
   "groups": [
     {
       "id": "creative",
@@ -59,6 +59,30 @@
           "description": {
             "en": "Catalog-based workflow with Library, Develop, Map, Book, Slideshow, Print and Web.",
             "es": "Flujo basado en catálogo: Biblioteca, Revelado, Mapa, Libro, Presentación, Impresión y Web."
+          }
+        },
+        {
+          "id": "firecraft",
+          "name": "FireCraft",
+          "repo": "aliasfoxkde/FireCraft",
+          "alternativeTo": "Fireworks",
+          "accent": "#e3d21e",
+          "description": {
+            "en": "Vector and bitmap screen graphics, with symbols, slices and Fireworks PNG files.",
+            "es": "Gráficos para pantalla vectoriales y de mapa de bits, con símbolos, sectores y archivos PNG de Fireworks."
+          }
+        },
+        {
+          "id": "paint-rs",
+          "name": "Paint.RS",
+          "repo": "daijro/paint.rs",
+          "alternativeTo": "Paint.NET",
+          "accent": "#f74c00",
+          "keepGz": true,
+          "$keepGz": "Its release ships a .gz beside its JS, HTML and fonts (tools/web-dist.sh upstream) and its page asks for them: without them it got a 404 on font/inter/Inter-Variable.ttf.gz.",
+          "description": {
+            "en": "Image editing with layers, adjustments, effects and plugins.",
+            "es": "Edición de imágenes con capas, ajustes, efectos y complementos."
           }
         },
         {
@@ -135,6 +159,30 @@
             "en": "Slide decks and presentations.",
             "es": "Diapositivas y presentaciones."
           }
+        },
+        {
+          "id": "notecraft",
+          "name": "NoteCraft",
+          "repo": "AlienTechSoftware/notecraft",
+          "alternativeTo": "OneNote",
+          "accent": "#ca64ea",
+          "description": {
+            "en": "Notebooks, sections and pages for your notes, kept as plain HTML and Markdown pages.",
+            "es": "Blocs de notas con secciones y páginas, guardadas como páginas HTML y Markdown normales."
+          }
+        },
+        {
+          "id": "mailcraft",
+          "name": "MailCraft",
+          "repo": "UCS-Care-Group/mailcraft",
+          "alternativeTo": "Outlook",
+          "accent": "#28a8ea",
+          "description": {
+            "en": "Mail, calendar, contacts and tasks. In the browser it can't reach mail servers: mail comes in through File › Import (.eml, .ics, .vcf).",
+            "es": "Correo, calendario, contactos y tareas. En el navegador no puede conectar con servidores de correo: el correo entra con Archivo › Importar (.eml, .ics, .vcf)."
+          },
+          "asset": "-web-[^/]*\\.(zip|tar\\.gz)$",
+          "$asset": "Its web build is published as mailcraft-web-<version>.tar.gz (packaging/web/package.sh upstream); a .zip is taken too."
         }
       ]
     },
@@ -162,6 +210,28 @@
           "description": {
             "en": "Parametric solid modeling with constrained sketches; opens STEP, STL and more.",
             "es": "Modelado sólido paramétrico con bocetos restringidos; abre STEP, STL y más."
+          }
+        },
+        {
+          "id": "texturecraft",
+          "name": "TextureCraft",
+          "repo": "storytold/texturecraft",
+          "alternativeTo": "Substance Painter",
+          "accent": "#c8743a",
+          "description": {
+            "en": "Paint PBR materials onto 3D models in layers with masks, bake mesh maps and export textures.",
+            "es": "Pinta materiales PBR sobre modelos 3D por capas y con máscaras, hornea mapas de la malla y exporta texturas."
+          }
+        },
+        {
+          "id": "materialcraft",
+          "name": "MaterialCraft",
+          "repo": "storytold/materialcraft",
+          "alternativeTo": "Substance Designer",
+          "accent": "#178a9c",
+          "description": {
+            "en": "Tileable procedural materials built from nodes: noises, patterns, filters and PBR maps.",
+            "es": "Materiales procedurales repetibles hechos con nodos: ruidos, patrones, filtros y mapas PBR."
           }
         }
       ]
