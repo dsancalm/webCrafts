@@ -46,12 +46,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-      # Opens every app in headless Chrome under the same /<repo>/ path Pages uses. A failure here is
-      # reported (job summary, screenshots artifact) but doesn't hold back the deploy: an upstream release
-      # with a problem shouldn't keep every other app from updating. (update.yml --verify checks new
-      # releases before promoting them, so this is the last line of defense, not the first.)
+      # Opens every app in headless Chrome under the same /<repo>/ path Pages uses. On other branches and
+      # pull requests a failure turns the check red. On the default branch it is reported (job summary,
+      # screenshots artifact) but doesn't hold back the deploy: an upstream release with a problem shouldn't
+      # keep every other app from updating. (update.yml --verify checks new releases before promoting them,
+      # so this is the last line of defense, not the first.)
       - name: Smoke test in Chrome
-        continue-on-error: true
+        continue-on-error: ${{ github.ref_name == github.event.repository.default_branch }}
         run: node scripts/smoke.mjs --screenshots smoke
 
       - uses: actions/upload-artifact@v4
