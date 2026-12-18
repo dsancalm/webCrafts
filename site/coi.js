@@ -50,14 +50,15 @@
   if (!window.isSecureContext || !('serviceWorker' in navigator) || reloaded) return startWhenParsed()
   navigator.serviceWorker.register(worker).then(
     (registration) => {
-      // Ours already, yet the page isn't isolated (a worker from a build without isolation): load again through it.
-      if (ours()) return reload()
       navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true })
+      // Ours already, yet the page isn't isolated (a worker from a build without isolation): register() keeps a
+      // worker with the same URL, so fetch the new one and load again through it (at once if there is none).
+      if (ours()) return registration.update().then(() => registration.installing || registration.waiting || reload(), reload)
       // A worker that was already active claims nothing new; nudge it.
       registration.active?.postMessage('claim')
     },
     (error) => {
-      console.warn('webcrafts: cross-origin isolation service worker failed to register', error)
+      console.warn('webcrafts: the service worker failed to register', error)
       startWhenParsed()
     },
   )

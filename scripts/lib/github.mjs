@@ -25,7 +25,7 @@ async function request(url, init = {}, { auth = true } = {}) {
 }
 
 async function api(path) {
-  const res = await request(`${API}/${path.replace(/^\//, '')}`)
+  const res = await request(`${API}/${path}`)
   if (!res.ok) throw new Error(`GitHub API ${res.status} for ${path}: ${(await res.text()).slice(0, 200)}`)
   return res.json()
 }

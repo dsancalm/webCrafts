@@ -215,8 +215,7 @@ if (total > SITE_LIMIT) {
   console.error(`The site is ${mb(total)}, over GitHub Pages' 1 GB limit.`)
   process.exitCode = 1
 }
-const installed = Object.values(results).filter((r) => r.status === 'ok').length
-if (!installed && !only) {
+if (!only && !Object.values(results).some((r) => r.status === 'ok')) {
   console.error('No app could be installed.')
   process.exitCode = 1
 }

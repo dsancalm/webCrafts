@@ -29,10 +29,10 @@ const workerJs = `postMessage('worker-ok')${pad(600 * 1024)}`
 
 const files = { 'index.html': page, 'main.js': mainJs, 'worker.js': workerJs, 'data.bin': DATA }
 // Into `dir`/dist, with a budget that packs both apps unless said otherwise.
-const build = (dir, budget = '1') =>
+const build = (dir, budget = '1', isolated = true) =>
   buildSite(dir, {
     releases: { 'o/plain': [release('v1', files)], 'o/iso': [release('v1', files)] },
-    apps: [app('photocraft', 'o/plain'), app('lemon-studio', 'o/iso', { isolated: true })],
+    apps: [app('photocraft', 'o/plain'), app('lemon-studio', 'o/iso', { isolated })],
     args: ['--budget-mb', budget],
   })
 
@@ -89,6 +89,26 @@ test('an isolated app keeps working for a returning visitor after the site is re
     assert.match(await tab.title(), /^started true worker-ok /, 'the old worker finds the packed files')
     assert.equal(await tab.evaluate(() => crossOriginIsolated), true)
     assert.deepEqual(problems, [])
+  })
+})
+
+// The worker of a build without isolation controls the page: register() alone keeps it (same script URL), so
+// the reload made to get isolation would come back through it and the app would start without isolation.
+test('a packed app rebuilt with isolation is isolated on the next visit of a returning visitor', { timeout: 120_000 }, async () => {
+  const dir = tempDir()
+  await build(dir, '1', false)
+  const dist = join(dir, 'dist')
+  await withBrowser(dist, async (browser, site) => {
+    const tab = await (await browser.newContext()).newPage()
+    const started = () => tab.waitForFunction(() => document.title.startsWith('started'), null, { timeout: 20_000 })
+    await tab.goto(`${site}lemon-studio/`)
+    await started()
+    assert.equal(await tab.evaluate(() => crossOriginIsolated), false, 'first build: packed, not isolated')
+
+    await build(dir)
+    await tab.goto(`${site}lemon-studio/`)
+    await started()
+    assert.equal(await tab.evaluate(() => crossOriginIsolated), true)
   })
 })
 

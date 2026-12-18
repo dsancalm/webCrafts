@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { clean, discardPack, dropPreloads, hasIcon, holdModules, injectEarly, installZip, loadedEarly, packApp, packFiles, patchPage, relativize } from '../scripts/lib/install.mjs'
+import { clean, discardPack, dropPreloads, holdModules, injectEarly, installZip, loadedEarly, packApp, packFiles, patchPage, relativize } from '../scripts/lib/install.mjs'
 import { makeZip, tempDir } from './helpers.mjs'
 
 const site = join(import.meta.dirname, '..', 'site')
@@ -35,12 +35,6 @@ test('relativize rewrites root-absolute references to files of the build only', 
   assert.match(out, /src="\.\/ok\.png"/)
 })
 
-test('hasIcon finds icon links', () => {
-  assert.ok(hasIcon('<link rel="icon" href="a.png">'))
-  assert.ok(hasIcon("<link href=a.png rel='shortcut icon'>"))
-  assert.ok(!hasIcon('<link rel="stylesheet" href="a.css"><link rel="apple-touch-icon" href="a.png">'))
-})
-
 test('holdModules defers module scripts only, quoted or not', () => {
   assert.equal(holdModules('<script type=module src=a.js></script><script type=modules>'), '<script type=text/x-webcrafts-module src=a.js></script><script type=modules>')
   const html = '<script type="module" src="./bootstrap.mjs"></script><script src="x.js"></script><script defer type=\'module\'>go()</script>'
@@ -57,6 +51,8 @@ test('patchPage adds an icon only when missing, and the isolation script for iso
   assert.match(out, /type="module"/)
   const withIcon = '<head><link rel="icon" href="own.svg"></head>'
   assert.equal(patchPage(withIcon, { iconFile: 'webcrafts-icon.png' }), withIcon)
+  assert.equal(patchPage("<link href=a.png rel='shortcut icon'>", { iconFile: 'i.png' }), "<link href=a.png rel='shortcut icon'>")
+  assert.match(patchPage('<head><link rel="stylesheet" href="a.css"><link rel="apple-touch-icon" href="a.png"></head>', { iconFile: 'i.png' }), /rel="icon" href="i.png"/)
   const iso = patchPage(plain, { isolated: true })
   assert.match(iso, /<script src="webcrafts-coi.js"><\/script>/)
   assert.match(iso, /type="text\/x-webcrafts-module" src="a.js"/)

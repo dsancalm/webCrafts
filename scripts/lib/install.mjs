@@ -76,8 +76,6 @@ export function relativize(html, names) {
   return html.replace(/(["'`])\/([^"'`\/?#\s][^"'`?#\s]*)/g, (m, quote, path) => (names.has(path.split('/')[0]) ? `${quote}./${path}` : m))
 }
 
-export const hasIcon = (html) => /<link\b[^>]*\brel=["']?(shortcut )?icon\b/i.test(html)
-
 // Apps that need cross-origin isolation (SharedArrayBuffer) get it from a service worker, as Pages can't
 // send COOP/COEP headers. Their module scripts are held back (type changed) until the page is isolated,
 // so the app doesn't start, and fail, on the visit that installs the worker; coi.js starts them.
@@ -88,7 +86,7 @@ export function holdModules(html) {
 export function patchPage(html, { iconFile, isolated, names = new Set() }) {
   let out = relativize(html, names)
   let head = ''
-  if (iconFile && !hasIcon(out)) head += `\n<link rel="icon" href="${iconFile}">`
+  if (iconFile && !/<link\b[^>]*\brel=["']?(shortcut )?icon\b/i.test(out)) head += `\n<link rel="icon" href="${iconFile}">`
   if (isolated) {
     out = holdModules(out)
     head += '\n<script src="webcrafts-coi.js"></script>'
@@ -136,7 +134,7 @@ export function packFiles(dir) {
   const packed = []
   const sizes = {}
   let saved = 0
-  const early = existsSync(join(dir, 'index.html')) ? loadedEarly(readFileSync(join(dir, 'index.html'), 'utf8')) : new Set()
+  const early = loadedEarly(readFileSync(join(dir, 'index.html'), 'utf8'))
   for (const f of walk(dir)) {
     const name = relative(dir, f)
     if (NO_PACK.test(name) || name.startsWith('webcrafts-') || early.has(name) || existsSync(`${f}.gz`)) continue
