@@ -7,14 +7,19 @@
 // once the page is isolated (or in the worker's hands), or straight away when it can't be (the app then
 // reports what it lacks).
 ;(() => {
-  const KEY = 'webcrafts-coi-reloaded'
   const worker = new URL('webcrafts-coi-sw.js', document.currentScript.src)
   const packOnly = document.currentScript.dataset.webcrafts === 'pack'
   const ready = () => (packOnly ? Boolean(navigator.serviceWorker?.controller) : window.crossOriginIsolated)
-  const session = {
-    get: () => { try { return sessionStorage.getItem(KEY) } catch { return null } },
-    set: (value) => { try { sessionStorage.setItem(KEY, value) } catch {} },
-    clear: () => { try { sessionStorage.removeItem(KEY) } catch {} },
+  // A reload made to come back through the worker carries ?webcrafts-coi in its URL, and the param comes off
+  // the address bar before the app starts. The mark travels with that one navigation: sessionStorage can't
+  // hold it, because going in and out of a COOP page swaps the tab's browsing context group and Chrome then
+  // shows an older copy of it, so a mark there outlives the reload it was meant for.
+  const PARAM = 'webcrafts-coi'
+  const here = new URL(location.href)
+  const reloaded = here.searchParams.has(PARAM)
+  if (reloaded) {
+    here.searchParams.delete(PARAM)
+    history.replaceState(history.state, '', here)
   }
 
   const start = () => {
@@ -30,31 +35,15 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true })
     else start()
   }
-  // The mark is "<time of the last reload>:<reloads in a row>". Reloads more than a minute apart start a
-  // new count.
-  const [markedAt, markedCount] = (session.get() ?? '').split(':').map(Number)
-  const sinceMark = markedAt > 0 ? Date.now() - markedAt : Infinity
   const reload = () => {
-    session.set(`${Date.now()}:${(sinceMark < 60_000 ? markedCount || 0 : 0) + 1}`)
-    location.reload()
+    const url = new URL(location.href)
+    url.searchParams.set(PARAM, '')
+    location.replace(url)
   }
 
-  if (ready()) {
-    session.clear()
-    return startWhenParsed()
-  }
-  // No service workers (insecure origin, some private modes), or reloading didn't help: give up. It didn't help
-  // when the reload was just made (the mark is from the last 10 s) or when this is the third one in a row (a
-  // page that loads slowly and still can't be isolated, as in a frame of a page that isn't).
-  // An older mark doesn't count. The isolated page's own clear() doesn't always reach the tab's other pages:
-  // going in and out of a COOP page swaps the tab's browsing context group, and Chrome then shows an older
-  // copy of sessionStorage that still has the mark. It would give up on the next visit with no worker (after
-  // "Clear data", a hard reload or an evicted worker) instead of reloading.
-  const reloadedInVain = sinceMark < 10_000 || (sinceMark < 60_000 && markedCount >= 3)
-  if (!window.isSecureContext || !('serviceWorker' in navigator) || reloadedInVain) {
-    session.clear()
-    return startWhenParsed()
-  }
+  if (ready()) return startWhenParsed()
+  // No service workers (insecure origin, some private modes), or the reload made for it didn't help: give up.
+  if (!window.isSecureContext || !('serviceWorker' in navigator) || reloaded) return startWhenParsed()
   navigator.serviceWorker.register(worker).then(
     (registration) => {
       // Already in charge, but this load bypassed it (a hard reload): load again through it.
