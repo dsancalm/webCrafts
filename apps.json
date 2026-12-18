@@ -265,17 +265,6 @@
             "en": "Pattern-based music production with piano roll, mixer and instruments. Early preview.",
             "es": "Producción musical por patrones con piano roll, mezclador e instrumentos. Versión preliminar."
           }
-        },
-        {
-          "id": "honeydew",
-          "name": "Honeydew",
-          "repo": "daijro/honeydew",
-          "alternativeTo": "FL Studio Mobile",
-          "accent": "#cde397",
-          "description": {
-            "en": "Compose, sequence and mix music with built-in instruments.",
-            "es": "Compón, secuencia y mezcla música con instrumentos integrados."
-          }
         }
       ]
     },

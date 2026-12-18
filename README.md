@@ -2,7 +2,7 @@
 
 Un sitio estático, desplegable gratis en **GitHub Pages**, que reúne en un panel las versiones web de
 aplicaciones de código abierto que sustituyen a programas creativos y de oficina (PhotoCraft, VectorCraft,
-WordCraft, GridCraft, FilmCraft, SolidCraft, NoteCraft, MailCraft, TextureCraft, Honeydew…). Inspirado en
+WordCraft, GridCraft, FilmCraft, SolidCraft, NoteCraft, MailCraft, TextureCraft, Paint.RS…). Inspirado en
 [playground.daijro.dev](https://playground.daijro.dev/) ([daijro/openplayground](https://github.com/daijro/openplayground)),
 pero escrito desde cero y sin servidor: cada app es el zip web oficial de la **última release** de su
 repositorio en GitHub, servido tal cual.

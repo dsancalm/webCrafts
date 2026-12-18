@@ -112,6 +112,7 @@ function verifyUpdates() {
           '--out', dist,
           '--only', ids.join(','),
           '--budget-mb', '100000',
+          '--pack-all',
         ],
         { stdio: ['ignore', 'inherit', 'inherit'], env },
       )

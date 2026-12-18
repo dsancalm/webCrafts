@@ -12,6 +12,8 @@
 //   --budget-mb  the most the site may weigh; over it, apps are packed (their big files stored gzipped,
 //                served by a service worker), and if that isn't enough, the biggest are linked to their
 //                hosted copy (`external` in apps.json), or else left out
+//   --pack-all   pack every app that can be, whatever the budget (update.mjs --verify: a new release is
+//                checked the way the deployed site may serve it)
 //
 // Set GITHUB_TOKEN to lift GitHub's anonymous API limit (60 requests an hour).
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -38,6 +40,7 @@ const { values: opts } = parseArgs({
     catalog: { type: 'string', default: 'apps.json' },
     lock: { type: 'string', default: 'versions.lock.json' },
     'budget-mb': { type: 'string', default: '950' },
+    'pack-all': { type: 'boolean', default: false },
   },
 })
 
@@ -100,7 +103,7 @@ await pool(catalog.apps, 3, async (app) => {
       return console.log(`${app.id}: no web release${app.external ? `; linking to ${app.external}` : ''}`)
     }
     const { release, asset } = picked
-    const zip = join(opts.cache, `${app.id}-${asset.id}${/\.tar\.gz$/i.test(asset.name) ? '.tar.gz' : '.zip'}`)
+    const zip = join(opts.cache, `${app.id}-${asset.id}${/\.(tar\.gz|tgz)$/i.test(asset.name) ? '.tar.gz' : '.zip'}`)
     usedZips.add(zip)
     if (existsSync(zip) && statSync(zip).size === asset.size) {
       console.log(`${app.id}: ${asset.name} (cached)`)
@@ -136,7 +139,7 @@ await pool(catalog.apps, 3, async (app) => {
 const budget = Number(opts['budget-mb']) * 1024 ** 2
 let total = walk(out).reduce((n, f) => n + statSync(f).size, 0)
 const plans = {}
-if (total > budget) {
+if (total > budget || opts['pack-all']) {
   for (const app of catalog.apps.filter((a) => results[a.id]?.status === 'ok' && !results[a.id].ownWorker)) {
     const plan = packFiles(join(out, app.id))
     if (!plan.packed.length) continue
@@ -159,14 +162,15 @@ while (total > budget) {
 }
 
 for (const id of Object.keys(plans).sort((a, b) => plans[a].saved - plans[b].saved)) {
-  if (total + plans[id].saved > budget) break
+  if (opts['pack-all'] || total + plans[id].saved > budget) break
   discardPack(join(out, id), plans[id].packed)
   total += plans[id].saved
   results[id].bytes += plans[id].saved
   delete plans[id]
 }
-for (const [id, { packed, saved }] of Object.entries(plans)) {
-  packApp(join(out, id), packed, { isolated: catalog.apps.find((a) => a.id === id).isolated, siteDir: 'site' })
+for (const [id, plan] of Object.entries(plans)) {
+  const { packed, saved } = plan
+  packApp(join(out, id), plan, { isolated: catalog.apps.find((a) => a.id === id).isolated, siteDir: 'site' })
   results[id].packed = packed.length
   console.log(`${id}: packed ${packed.length} files, ${mb(saved)} saved, ${mb(results[id].bytes)} stored`)
 }

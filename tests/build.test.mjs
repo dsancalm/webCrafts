@@ -164,6 +164,25 @@ test('build.mjs packs apps to stay within the budget before leaving any out, and
   }
 })
 
+// update.mjs --verify checks a new release the way the deployed site may serve it: packed.
+test('build.mjs --pack-all packs every app it can, whatever the budget', async () => {
+  const page = '<!doctype html><html><head><meta charset="utf-8"><title>x</title></head><body><script type="module" src="./main.js"></script></body></html>'
+  const zip = makeZip({ 'index.html': page, 'main.js': '', 'main_bg.wasm': Buffer.alloc(1024 * 1024, 'compressible wasm ') })
+  const gh = await fakeGitHub({ 'o/app': [{ tag_name: 'v1', published_at: '2026-10-01T00:00:00Z', prerelease: false, assets: [{ name: 'app-web-1.zip', state: 'uploaded', zip }] }] })
+  const dir = tempDir()
+  const catalog = join(dir, 'apps.json')
+  writeFileSync(catalog, JSON.stringify({ groups: [{ id: 'g', name: { en: 'G' }, apps: [{ id: 'photocraft', name: 'p', repo: 'o/app', description: { en: 'p' } }] }] }))
+  const out = join(dir, 'dist')
+  try {
+    const env = { ...process.env, GITHUB_API_URL: gh.url, GITHUB_TOKEN: '', GITHUB_STEP_SUMMARY: '', GITHUB_ACTIONS: '' }
+    await run(process.execPath, ['scripts/build.mjs', '--catalog', catalog, '--out', out, '--cache', join(dir, 'c'), '--lock', join(dir, 'none.json'), '--budget-mb', '100000', '--pack-all'], { cwd: root, env })
+    assert.equal(JSON.parse(readFileSync(join(out, 'versions.json'), 'utf8')).apps.photocraft.packed, 1)
+    assert.ok(existsSync(join(out, 'photocraft', 'main_bg.wasm.gz')))
+  } finally {
+    gh.close()
+  }
+})
+
 // versions.lock.json decides the version: the pinned one, even with a newer release out; an app missing from it,
 // or whose pinned release is gone, gets its newest stable release.
 test('build.mjs installs the versions in versions.lock.json', async () => {

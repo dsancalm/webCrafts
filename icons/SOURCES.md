@@ -26,5 +26,4 @@ belong to their projects and are used under those projects' licenses.
 | materialcraft.png | [storytold/materialcraft](https://github.com/storytold/materialcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.materialcraft.png` | MIT / Apache-2.0 |
 | soundcraft.png | [storytold/soundcraft](https://github.com/storytold/soundcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.soundcraft.png` | MIT / Apache-2.0 |
 | lemon-studio.png | [daijro/Lemon-Studio-web](https://github.com/daijro/Lemon-Studio-web) | `crates/os-app/assets/logo/icon-lemon.png` (scaled) | GPL-3.0 |
-| honeydew.png | [daijro/honeydew](https://github.com/daijro/honeydew) | `assets/linux/icons/hicolor/128x128/apps/honeydew.png` | GPL-3.0 |
 | figcraft.png | [storytold/figcraft](https://github.com/storytold/figcraft) | `assets/app-icon/figcraft-128.png` | MIT / Apache-2.0 |

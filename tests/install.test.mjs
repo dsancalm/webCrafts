@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { clean, discardPack, dropPreloads, hasIcon, holdModules, injectEarly, installZip, packApp, packFiles, patchPage, relativize } from '../scripts/lib/install.mjs'
+import { clean, discardPack, dropPreloads, hasIcon, holdModules, injectEarly, installZip, loadedEarly, packApp, packFiles, patchPage, relativize } from '../scripts/lib/install.mjs'
 import { makeZip, tempDir } from './helpers.mjs'
 
 test('injectEarly goes after <meta charset>, else <head>, else <html>', () => {
@@ -39,7 +39,8 @@ test('hasIcon finds icon links', () => {
   assert.ok(!hasIcon('<link rel="stylesheet" href="a.css"><link rel="apple-touch-icon" href="a.png">'))
 })
 
-test('holdModules defers module scripts only', () => {
+test('holdModules defers module scripts only, quoted or not', () => {
+  assert.equal(holdModules('<script type=module src=a.js></script><script type=modules>'), '<script type=text/x-webcrafts-module src=a.js></script><script type=modules>')
   const html = '<script type="module" src="./bootstrap.mjs"></script><script src="x.js"></script><script defer type=\'module\'>go()</script>'
   assert.equal(
     holdModules(html),
@@ -150,6 +151,8 @@ test('installZip notices an app that registers its own service worker', () => {
   const out = tempDir()
   const own = makeZip({ 'index.html': '<html></html>', 'boot.js': "navigator.serviceWorker.register('sw.js')" })
   assert.equal(installZip(own, join(out, 'own'), { app: { id: 'own' }, siteDir: site }).ownWorker, true)
+  const optional = makeZip({ 'index.html': '<html></html>', 'boot.js': "navigator.serviceWorker?.register('sw.js')" })
+  assert.equal(installZip(optional, join(out, 'optional'), { app: { id: 'optional' }, siteDir: site }).ownWorker, true)
   const none = makeZip({ 'index.html': '<html></html>', 'boot.js': 'start()' })
   assert.equal(installZip(none, join(out, 'none'), { app: { id: 'none' }, siteDir: site }).ownWorker, false)
 })
@@ -164,14 +167,25 @@ test('packFiles gzips big compressible files only, and the .gz holds the origina
   writeFileSync(join(dir, 'small.js'), 'x'.repeat(1000))
   writeFileSync(join(dir, 'noise.bin'), randomBytes(1024 * 1024))
   writeFileSync(join(dir, 'photo.png'), Buffer.alloc(1024 * 1024))
-  const { packed, saved } = packFiles(dir)
+  const { packed, sizes, saved } = packFiles(dir)
   assert.deepEqual(packed, ['app_bg.wasm'])
+  assert.deepEqual(sizes, { 'app_bg.wasm': wasm.length }, 'the worker gives the original size as Content-Length')
   assert.deepEqual(gunzipSync(readFileSync(join(dir, 'app_bg.wasm.gz'))), wasm)
   assert.equal(saved, wasm.length - statSync(join(dir, 'app_bg.wasm.gz')).size)
   for (const kept of ['app_bg.wasm', 'index.html', 'small.js', 'noise.bin', 'photo.png']) assert.ok(existsSync(join(dir, kept)), `${kept} stays until the build decides`)
   for (const plain of ['index.html', 'small.js', 'noise.bin', 'photo.png']) assert.ok(!existsSync(join(dir, `${plain}.gz`)), `${plain} isn't packed`)
   discardPack(dir, packed)
   assert.ok(!existsSync(join(dir, 'app_bg.wasm.gz')) && existsSync(join(dir, 'app_bg.wasm')))
+})
+
+// The page's classic scripts and stylesheets load on the first visit, before the worker is in charge: packed,
+// they would fail.
+test('packFiles leaves out what the page loads before the worker is in charge', () => {
+  const dir = tempDir()
+  writeFileSync(join(dir, 'index.html'), '<link rel="stylesheet" href="./big.css"><script src="classic.js"></script><script type="module" src="./mod.js"></script>')
+  for (const f of ['big.css', 'classic.js', 'mod.js']) writeFileSync(join(dir, f), Buffer.alloc(1024 * 1024, 'code '))
+  assert.deepEqual(packFiles(dir).packed, ['mod.js'])
+  assert.deepEqual([...loadedEarly('<script src="a.js?v=1"></script><link href=b.css rel=stylesheet><link rel="icon" href="c.png">')], ['a.js', 'b.css'])
 })
 
 test('dropPreloads drops only preloads of packed files', () => {
@@ -184,10 +198,10 @@ test('packApp hands the packed files to the folder\'s service worker and holds t
   const dir = tempDir()
   writeFileSync(join(dir, 'index.html'), '<html><head><meta charset="utf-8"><link rel="preload" href="./a_bg.wasm"></head><script type="module" src="./a.js"></script></html>')
   writeFileSync(join(dir, 'a_bg.wasm'), Buffer.alloc(1024 * 1024))
-  packApp(dir, packFiles(dir).packed, { isolated: false, siteDir: site })
+  packApp(dir, packFiles(dir), { isolated: false, siteDir: site })
   assert.ok(existsSync(join(dir, 'a_bg.wasm.gz')) && !existsSync(join(dir, 'a_bg.wasm')), 'only the packed copy is kept')
   const worker = readFileSync(join(dir, 'webcrafts-coi-sw.js'), 'utf8')
-  assert.match(worker, /^self\.WEBCRAFTS = \{"isolate":false,"packed":\["a_bg\.wasm"\]\}/)
+  assert.match(worker, /^self\.WEBCRAFTS = \{"isolate":false,"packed":\["a_bg\.wasm"\],"sizes":\{"a_bg\.wasm":1048576\}\}/)
   const html = readFileSync(join(dir, 'index.html'), 'utf8')
   assert.match(html, /<script src="webcrafts-coi\.js" data-webcrafts="pack"><\/script>/)
   assert.match(html, /type="text\/x-webcrafts-module" src="\.\/a\.js"/)
@@ -198,7 +212,7 @@ test('packApp hands the packed files to the folder\'s service worker and holds t
   const page = patchPage('<html><meta charset="utf-8"><script type="module" src="./a.js"></script></html>', { isolated: true })
   writeFileSync(join(iso, 'index.html'), page)
   writeFileSync(join(iso, 'a_bg.wasm'), Buffer.alloc(1024 * 1024))
-  packApp(iso, packFiles(iso).packed, { isolated: true, siteDir: site })
-  assert.match(readFileSync(join(iso, 'webcrafts-coi-sw.js'), 'utf8'), /^self\.WEBCRAFTS = \{"isolate":true,"packed":\["a_bg\.wasm"\]\}/)
+  packApp(iso, packFiles(iso), { isolated: true, siteDir: site })
+  assert.match(readFileSync(join(iso, 'webcrafts-coi-sw.js'), 'utf8'), /^self\.WEBCRAFTS = \{"isolate":true,"packed":\["a_bg\.wasm"\]/)
   assert.equal(readFileSync(join(iso, 'index.html'), 'utf8'), page)
 })
