@@ -9,8 +9,8 @@
 //   --only       build just these apps (the others show as unavailable)
 //   --list       only print the release each app would be installed from
 //   --strict     exit with an error when an app with a web release fails to install
-//   --budget-mb  the most the site may weigh; over it, the biggest apps are packed first (their big files
-//                stored gzipped, served by a service worker), and if that isn't enough, linked to their
+//   --budget-mb  the most the site may weigh; over it, apps are packed (their big files stored gzipped,
+//                served by a service worker), and if that isn't enough, the biggest are linked to their
 //                hosted copy (`external` in apps.json), or else left out
 //
 // Set GITHUB_TOKEN to lift GitHub's anonymous API limit (60 requests an hour).
@@ -19,7 +19,7 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { loadCatalog } from './lib/catalog.mjs'
 import * as github from './lib/github.mjs'
-import { installZip, packApp, walk } from './lib/install.mjs'
+import { discardPack, installZip, packApp, packFiles, walk } from './lib/install.mjs'
 import { readLock } from './lib/lock.mjs'
 import { resolveRelease } from './lib/releases.mjs'
 import { renderDashboard, renderNotFound } from './lib/render.mjs'
@@ -129,31 +129,46 @@ await pool(catalog.apps, 3, async (app) => {
   }
 })
 
-// Over the size budget, the biggest apps are packed first, while that's enough; an app with a service worker
-// of its own can't be (ours would take its place).
+// Over the size budget: every app that can be packed gets its .gz copies made (an app with a service worker
+// of its own can't be: ours would take its place), and counts at its packed size. If that's still too much,
+// the biggest apps go: to their hosted copy when they have one, else left out. Then the apps that packing
+// saves the least stay unpacked, while the site still fits: as few apps as possible depend on our worker.
 const budget = Number(opts['budget-mb']) * 1024 ** 2
 let total = walk(out).reduce((n, f) => n + statSync(f).size, 0)
-const packable = catalog.apps.filter((a) => results[a.id]?.status === 'ok' && !results[a.id].ownWorker).sort((a, b) => results[b.id].bytes - results[a.id].bytes)
-for (const app of packable) {
-  if (total <= budget) break
-  const { packed, saved } = packApp(join(out, app.id), { isolated: app.isolated, siteDir: 'site' })
-  if (!packed.length) continue
-  total -= saved
-  results[app.id].packed = packed.length
-  results[app.id].bytes -= saved
-  console.log(`${app.id}: packed ${packed.length} files, ${mb(saved)} saved, ${mb(results[app.id].bytes)} stored`)
+const plans = {}
+if (total > budget) {
+  for (const app of catalog.apps.filter((a) => results[a.id]?.status === 'ok' && !results[a.id].ownWorker)) {
+    const plan = packFiles(join(out, app.id))
+    if (!plan.packed.length) continue
+    plans[app.id] = plan
+    total -= plan.saved // counted as packed (on disk, until packApp, there are both copies)
+    results[app.id].bytes -= plan.saved
+  }
 }
 
-// Still over it, the biggest apps go: to their hosted copy when they have one, else left out.
 while (total > budget) {
   const installed = catalog.apps.filter((a) => results[a.id]?.status === 'ok').sort((a, b) => results[b.id].bytes - results[a.id].bytes)
   const app = installed.find((a) => a.external) ?? installed[0]
   if (!app) break
   const { bytes, tag } = results[app.id]
   rmSync(join(out, app.id), { recursive: true, force: true })
+  delete plans[app.id]
   total -= bytes
   results[app.id] = { status: app.external ? 'external' : 'too-big', reason: 'size', tag, bytes, error: `${tag} is ${mb(bytes)}: over the site's size budget` }
   warn(`${app.id} ${tag} (${mb(bytes)}) doesn't fit the ${opts['budget-mb']} MB budget: ${app.external ? `linking to ${app.external}` : 'left out'}`)
+}
+
+for (const id of Object.keys(plans).sort((a, b) => plans[a].saved - plans[b].saved)) {
+  if (total + plans[id].saved > budget) break
+  discardPack(join(out, id), plans[id].packed)
+  total += plans[id].saved
+  results[id].bytes += plans[id].saved
+  delete plans[id]
+}
+for (const [id, { packed, saved }] of Object.entries(plans)) {
+  packApp(join(out, id), packed, { isolated: catalog.apps.find((a) => a.id === id).isolated, siteDir: 'site' })
+  results[id].packed = packed.length
+  console.log(`${id}: packed ${packed.length} files, ${mb(saved)} saved, ${mb(results[id].bytes)} stored`)
 }
 
 const builtAt = new Date().toISOString()

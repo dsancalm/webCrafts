@@ -14,11 +14,11 @@ entrada de `apps.json`. La prueba en Chrome del deploy (`smoke.mjs`) sigue ahí 
 falla, se avisa en el resumen y en las capturas, pero no bloquea el despliegue de las demás.
 
 GitHub Pages admite sitios de 1 GB como mucho, y las apps juntas pesan más. Cuando el sitio no cabe, el build
-**empaqueta** las apps más grandes primero: guarda sus archivos grandes comprimidos con gzip (`archivo.gz`) y un
-service worker en la carpeta de la app se los devuelve al navegador descomprimidos. La primera visita a una app
-empaquetada recarga la página una vez, para que el service worker se haga cargo. Solo si ni así cabe se deja
-fuera alguna app (o se enlaza a su copia alojada, `external`). Una app con service worker propio no se puede
-empaquetar. En un navegador sin service workers (algunos modos privados) las apps empaquetadas no cargan.
+**empaqueta** apps: guarda sus archivos grandes comprimidos con gzip (`archivo.gz`) y un service worker en la
+carpeta de la app se los devuelve al navegador descomprimidos. La primera visita a una app empaquetada recarga
+la página una vez, para que el service worker se haga cargo. Si ni empaquetando todas cabe, se deja fuera la
+más grande (o se enlaza a su copia alojada, `external`), y después solo se empaquetan las apps que hace falta
+para caber. Una app con service worker propio no se puede empaquetar. En un navegador sin service workers (algunos modos privados) las apps empaquetadas no cargan.
 
 ## Licencia
 

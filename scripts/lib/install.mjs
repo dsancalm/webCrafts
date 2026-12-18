@@ -101,7 +101,9 @@ export function writeWorker(dir, siteDir, { isolate, packed = [] }) {
 const PACK_MIN = 512 * 1024
 const NO_PACK = /\.(html?|png|jpe?g|gif|webp|avif|ico|mp3|mp4|m4a|ogg|opus|webm|flac|woff2?|zip|gz|br|zst|xz|7z)$/i
 
-// Gzips the app's big files in place. Returns the paths packed (relative to `dir`) and the bytes saved.
+// Writes a gzipped copy (<file>.gz) of each of the app's big files that compresses well, next to it: the
+// build then decides whether to pack the app (packApp) or not (discardPack). Returns the paths (relative
+// to `dir`) and the bytes packing would save.
 export function packFiles(dir) {
   const packed = []
   let saved = 0
@@ -113,11 +115,15 @@ export function packFiles(dir) {
     const gz = gzipSync(readFileSync(f), { level: constants.Z_BEST_COMPRESSION })
     if (gz.length > size * 0.9) continue // not worth a service worker
     writeFileSync(`${f}.gz`, gz)
-    rmSync(f)
     packed.push(name)
     saved += size - gz.length
   }
   return { packed, saved }
+}
+
+// Takes back what packFiles wrote, for an app that stays as it is.
+export function discardPack(dir, packed) {
+  for (const name of packed) rmSync(join(dir, `${name}.gz`), { force: true })
 }
 
 // Preloads of a packed file would be fetched before the worker is in charge, and fail: they're dropped.
@@ -130,17 +136,16 @@ export function dropPreloads(html, packed) {
   })
 }
 
-// Packs an installed app (see packFiles) and sets up the worker that unpacks it, plus the page script that
-// installs the worker and holds the app's modules until it's in charge. Returns packFiles' result.
-export function packApp(dir, { isolated, siteDir }) {
-  const result = packFiles(dir)
-  if (!result.packed.length) return result
-  writeWorker(dir, siteDir, { isolate: isolated, packed: result.packed })
+// Packs an installed app with the files packFiles gzipped: keeps only their .gz, and sets up the worker that
+// serves them decompressed, plus the page script that installs the worker and holds the app's modules until
+// it's in charge.
+export function packApp(dir, packed, { isolated, siteDir }) {
+  for (const name of packed) rmSync(join(dir, name))
+  writeWorker(dir, siteDir, { isolate: isolated, packed })
   const page = join(dir, 'index.html')
-  let html = dropPreloads(readFileSync(page, 'utf8'), result.packed)
+  let html = dropPreloads(readFileSync(page, 'utf8'), packed)
   if (!isolated) html = injectEarly(holdModules(html), '\n<script src="webcrafts-coi.js" data-webcrafts="pack"></script>')
   writeFileSync(page, html)
-  return result
 }
 
 // Unzips `zip` and installs the app into `dest` (replacing what was there). Returns the install's facts.

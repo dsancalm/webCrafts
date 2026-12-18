@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { clean, dropPreloads, hasIcon, holdModules, injectEarly, installZip, packApp, packFiles, patchPage, relativize } from '../scripts/lib/install.mjs'
+import { clean, discardPack, dropPreloads, hasIcon, holdModules, injectEarly, installZip, packApp, packFiles, patchPage, relativize } from '../scripts/lib/install.mjs'
 import { makeZip, tempDir } from './helpers.mjs'
 
 test('injectEarly goes after <meta charset>, else <head>, else <html>', () => {
@@ -130,7 +130,7 @@ test('installZip notices an app that registers its own service worker', () => {
 
 // Packing is what lets more apps fit in GitHub Pages' 1 GB: it has to shrink what is stored, and give back
 // exactly the original bytes.
-test('packFiles gzips big compressible files only, and the .gz holds the original bytes', () => {
+test('packFiles gzips big compressible files only, and the .gz holds the original bytes; discardPack takes it back', () => {
   const dir = tempDir()
   const wasm = Buffer.alloc(2 * 1024 * 1024, 'wasm-ish code ')
   writeFileSync(join(dir, 'app_bg.wasm'), wasm)
@@ -140,10 +140,12 @@ test('packFiles gzips big compressible files only, and the .gz holds the origina
   writeFileSync(join(dir, 'photo.png'), Buffer.alloc(1024 * 1024))
   const { packed, saved } = packFiles(dir)
   assert.deepEqual(packed, ['app_bg.wasm'])
-  assert.ok(!existsSync(join(dir, 'app_bg.wasm')))
   assert.deepEqual(gunzipSync(readFileSync(join(dir, 'app_bg.wasm.gz'))), wasm)
   assert.equal(saved, wasm.length - statSync(join(dir, 'app_bg.wasm.gz')).size)
-  for (const kept of ['index.html', 'small.js', 'noise.bin', 'photo.png']) assert.ok(existsSync(join(dir, kept)), `${kept} stays as it is`)
+  for (const kept of ['app_bg.wasm', 'index.html', 'small.js', 'noise.bin', 'photo.png']) assert.ok(existsSync(join(dir, kept)), `${kept} stays until the build decides`)
+  for (const plain of ['index.html', 'small.js', 'noise.bin', 'photo.png']) assert.ok(!existsSync(join(dir, `${plain}.gz`)), `${plain} isn't packed`)
+  discardPack(dir, packed)
+  assert.ok(!existsSync(join(dir, 'app_bg.wasm.gz')) && existsSync(join(dir, 'app_bg.wasm')))
 })
 
 test('dropPreloads drops only preloads of packed files', () => {
@@ -156,7 +158,8 @@ test('packApp hands the packed files to the folder\'s service worker and holds t
   const dir = tempDir()
   writeFileSync(join(dir, 'index.html'), '<html><head><meta charset="utf-8"><link rel="preload" href="./a_bg.wasm"></head><script type="module" src="./a.js"></script></html>')
   writeFileSync(join(dir, 'a_bg.wasm'), Buffer.alloc(1024 * 1024))
-  packApp(dir, { isolated: false, siteDir: site })
+  packApp(dir, packFiles(dir).packed, { isolated: false, siteDir: site })
+  assert.ok(existsSync(join(dir, 'a_bg.wasm.gz')) && !existsSync(join(dir, 'a_bg.wasm')), 'only the packed copy is kept')
   const worker = readFileSync(join(dir, 'webcrafts-coi-sw.js'), 'utf8')
   assert.match(worker, /^self\.WEBCRAFTS = \{"isolate":false,"packed":\["a_bg\.wasm"\]\}/)
   const html = readFileSync(join(dir, 'index.html'), 'utf8')
@@ -169,7 +172,7 @@ test('packApp hands the packed files to the folder\'s service worker and holds t
   const page = patchPage('<html><meta charset="utf-8"><script type="module" src="./a.js"></script></html>', { isolated: true })
   writeFileSync(join(iso, 'index.html'), page)
   writeFileSync(join(iso, 'a_bg.wasm'), Buffer.alloc(1024 * 1024))
-  packApp(iso, { isolated: true, siteDir: site })
+  packApp(iso, packFiles(iso).packed, { isolated: true, siteDir: site })
   assert.match(readFileSync(join(iso, 'webcrafts-coi-sw.js'), 'utf8'), /^self\.WEBCRAFTS = \{"isolate":true,"packed":\["a_bg\.wasm"\]\}/)
   assert.equal(readFileSync(join(iso, 'index.html'), 'utf8'), page)
 })

@@ -126,9 +126,10 @@ test('build.mjs keeps the site within its size budget', async () => {
   }
 })
 
-// Over the size budget, apps are packed (biggest first) before any is left out: here packing both big apps
-// makes everything fit, and only the app with a service worker of its own, which can't be packed, goes.
-test('build.mjs packs the biggest apps to stay within the budget, before leaving any out', async () => {
+// Over the size budget, apps are counted packed before any is left out: here, with the big apps packed, only
+// the app with a service worker of its own (which can't be packed) has to go. Then an app whose packing the
+// site can do without stays as it is: as few apps as possible depend on our worker.
+test('build.mjs packs apps to stay within the budget before leaving any out, and only as many as it must', async () => {
   const page = '<!doctype html><html><head><meta charset="utf-8"><title>x</title></head><body><script type="module" src="./main.js"></script></body></html>'
   const code = (n) => Buffer.alloc(n * 1024 * 1024, 'compressible wasm ')
   const release = (name, files) => [{ tag_name: 'v1', published_at: '2026-10-01T00:00:00Z', prerelease: false, assets: [{ name, state: 'uploaded', zip: makeZip(files) }] }]
@@ -136,11 +137,12 @@ test('build.mjs packs the biggest apps to stay within the budget, before leaving
     'o/huge': release('huge-web-1.zip', { 'index.html': page, 'main.js': '', 'main_bg.wasm': code(3) }),
     'o/large': release('large-web-1.zip', { 'index.html': page, 'main.js': '', 'main_bg.wasm': code(2) }),
     'o/own': release('own-web-1.zip', { 'index.html': page, 'main.js': "navigator.serviceWorker.register('sw.js')", 'main_bg.wasm': code(2) }),
+    'o/small': release('small-web-1.zip', { 'index.html': page, 'main.js': '', 'main_bg.wasm': code(0.6) }),
   })
   const dir = tempDir()
   const catalog = join(dir, 'apps.json')
   const app = (id, repo) => ({ id, name: id, repo, description: { en: id, es: id } })
-  writeFileSync(catalog, JSON.stringify({ groups: [{ id: 'g', name: { en: 'G' }, apps: [app('photocraft', 'o/huge'), app('wordcraft', 'o/large'), app('gridcraft', 'o/own')] }] }))
+  writeFileSync(catalog, JSON.stringify({ groups: [{ id: 'g', name: { en: 'G' }, apps: [app('photocraft', 'o/huge'), app('wordcraft', 'o/large'), app('gridcraft', 'o/own'), app('deckcraft', 'o/small')] }] }))
   const out = join(dir, 'dist')
   try {
     const env = { ...process.env, GITHUB_API_URL: gh.url, GITHUB_TOKEN: '', GITHUB_STEP_SUMMARY: '', GITHUB_ACTIONS: '' }
@@ -153,6 +155,10 @@ test('build.mjs packs the biggest apps to stay within the budget, before leaving
     assert.ok(existsSync(join(out, 'photocraft', 'main_bg.wasm.gz')))
     assert.match(readFileSync(join(out, 'photocraft', 'index.html'), 'utf8'), /webcrafts-coi\.js" data-webcrafts="pack"/)
     assert.equal(versions.gridcraft.status, 'too-big')
+    assert.equal(versions.deckcraft.status, 'ok')
+    assert.equal(versions.deckcraft.packed, undefined, 'the small app fits unpacked')
+    assert.ok(existsSync(join(out, 'deckcraft', 'main_bg.wasm')) && !existsSync(join(out, 'deckcraft', 'main_bg.wasm.gz')))
+    assert.doesNotMatch(readFileSync(join(out, 'deckcraft', 'index.html'), 'utf8'), /webcrafts-coi/)
   } finally {
     gh.close()
   }

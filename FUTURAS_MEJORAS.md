@@ -33,7 +33,7 @@ La ganancia real **no está medida**; el primer paso del plan es medirla.
   empaquetado (PhotoCraft trocea el `.wasm` en partes; Lemon Studio tiene su propio script de build). Los
   parches se rompen cuando cambia el código de cada proyecto.
 - **Tamaño.** `-O3` y SIMD producen `.wasm` más grandes. GitHub Pages admite como mucho 1 GB por sitio
-  (hoy ocupamos unos 536 MB con 16 apps), así que hay que servir los `.wasm` comprimidos.
+  (en diciembre de 2026 las apps sin comprimir ya pasaban de 1,3 GB), así que hay que servir los `.wasm` comprimidos.
 
 ## Cómo lo hace el original
 
@@ -102,6 +102,11 @@ Para cada app: si existe en la release `builds` un zip para el tag que toca, ins
 release oficial como ahora. El panel podría marcar qué apps van optimizadas.
 
 ### 4. Servir los `.wasm` comprimidos
+
+**Hecho en parte (diciembre de 2026):** el build ya empaqueta las apps más grandes cuando el sitio no cabe en
+el presupuesto (`packApp` en `scripts/lib/install.mjs`): guarda sus archivos grandes como `.gz` y el service
+worker de la carpeta de cada app (`site/coi-sw.js`) los sirve descomprimidos. Cubre workers y precargas, pero
+no las apps con service worker propio. Lo que sigue aplica a las builds propias, que pesarán más.
 
 En el último build, VectorCraft pasó de 22,4 MB en zip a 64,6 MB descomprimida, y DesignCraft de 18,4 a
 47,2 MB: los `.wasm` se comprimen a aproximadamente un tercio. Para no acercarse a 1 GB:
