@@ -121,7 +121,7 @@ test('resolveRelease falls back to the newest release, and says why', async () =
   // A locked tag that is gone, with nothing to fall back to: still says so.
   const nothing = await resolveRelease({ id: 'b', repo: 'o/b' }, { apps: { b: ['v1'] } }, gh)
   assert.equal(nothing.release, null)
-  assert.match(nothing.warning, /^v1 from versions\.lock\.json no longer exists/)
+  assert.equal(nothing.warning, 'v1 from versions.lock.json no longer exists, and there is no other release to use')
 })
 
 test('resolveRelease lets errors other than a missing tag through', async () => {
