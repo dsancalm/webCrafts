@@ -107,7 +107,8 @@ function writeWorker(dir, siteDir, { isolate, packed = [], sizes = {} }) {
 }
 
 // Packing: GitHub Pages counts a site's stored bytes (1 GB at most) and can't send Content-Encoding, so the
-// biggest files of an app are stored gzipped, and its service worker hands the page the original bytes.
+// biggest files of an app are stored gzipped, and its service worker hands the page the original bytes. Not
+// packed: the page (loaded before the worker is in charge) and files that are already compressed.
 const PACK_MIN = 512 * 1024
 const NO_PACK = /\.(html?|png|jpe?g|gif|webp|avif|ico|mp3|mp4|m4a|ogg|opus|webm|flac|woff2?|zip|gz|br|zst|xz|7z)$/i
 
@@ -184,12 +185,12 @@ export function installZip(zip, dest, { app, iconPath, siteDir }) {
     // Checked under its final name: a link back in through the zip's top folder (../app-web/f) would dangle.
     const root = join(tmp, basename(dest))
     renameSync(unzip(zip, join(tmp, '.x')), root)
+    const removed = clean(root, { keepGz: app.keepGz })
     // unzip and tar keep symbolic links: one out of the folder would serve, and publish, a file of the runner.
     const inside = realpathSync(root) + sep
     const link = walk(root).find((f) => lstatSync(f).isSymbolicLink() && !(existsSync(f) && realpathSync(f).startsWith(inside)))
     if (link) throw new Error(`the zip has a link out of the app's folder: ${relative(root, link)}`)
     if (!existsSync(join(root, 'index.html'))) throw new Error('the zip has no index.html')
-    const removed = clean(root, { keepGz: app.keepGz })
     placeSnippets(root)
     let iconFile
     if (iconPath && existsSync(iconPath)) {
