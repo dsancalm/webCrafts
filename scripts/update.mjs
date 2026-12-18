@@ -2,7 +2,6 @@
 // The app update check (.github/workflows/update.yml): moves each app in versions.lock.json to its newest
 // stable release with a web zip (an app with `prerelease: true` in apps.json: its newest release of any
 // kind). An app without one stays on the version it has, and an app with `pin` stays on its pinned tag.
-// Each app keeps its last 3 tags.
 //
 //   node scripts/update.mjs [--catalog apps.json] [--lock versions.lock.json] [--cache .cache]
 //                           [--verify] [--message-file path]
@@ -47,8 +46,6 @@ let updates = [] // releases to move to: { app, from, to, line }
 const pins = [] // pinned apps whose lock entry moves: { app, from, to }
 const heldBack = [] // new releases that failed --verify: { app, from, to, reason }
 const lookupFailures = []
-let lookups = 0
-let failures = 0
 
 for (const app of catalog.apps) {
   const current = lockedTag(lock, app.id)
@@ -60,7 +57,6 @@ for (const app of catalog.apps) {
     console.log(`${app.id}: pinned at ${app.pin}${current && current !== app.pin ? ` (was ${current})` : ''}`)
     continue
   }
-  lookups++
   try {
     const pick = pickRelease(await listReleases(app.repo), app)
     if (!pick) {
@@ -76,30 +72,25 @@ for (const app of catalog.apps) {
     updates.push({ app, from: current, to: tag, line: `${app.name} ${current ? `${current} → ` : ''}${tag}` })
     console.log(`${app.id}: ${current ?? 'nothing'} → ${tag}`)
   } catch (e) {
-    failures++
     const text = `${app.id}: ${e.message}; stays on ${current ?? 'nothing'}`
     lookupFailures.push(text)
     warn(text)
   }
 }
 
-// Builds the releases about to be promoted into a temporary site and opens them in headless Chrome, the same
-// check the deploy runs. Returns the ids that shouldn't be promoted, with the reason.
+// The --verify check (see the header). Returns the ids that shouldn't be promoted, with the reason.
 function verifyUpdates() {
-  const rejected = new Map()
   const tmp = mkdtempSync(join(tmpdir(), 'webcrafts-verify-'))
   try {
     const tempLock = join(tmp, 'versions.lock.json')
-    writeLock(tempLock, structuredClone(lock), order)
+    writeLock(tempLock, lock, order)
     const ids = updates.map((u) => u.app.id)
     const dist = join(tmp, 'dist')
     const node = process.execPath
     const script = (name) => join(import.meta.dirname, name)
     // The children's output goes to this run's log, but not to its summary or outputs: this run reports on
     // its own.
-    const env = { ...process.env }
-    delete env.GITHUB_STEP_SUMMARY
-    delete env.GITHUB_OUTPUT
+    const { GITHUB_STEP_SUMMARY, GITHUB_OUTPUT, ...env } = process.env
     console.log(`\nVerifying ${ids.join(', ')} in Chrome...`)
     try {
       execFileSync(
@@ -122,10 +113,9 @@ function verifyUpdates() {
     const versionsFile = join(dist, 'versions.json')
     if (!existsSync(versionsFile)) {
       warn('verification: there is no trial build to judge; promoting without it')
-      return rejected
+      return new Map()
     }
     const built = JSON.parse(readFileSync(versionsFile, 'utf8')).apps
-    // Only the ones that installed are worth opening in the browser.
     const builtIds = ids.filter((id) => built[id]?.status === 'ok')
     let smoke = null
     if (builtIds.length) {
@@ -150,30 +140,23 @@ function verifyUpdates() {
 
 if (opts.verify && updates.length) {
   const rejected = verifyUpdates()
-  const kept = []
-  for (const u of updates) {
+  updates = updates.filter((u) => {
     const reason = rejected.get(u.app.id)
-    if (!reason) {
-      kept.push(u)
-      continue
-    }
+    if (!reason) return true
     if (!before[u.app.id]) {
       // No earlier version to fall back to: it gets installed anyway when the site is built.
-      kept.push(u)
       warn(`${u.app.id}: ${u.to} ${reason} and there is no earlier version to stay on; add pin or skipTags in apps.json`)
-      continue
+      return true
     }
     lock.apps[u.app.id] = before[u.app.id]
     heldBack.push({ app: u.app, from: u.from, to: u.to, reason })
     warn(`${u.app.id}: ${u.to} ${reason}; staying on ${u.from}`)
-  }
-  updates = kept
+    return false
+  })
 }
 
 // Apps no longer in the catalog leave the file too. That alone needs no deploy: their removal shipped with it.
-const ids = new Set(order)
-const dropped = Object.keys(lock.apps).filter((id) => !ids.has(id))
-for (const id of dropped) delete lock.apps[id]
+const dropped = Object.keys(lock.apps).filter((id) => !order.includes(id))
 
 const changed = updates.length > 0
 const commit = changed || pins.length > 0 || dropped.length > 0
@@ -183,8 +166,8 @@ const message = [
   pins.length ? `Pin ${pins.map((p) => `${p.app.name} ${p.to}`).join(', ')}` : null,
   !changed && !pins.length ? `Drop ${dropped.join(', ')} from versions.lock.json` : null,
 ].filter(Boolean).join('; ')
-if (commit) console.log(`\n${message}`)
-else console.log('\nNo app has a new release: nothing to deploy.')
+const nothing = heldBack.length ? 'Nothing to deploy.' : 'No app has a new release: nothing to deploy.'
+console.log(`\n${commit ? message : nothing}`)
 
 if (opts['message-file'] && commit) writeFileSync(opts['message-file'], `${message}\n`)
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\ncommit=${commit}\n`)
@@ -196,8 +179,9 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   }
   if (pins.length) lines.push('', '### Pinned', '', ...pins.map((p) => `- ${p.app.name} at ${p.to}${p.from ? ` (was ${p.from})` : ''}`))
   if (lookupFailures.length) lines.push('', '### Lookups failed', '', ...lookupFailures.map((f) => `- ${f}`))
-  if (!commit) lines.push('No app has a new release: nothing to deploy.')
+  if (!commit) lines.push('', nothing)
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')
 }
 // Every lookup failing means GitHub's API is down or refusing us: worth a red run.
-if (lookups > 0 && failures === lookups) process.exitCode = 1
+const lookups = catalog.apps.filter((a) => !a.pin).length
+if (lookups > 0 && lookupFailures.length === lookups) process.exitCode = 1

@@ -1,6 +1,6 @@
 # Futuras mejoras: compilar las apps optimizadas para velocidad
 
-Hoy webCrafts sirve, sin tocarlo, el zip web oficial de la última release de cada app. Este documento
+Hoy webCrafts sirve el zip web oficial de la release de cada app que fija versions.lock.json. Este documento
 explica qué se podría ganar compilando las apps nosotros mismos, cómo lo hace el sitio original
 ([playground.daijro.dev](https://playground.daijro.dev/), repositorio
 [daijro/openplayground](https://github.com/daijro/openplayground)) y los pasos para hacerlo aquí.
@@ -19,8 +19,8 @@ Comprobado en el `index.html` de PhotoCraft, VectorCraft, WordCraft, GridCraft, 
 - **Fluidez.** Las apps de foto, vídeo, efectos y audio pasan mucho tiempo en bucles numéricos (filtros,
   mezcla de capas, decodificación, renderizado por CPU). Ahí es donde más ayudan SIMD y una optimización
   orientada a velocidad.
-- **Arreglos sin esperar a cada proyecto.** Con el código en nuestras manos se pueden aplicar parches,
-  como el fallo de DeckCraft v0.8.0 que ahora esquivamos sirviendo la v0.7.0 (`skipTags` en `apps.json`).
+- **Arreglos sin esperar a cada proyecto.** Con el código en nuestras manos se pueden aplicar parches en vez
+  de saltarse releases rotas (`skipTags` en `apps.json`, como hizo DeckCraft con su v0.8.0).
 - **Integración con el sitio.** Por ejemplo, que todas las apps sigan el tema claro u oscuro del sistema.
 
 La ganancia real **no está medida**; el primer paso del plan es medirla.
@@ -33,7 +33,7 @@ La ganancia real **no está medida**; el primer paso del plan es medirla.
   empaquetado (PhotoCraft trocea el `.wasm` en partes; Lemon Studio tiene su propio script de build). Los
   parches se rompen cuando cambia el código de cada proyecto.
 - **Tamaño.** `-O3` y SIMD producen `.wasm` más grandes. GitHub Pages admite como mucho 1 GB por sitio
-  (en diciembre de 2026 las apps sin comprimir ya pasaban de 1,3 GB), así que hay que servir los `.wasm` comprimidos.
+  (en diciembre de 2026 las apps sin comprimir ya pasaban de 1,3 GB); el build ya las empaqueta (sección 4).
 
 ## Cómo lo hace el original
 
@@ -88,7 +88,7 @@ Las apps sin bloque `build` siguen usando la release oficial.
 - Instalar Rust estable con el target `wasm32-unknown-unknown`, Trunk, `wasm-bindgen-cli` y `binaryen`
   (`wasm-opt`), y cachear Cargo (por ejemplo con `Swatinem/rust-cache`) para que las recompilaciones
   sean incrementales.
-- Descargar el código del proyecto en el tag que elegiría `pickRelease` (respetando `skipTags`).
+- Descargar el código del proyecto en el tag que tiene en `versions.lock.json` (o su `pin`).
 - Activar SIMD con `RUSTFLAGS="-C target-feature=+simd128"` o un `.cargo/config.toml`, sin pisar los
   flags que ya tenga el proyecto.
 - Compilar con el `wasm-opt` de Trunk desactivado (`data-wasm-opt="0"` en su `index.html`) y después
@@ -103,24 +103,12 @@ release oficial como ahora. El panel podría marcar qué apps van optimizadas.
 
 ### 4. Servir los `.wasm` comprimidos
 
-**Hecho en parte (diciembre de 2026):** el build ya empaqueta las apps más grandes cuando el sitio no cabe en
-el presupuesto (`packApp` en `scripts/lib/install.mjs`): guarda sus archivos grandes como `.gz` y el service
-worker de la carpeta de cada app (`site/coi-sw.js`) los sirve descomprimidos. Cubre workers y precargas, pero
-no las apps con service worker propio. Lo que sigue aplica a las builds propias, que pesarán más.
+**Hecho (diciembre de 2026):** el build empaqueta las apps más grandes cuando el sitio no cabe en el
+presupuesto (`packApp` en `scripts/lib/install.mjs`): guarda sus archivos grandes como `.gz` y el service
+worker de la carpeta de cada app (`site/coi-sw.js`) los sirve descomprimidos, también a workers.
 
-En el último build, VectorCraft pasó de 22,4 MB en zip a 64,6 MB descomprimida, y DesignCraft de 18,4 a
-47,2 MB: los `.wasm` se comprimen a aproximadamente un tercio. Para no acercarse a 1 GB:
-
-- comprimir cada `.wasm` a `.wasm.gz` y borrar el original;
-- inyectar en el `index.html` un script que intercepte las peticiones a `*.wasm`, pida el `.wasm.gz` y
-  devuelva la respuesta descomprimida con `content-type: application/wasm`;
-- inyectarlo también en los workers que cargan wasm;
-- revisar las apps con service worker propio (EffectCraft y SolidCraft tienen `sw.js`), que precargan los
-  `.wasm` por nombre.
-
-Alternativa más general: un único service worker en la raíz del sitio que haga esa descompresión para
-todas las apps. Cubre workers y precargas sin tocar cada página, pero choca con las apps que ya tienen
-su propio service worker.
+Pendiente: las apps con service worker propio (EffectCraft y SolidCraft tienen `sw.js`) no se pueden
+empaquetar.
 
 ### 5. Parches (opcional)
 

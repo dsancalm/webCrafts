@@ -9,12 +9,8 @@
 //                          [--catalog apps.json]
 //
 // --report writes the outcome of each app as JSON ({ "apps": { <id>: { "ok": bool, "problems": [...] } } }),
-// which scripts/update.mjs --verify reads. With --only, an app listed there and missing from the build
-// counts as a problem: that is how a release that doesn't install shows up when it's checked.
-//
-// --catalog is the apps.json that says which apps need cross-origin isolation.
-//
-// Browser: see lib/browser.mjs.
+// which scripts/update.mjs --verify reads. --catalog says which apps need cross-origin isolation; the browser
+// is found as lib/browser.mjs says.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -39,16 +35,15 @@ const { values: opts } = parseArgs({
 const OPTIONAL = [/\/fonts\/manifest\.txt$/, /_zh_han[st]\.otf$/, /\/effectcraft-config\.json$/]
 
 const { apps } = JSON.parse(readFileSync(join(opts.dir, 'versions.json'), 'utf8'))
-const only = opts.only && new Set(opts.only.split(','))
+const only = opts.only && new Set(opts.only.split(',').map((s) => s.trim()))
 const installed = Object.entries(apps).filter(([id, a]) => a.status === 'ok' && (!only || only.has(id))).map(([id]) => id)
-if (only) {
-  for (const id of only) if (!installed.includes(id)) console.log(`${id}: not installed in ${opts.dir} (status ${apps[id]?.status ?? 'unknown'})`)
-}
+for (const id of only || []) if (!installed.includes(id)) console.log(`${id}: not installed in ${opts.dir} (status ${apps[id]?.status ?? 'unknown'})`)
 const isolated = new Set(loadCatalog(opts.catalog).apps.filter((a) => a.isolated).map((a) => a.id))
 
 const executablePath = findBrowser()
 if (!executablePath) throw new Error('No Chrome/Chromium found: set CHROME_PATH')
 const { server, url: site } = await serve({ dir: opts.dir, port: 0 })
+const origin = new URL(site).origin
 const browser = await chromium.launch({
   executablePath,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
@@ -57,8 +52,6 @@ if (opts.screenshots) mkdirSync(opts.screenshots, { recursive: true })
 
 const problems = []
 const report = []
-// What the JSON report says about each app checked with --only ({ [id]: { ok, problems } }).
-const outcomes = {}
 
 // The dashboard: every app link must answer 200.
 {
@@ -70,7 +63,7 @@ const outcomes = {}
     if (status !== 200) problems.push(`dashboard: ${href} answered ${status}`)
   }
   if (hrefs.length !== installed.length && !only) problems.push(`dashboard: ${hrefs.length} app links for ${installed.length} installed apps`)
-  // (lazy images below the fold haven't loaded yet: ask for them)
+  // Lazy images below the fold haven't loaded yet: ask for each one.
   for (const src of await page.$$eval('img', (imgs) => imgs.map((i) => i.src))) {
     const status = (await page.request.get(src)).status()
     if (status !== 200) problems.push(`dashboard: image ${src} answered ${status}`)
@@ -85,7 +78,6 @@ for (const id of installed) {
   const page = await context.newPage()
   const failed = []
   const errors = []
-  const origin = new URL(site).origin
   const optional = []
   page.on('response', (r) => {
     if (!r.url().startsWith(origin) || r.status() < 400) return
@@ -128,6 +120,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')
 }
 if (opts.report) {
+  const outcomes = {}
   for (const id of only ? [...only] : installed) {
     const mine = problems.filter((p) => p.startsWith(`${id}: `))
     outcomes[id] = { ok: mine.length === 0, problems: mine }

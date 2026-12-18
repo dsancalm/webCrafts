@@ -1,24 +1,13 @@
 // The dashboard's "Clear data" button in headless Chrome, on a site built from fake releases: it deletes what
 // the apps keep under the site's folder (service workers, Cache Storage, cookies), leaves what belongs to the
 // whole origin, and an isolated app gets cross-origin isolated again on its next visit.
-//
-//   npm run test:browser      (needs Chrome: see scripts/lib/browser.mjs)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFile } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { promisify } from 'node:util'
-import { chromium } from 'playwright-core'
-import { findBrowser } from '../../scripts/lib/browser.mjs'
-import { serve } from '../../scripts/serve.mjs'
-import { fakeGitHub, makeZip, tempDir } from '../helpers.mjs'
-
-const root = join(import.meta.dirname, '..', '..')
-const run = promisify(execFile)
+import { app, buildSite, page, release, tempDir } from '../helpers.mjs'
+import { withBrowser } from './helpers.mjs'
 
 // Each app sets a cookie for its folder and one with no path, and caches 3 MB under its folder.
-const page = (title) => `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head><body><script type="module" src="./main.js"></script></body></html>`
 const appJs = `
 const folder = location.pathname.replace(/[^/]*$/, '')
 document.cookie = 'mine=1; path=' + folder
@@ -28,32 +17,18 @@ await cache.put(new Request(folder + 'app.wasm'), new Response(new Uint8Array(3 
 document.title = 'started'
 `
 
-async function buildSite() {
-  const zip = makeZip({ 'index.html': page('app'), 'main.js': appJs })
-  const gh = await fakeGitHub({
-    'o/plain': [{ tag_name: 'v1', published_at: '2026-10-01T00:00:00Z', prerelease: false, assets: [{ name: 'plain-web.zip', state: 'uploaded', zip }] }],
-    'o/iso': [{ tag_name: 'v1', published_at: '2026-10-01T00:00:00Z', prerelease: false, assets: [{ name: 'iso-web.zip', state: 'uploaded', zip }] }],
-  })
+async function buildDist() {
   const dir = tempDir()
-  const catalog = join(dir, 'apps.json')
-  const app = (id, repo, extra = {}) => ({ id, name: id, repo, description: { en: id, es: id }, ...extra })
-  writeFileSync(catalog, JSON.stringify({ groups: [{ id: 'g', name: { en: 'G', es: 'G' }, apps: [app('photocraft', 'o/plain'), app('lemon-studio', 'o/iso', { isolated: true })] }] }))
-  const out = join(dir, 'dist')
-  try {
-    const env = { ...process.env, GITHUB_API_URL: gh.url, GITHUB_TOKEN: '', GITHUB_STEP_SUMMARY: '' }
-    await run(process.execPath, ['scripts/build.mjs', '--catalog', catalog, '--out', out, '--cache', join(dir, 'cache'), '--lock', join(dir, 'none.json')], { cwd: root, env })
-  } finally {
-    gh.close()
-  }
-  return out
+  const files = { 'index.html': page('app'), 'main.js': appJs }
+  await buildSite(dir, {
+    releases: { 'o/plain': [release('v1', files)], 'o/iso': [release('v1', files)] },
+    apps: [app('photocraft', 'o/plain'), app('lemon-studio', 'o/iso', { isolated: true })],
+  })
+  return join(dir, 'dist')
 }
 
 test('"Clear data" deletes only what is under the site, and isolated apps work again afterwards', { timeout: 120_000 }, async () => {
-  const executablePath = findBrowser()
-  assert.ok(executablePath, 'No Chrome/Chromium found: set CHROME_PATH')
-  const { server, url: site } = await serve({ dir: await buildSite(), base: '/webCrafts/', port: 0 })
-  const browser = await chromium.launch({ executablePath })
-  try {
+  await withBrowser(await buildDist(), async (browser, site) => {
     const context = await browser.newContext()
     const tab = await context.newPage()
     const errors = []
@@ -62,9 +37,10 @@ test('"Clear data" deletes only what is under the site, and isolated apps work a
 
     await tab.goto(`${site}photocraft/`)
     await started()
-    await tab.goto(`${site}lemon-studio/`)
+    // The reload that installs the worker gives the app back its URL byte for byte (not re-encoded as a form).
+    await tab.goto(`${site}lemon-studio/?file=a%20b&q=~x&flag`)
     await started()
-    assert.equal(await tab.evaluate(() => crossOriginIsolated), true, 'the isolated app is isolated on its first visit')
+    assert.deepEqual(await tab.evaluate(() => [crossOriginIsolated, location.search]), [true, '?file=a%20b&q=~x&flag'], 'the isolated app is isolated on its first visit')
 
     // What belongs to the whole origin, or to another site on it, must stay.
     await tab.goto(`${site}?lang=en`)
@@ -121,8 +97,5 @@ test('"Clear data" deletes only what is under the site, and isolated apps work a
       assert.deepEqual(await isolatedNow(), { isolated: true, url: lemon }, `isolated after hard reload ${round}`)
     }
     assert.deepEqual(errors, [])
-  } finally {
-    await browser.close()
-    server.close()
-  }
+  })
 })

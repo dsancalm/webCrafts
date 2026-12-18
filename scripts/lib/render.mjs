@@ -15,13 +15,13 @@ const TRASH_ICON =
 const formatDate = (iso) => (iso ? new Date(iso).toISOString().slice(0, 10) : '')
 
 function card(app, result) {
-  const status = result?.status ?? 'missing'
+  const status = result.status
   const href = status === 'ok' ? `${app.id}/` : status === 'external' ? app.external : null
   const search = [app.name, app.alternativeTo, app.description.en, app.description.es, app.repo].join(' ').toLowerCase()
   const badges = [
-    app.experimental && `<span class="badge warn">${t('Experimental', 'Experimental')}</span>`,
-    status === 'external' && result?.reason !== 'size' && `<span class="badge">${t('Hosted by the project', 'Alojada por el proyecto')}</span>`,
-    status === 'external' && result?.reason === 'size' &&
+    app.experimental && `<span class="badge warn">${t('Experimental')}</span>`,
+    status === 'external' && result.reason !== 'size' && `<span class="badge">${t('Hosted by the project', 'Alojada por el proyecto')}</span>`,
+    status === 'external' && result.reason === 'size' &&
       `<span class="badge">${t('Too big for GitHub Pages: opens a hosted copy', 'Demasiado grande para GitHub Pages: abre una copia alojada')}</span>`,
     status === 'too-big' && `<span class="badge muted">${t('Too big for GitHub Pages', 'Demasiado grande para GitHub Pages')}</span>`,
     status === 'missing' && `<span class="badge muted">${t('No web release yet', 'Aún sin versión web')}</span>`,
@@ -32,10 +32,10 @@ function card(app, result) {
       ? `<a class="version" href="${esc(result.url)}" title="${esc(result.asset)}">${esc(result.tag)}</a>` +
         (result.date ? ` <time datetime="${esc(result.date)}">${formatDate(result.date)}</time>` : '')
       : ''
+  const names = `<span class="own">${esc(app.name)}</span><span class="alt">${esc(app.alternativeTo ?? app.name)}</span>`
   const open = href
-    ? `<a class="stretch" href="${esc(href)}"${status === 'external' ? ' rel="noopener"' : ''}><span class="visually-hidden">${t('Open', 'Abrir')} </span>` +
-      `<span class="own">${esc(app.name)}</span><span class="alt">${esc(app.alternativeTo ?? app.name)}</span></a>`
-    : `<span class="own">${esc(app.name)}</span><span class="alt">${esc(app.alternativeTo ?? app.name)}</span>`
+    ? `<a class="stretch" href="${esc(href)}"${status === 'external' ? ' rel="noopener"' : ''}><span class="visually-hidden">${t('Open', 'Abrir')} </span>${names}</a>`
+    : names
   const subtitle = app.alternativeTo
     ? `<span class="own">${t('Alternative to', 'Alternativa a')} ${esc(app.alternativeTo)}</span>` +
       `<span class="alt">${esc(app.name)} · ${t('open source', 'código abierto')}</span>`
@@ -66,7 +66,7 @@ function section(group, results) {
 }
 
 export function renderDashboard({ catalog, results, builtAt, siteRepo }) {
-  const ready = catalog.apps.filter((a) => ['ok', 'external'].includes(results[a.id]?.status)).length
+  const ready = catalog.apps.filter((a) => ['ok', 'external'].includes(results[a.id].status)).length
   const source = siteRepo ? `https://github.com/${siteRepo}` : null
   return `<!doctype html>
 <html lang="en" data-lang="en">

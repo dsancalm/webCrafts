@@ -7,7 +7,7 @@ export function findBrowser() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH
   const pw = process.env.PLAYWRIGHT_BROWSERS_PATH
   if (pw && existsSync(pw)) {
-    for (const d of readdirSync(pw).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse()) {
+    for (const d of readdirSync(pw).filter((d) => /^chromium-\d+$/.test(d)).sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))) {
       for (const sub of ['chrome-linux/chrome', 'chrome-linux64/chrome']) if (existsSync(join(pw, d, sub))) return join(pw, d, sub)
     }
   }

@@ -1,22 +1,22 @@
 #!/usr/bin/env node
 // Builds the static site into dist/: the dashboard, plus each app of apps.json unpacked into dist/<id>/ from
-// the web zip of the release versions.lock.json names for it (scripts/update.mjs moves those forward). An app
-// not in versions.lock.json yet gets its newest stable release.
+// the web zip of the release lib/releases.mjs resolves (its pin, else its tag in versions.lock.json, which
+// scripts/update.mjs moves forward).
 //
 //   node scripts/build.mjs [--out dist] [--cache .cache] [--only id,id] [--list] [--strict] [--catalog apps.json]
-//                          [--lock versions.lock.json] [--budget-mb 950]
+//                          [--lock versions.lock.json] [--budget-mb 950] [--pack-all]
 //
 //   --only       build just these apps (the others show as unavailable)
 //   --list       only print the release each app would be installed from
-//   --strict     exit with an error when an app with a web release fails to install
+//   --strict     exit with an error when an app's release can't be looked up or installed
 //   --budget-mb  the most the site may weigh; over it, apps are packed (their big files stored gzipped,
-//                served by a service worker), and if that isn't enough, the biggest are linked to their
-//                hosted copy (`external` in apps.json), or else left out
+//                served by a service worker), and if that isn't enough, the biggest app with a hosted copy
+//                (`external` in apps.json) is linked to it, else the biggest is left out
 //   --pack-all   pack every app that can be, whatever the budget (update.mjs --verify: a new release is
 //                checked the way the deployed site may serve it)
 //
 // Set GITHUB_TOKEN to lift GitHub's anonymous API limit (60 requests an hour).
-import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { loadCatalog } from './lib/catalog.mjs'
@@ -59,7 +59,7 @@ async function pool(items, limit, fn) {
   }))
 }
 
-// The release to install (lib/releases.mjs says which), with a warning when it isn't the locked one.
+// The release to install (lib/releases.mjs says which); warns when the pinned or locked tag can't be used.
 async function resolve(app) {
   const picked = await resolveRelease(app, lock, github, { lockFile: opts.lock })
   if (picked.warning) warn(`${app.id}: ${picked.warning}`)
@@ -70,7 +70,7 @@ if (opts.list) {
   await pool(catalog.apps, 4, async (app) => {
     try {
       const r = await resolve(app)
-      console.log(r ? `${app.id}: ${r.release.tag_name}${r.release.prerelease ? ' (pre-release)' : ''} ${r.asset.name} ${mb(r.asset.size)}` : `${app.id}: no stable web release${app.external ? `, links to ${app.external}` : ''}`)
+      console.log(r ? `${app.id}: ${r.release.tag_name}${r.release.prerelease ? ' (pre-release)' : ''} ${r.asset.name} ${mb(r.asset.size)}` : `${app.id}: no web release${app.external ? `, links to ${app.external}` : ''}`)
     } catch (e) {
       console.log(`${app.id}: ERROR ${e.message}`)
     }
@@ -80,8 +80,6 @@ if (opts.list) {
 
 const out = opts.out
 rmSync(out, { recursive: true, force: true })
-mkdirSync(join(out, 'assets'), { recursive: true })
-mkdirSync(join(out, 'icons'), { recursive: true })
 mkdirSync(opts.cache, { recursive: true })
 for (const f of ['style.css', 'main.js', 'favicon.svg']) cpSync(join('site', f), join(out, 'assets', f))
 for (const app of catalog.apps) {
@@ -110,15 +108,12 @@ await pool(catalog.apps, 3, async (app) => {
     } else {
       console.log(`${app.id}: downloading ${asset.name} (${mb(asset.size)}) from ${release.tag_name}`)
       await github.downloadAsset(asset, `${zip}.part`)
-      rmSync(zip, { force: true })
-      cpSync(`${zip}.part`, zip)
-      rmSync(`${zip}.part`, { force: true })
+      renameSync(`${zip}.part`, zip)
     }
     const facts = installZip(zip, join(out, app.id), { app, iconPath: join('icons', `${app.id}.png`), siteDir: 'site' })
     results[app.id] = {
       status: 'ok',
       tag: release.tag_name,
-      prerelease: release.prerelease,
       date: release.published_at,
       url: release.html_url,
       asset: asset.name,
@@ -132,15 +127,14 @@ await pool(catalog.apps, 3, async (app) => {
   }
 })
 
-// Over the size budget: every app that can be packed gets its .gz copies made (an app with a service worker
-// of its own can't be: ours would take its place), and counts at its packed size. If that's still too much,
-// the biggest apps go: to their hosted copy when they have one, else left out. Then the apps that packing
-// saves the least stay unpacked, while the site still fits: as few apps as possible depend on our worker.
+// Over budget, every app that can be packed (not one with a service worker of its own: ours would take its
+// place) counts at its packed size; if that's still too much, apps go as --budget-mb says. Then those packing
+// saves least stay unpacked while the site fits, so as few apps as possible depend on our worker.
 const budget = Number(opts['budget-mb']) * 1024 ** 2
 let total = walk(out).reduce((n, f) => n + statSync(f).size, 0)
 const plans = {}
 if (total > budget || opts['pack-all']) {
-  for (const app of catalog.apps.filter((a) => results[a.id]?.status === 'ok' && !results[a.id].ownWorker)) {
+  for (const app of catalog.apps.filter((a) => results[a.id].status === 'ok' && !results[a.id].ownWorker)) {
     const plan = packFiles(join(out, app.id))
     if (!plan.packed.length) continue
     plans[app.id] = plan
@@ -150,7 +144,7 @@ if (total > budget || opts['pack-all']) {
 }
 
 while (total > budget) {
-  const installed = catalog.apps.filter((a) => results[a.id]?.status === 'ok').sort((a, b) => results[b.id].bytes - results[a.id].bytes)
+  const installed = catalog.apps.filter((a) => results[a.id].status === 'ok').sort((a, b) => results[b.id].bytes - results[a.id].bytes)
   const app = installed.find((a) => a.external) ?? installed[0]
   if (!app) break
   const { bytes, tag } = results[app.id]
@@ -181,16 +175,16 @@ writeFileSync(join(out, '404.html'), renderNotFound())
 writeFileSync(join(out, '.nojekyll'), '')
 const versions = Object.fromEntries(
   catalog.apps.map((a) => {
-    const { status, reason, tag, date, asset, bytes, packed, error } = results[a.id] ?? {}
+    const { status, reason, tag, date, asset, bytes, packed, error } = results[a.id]
     return [a.id, { status, reason, repo: a.repo, tag, date, asset, bytes, packed, error }]
   }),
 )
 writeFileSync(join(out, 'versions.json'), JSON.stringify({ builtAt, apps: versions }, null, 2) + '\n')
 
-// Zips of releases no longer current only take cache space.
+// Zips of releases no longer current, and failed downloads, only take cache space.
 for (const f of readdirSync(opts.cache)) {
   const p = join(opts.cache, f)
-  if (/\.(zip|tar\.gz)$/.test(f) && !usedZips.has(p) && !only) rmSync(p, { force: true })
+  if (/\.(zip|tar\.gz)(\.part)?$/.test(f) && !usedZips.has(p) && !only) rmSync(p, { force: true })
 }
 
 // Report.
@@ -198,7 +192,7 @@ const files = walk(out)
 total = files.reduce((n, f) => n + statSync(f).size, 0)
 const big = files.filter((f) => statSync(f).size > FILE_WARN)
 const rows = catalog.apps.map((a) => {
-  const r = results[a.id] ?? {}
+  const r = results[a.id]
   const note = [r.packed && `packed (${r.packed} files gzipped)`, r.ownWorker && 'own service worker', r.error].filter(Boolean).join('; ')
   return `| ${a.name} | ${r.status}${r.reason ? ` (${r.reason})` : ''} | ${r.tag ?? ''} | ${r.bytes ? mb(r.bytes) : ''} | ${note.replace(/\|/g, '\\|')} |`
 })
@@ -219,8 +213,7 @@ if (total > SITE_LIMIT) {
   console.error(`The site is ${mb(total)}, over GitHub Pages' 1 GB limit.`)
   process.exitCode = 1
 }
-const installed = Object.values(results).filter((r) => r.status === 'ok').length
-if (!installed && !only) {
+if (!only && !Object.values(results).some((r) => r.status === 'ok')) {
   console.error('No app could be installed.')
   process.exitCode = 1
 }

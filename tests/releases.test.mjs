@@ -21,7 +21,7 @@ test('the default asset pattern matches the web zips of the catalog apps', () =>
   }
 })
 
-test('picks the newest full release that has a web zip', () => {
+test('picks the newest stable release that has a web zip', () => {
   const releases = [
     release('v3', '2026-03-01T00:00:00Z', ['app-linux.tar.gz']),
     release('v2', '2026-02-01T00:00:00Z', ['app-web-2.zip']),
@@ -32,9 +32,8 @@ test('picks the newest full release that has a web zip', () => {
   assert.equal(pick.asset.name, 'app-web-2.zip')
 })
 
-test('full releases win over newer pre-releases; drafts never count', () => {
+test('drafts never count', () => {
   const releases = [
-    release('nightly', '2026-05-01T00:00:00Z', ['app-web-n.zip'], { prerelease: true }),
     release('draft', '2026-06-01T00:00:00Z', ['app-web-d.zip'], { draft: true }),
     release('v1', '2026-01-01T00:00:00Z', ['app-web-1.zip']),
   ]
@@ -81,7 +80,7 @@ test('no web zip anywhere gives null', () => {
 })
 
 // A stand-in for lib/github.mjs over a list of releases per repo.
-const fakeGitHub = (repos) => ({
+const githubStub = (repos) => ({
   getRelease: async (repo, tag) => {
     const r = repos[repo]?.find((x) => x.tag_name === tag)
     if (!r) throw new Error(`GitHub API 404 for repos/${repo}/releases/tags/${tag}: Not Found`)
@@ -91,7 +90,7 @@ const fakeGitHub = (repos) => ({
 })
 
 test('resolveRelease installs the locked tag, or the pinned one over it', async () => {
-  const gh = fakeGitHub({
+  const gh = githubStub({
     'o/a': [release('v3', '2026-03-01T00:00:00Z', ['a-web-3.zip']), release('v2', '2026-02-01T00:00:00Z', ['a-web-2.zip']), release('v1', '2026-01-01T00:00:00Z', ['a-web-1.zip'])],
   })
   const lock = { apps: { a: ['v2', 'v1'] } }
@@ -104,7 +103,7 @@ test('resolveRelease installs the locked tag, or the pinned one over it', async 
 })
 
 test('resolveRelease falls back to the newest release, and says why', async () => {
-  const gh = fakeGitHub({
+  const gh = githubStub({
     'o/a': [release('v3', '2026-03-01T00:00:00Z', ['a-web-3.zip']), release('v2', '2026-02-01T00:00:00Z', ['a-linux.tar.gz'])],
   })
   const app = { id: 'a', repo: 'o/a' }
@@ -122,6 +121,9 @@ test('resolveRelease falls back to the newest release, and says why', async () =
   const nothing = await resolveRelease({ id: 'b', repo: 'o/b' }, { apps: { b: ['v1'] } }, gh)
   assert.equal(nothing.release, null)
   assert.equal(nothing.warning, 'v1 from versions.lock.json no longer exists, and there is no other release to use')
+  // A pin that names no release: the warning points at apps.json, where the pin is.
+  const badPin = await resolveRelease({ ...app, pin: 'v9' }, { apps: { a: ['v3'] } }, gh)
+  assert.equal(badPin.warning, 'v9 from pin in apps.json no longer exists; using its newest release instead')
 })
 
 test('resolveRelease lets errors other than a missing tag through', async () => {

@@ -1,9 +1,6 @@
-// Dashboard behavior: language and naming toggles (both remembered), search, and local dates.
+// Dashboard behavior: language and naming toggles (both remembered), search, local dates and "Clear data".
 const root = document.documentElement
-const store = {
-  get: (k) => { try { return localStorage.getItem(k) } catch { return null } },
-  set: (k, v) => { try { localStorage.setItem(k, v) } catch {} },
-}
+const save = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
 const TEXT = {
   en: {
     search: 'Search apps',
@@ -28,7 +25,7 @@ const TEXT = {
     failed: 'No se pudieron borrar algunos datos (la consola del navegador dice por qué).',
   },
 }
-const text = () => TEXT[root.dataset.lang === 'es' ? 'es' : 'en']
+const text = () => TEXT[root.dataset.lang]
 
 const filter = document.getElementById('filter')
 const naming = document.getElementById('naming')
@@ -49,24 +46,24 @@ function applyLang(lang) {
 
 for (const b of langButtons) {
   b.addEventListener('click', () => {
-    store.set('webcrafts-lang', b.dataset.setLang)
+    save('webcrafts-lang', b.dataset.setLang)
     applyLang(b.dataset.setLang)
   })
 }
-applyLang(root.dataset.lang === 'es' ? 'es' : 'en')
+applyLang(root.dataset.lang)
 
 naming.checked = root.dataset.naming === 'alternative'
 naming.addEventListener('change', () => {
   if (naming.checked) root.dataset.naming = 'alternative'
   else delete root.dataset.naming
-  store.set('webcrafts-naming', naming.checked ? 'alternative' : 'own')
+  save('webcrafts-naming', naming.checked ? 'alternative' : 'own')
 })
 
 // Search: every word typed must appear in the card's name, alternative, description or repo.
 const cards = [...document.querySelectorAll('.card')]
 const groups = [...document.querySelectorAll('.group')]
 const empty = document.querySelector('.empty')
-const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 for (const card of cards) card.dataset.search = fold(card.dataset.search)
 
 function search() {
@@ -80,10 +77,7 @@ filter.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     filter.value = ''
     search()
-  } else if (e.key === 'Enter') {
-    const first = cards.find((c) => !c.hidden && c.querySelector('.stretch'))
-    first?.querySelector('.stretch').click()
-  }
+  } else if (e.key === 'Enter') document.querySelector('.card:not([hidden]) .stretch')?.click()
 })
 if (filter.value) search()
 
@@ -215,52 +209,50 @@ async function clearSiteData(appIds) {
   return done
 }
 
-if (dialog) {
-  const appIds = dialog.dataset.apps.split(' ').filter(Boolean)
-  const usageLine = dialog.querySelector('.usage')
-  const result = dialog.querySelector('.result')
-  const [cancel, go, close] = ['.cancel', '.go', '.close'].map((s) => dialog.querySelector(s))
+const appIds = dialog.dataset.apps.split(' ').filter(Boolean)
+const usageLine = dialog.querySelector('.usage')
+const result = dialog.querySelector('.result')
+const [cancel, go, close] = ['.cancel', '.go', '.close'].map((s) => dialog.querySelector(s))
 
-  // `busy` while a deletion runs: the dialog can be closed (Escape) and opened again meanwhile, and then it
-  // shows that one until it ends instead of offering a second. `opened` tells a late size estimate from an
-  // earlier opening to stay quiet.
-  let busy = false
-  let opened = 0
+// `busy` while a deletion runs: the dialog can be closed (Escape) and opened again meanwhile, and then it
+// shows that one until it ends instead of offering a second. `opened` tells a late size estimate from an
+// earlier opening to stay quiet.
+let busy = false
+let opened = 0
 
-  document.querySelector('.reset-open').addEventListener('click', async () => {
-    if (busy) return dialog.showModal()
-    const mine = ++opened
-    result.hidden = true
-    result.replaceChildren()
-    cancel.hidden = go.hidden = false
-    close.hidden = true
-    go.disabled = false
-    usageLine.textContent = ''
-    dialog.showModal()
-    try {
-      const { bytes } = await siteCachesIn(false)
-      if (mine === opened && dialog.open && !go.disabled) usageLine.textContent = text().toDelete(formatSize(bytes))
-    } catch {}
-  })
+document.querySelector('.reset-open').addEventListener('click', async () => {
+  if (busy) return dialog.showModal()
+  const mine = ++opened
+  result.hidden = true
+  result.replaceChildren()
+  cancel.hidden = go.hidden = false
+  close.hidden = true
+  go.disabled = false
+  usageLine.textContent = ''
+  dialog.showModal()
+  try {
+    const { bytes } = await siteCachesIn(false)
+    if (mine === opened && dialog.open && !go.disabled) usageLine.textContent = text().toDelete(formatSize(bytes))
+  } catch {}
+})
 
-  go.addEventListener('click', async () => {
-    go.disabled = true
-    busy = true
-    usageLine.textContent = text().working
-    const done = await clearSiteData(appIds).finally(() => (busy = false))
-    const t = text()
-    const lines = [
-      done.workers && t.workers(done.workers),
-      done.caches && t.caches(done.caches, formatSize(done.bytes)),
-      done.cookies && t.cookies(done.cookies),
-    ].filter(Boolean)
-    const items = lines.length ? [t.removed, ...lines] : [t.nothing]
-    if (done.failed) items.push(t.failed)
-    result.replaceChildren(...items.map((line) => Object.assign(document.createElement('li'), { textContent: line })))
-    result.hidden = false
-    usageLine.textContent = ''
-    cancel.hidden = go.hidden = true
-    close.hidden = false
-    close.focus()
-  })
-}
+go.addEventListener('click', async () => {
+  go.disabled = true
+  busy = true
+  usageLine.textContent = text().working
+  const done = await clearSiteData(appIds).finally(() => (busy = false))
+  const t = text()
+  const lines = [
+    done.workers && t.workers(done.workers),
+    done.caches && t.caches(done.caches, formatSize(done.bytes)),
+    done.cookies && t.cookies(done.cookies),
+  ].filter(Boolean)
+  const items = lines.length ? [t.removed, ...lines] : [t.nothing]
+  if (done.failed) items.push(t.failed)
+  result.replaceChildren(...items.map((line) => Object.assign(document.createElement('li'), { textContent: line })))
+  result.hidden = false
+  usageLine.textContent = ''
+  cancel.hidden = go.hidden = true
+  close.hidden = false
+  close.focus()
+})

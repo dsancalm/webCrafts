@@ -3,7 +3,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Static dashboard of open-source desktop-class web apps, built from their latest GitHub releases for GitHub Pages.",
+  "description": "Static dashboard of open-source desktop-class web apps, built from the GitHub releases in versions.lock.json, for GitHub Pages.",
   "engines": {
     "node": ">=20"
   },

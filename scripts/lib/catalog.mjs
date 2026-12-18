@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs'
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const REPO = /^[\w.-]+\/[\w.-]+$/
 
-// apps.json, checked, with each app knowing its group.
-export function loadCatalog(file = 'apps.json') {
+// apps.json, checked.
+export function loadCatalog(file) {
   return parseCatalog(JSON.parse(readFileSync(file, 'utf8')))
 }
 
@@ -16,6 +16,7 @@ export function parseCatalog(data) {
       ...g,
       apps: g.apps.map((app) => {
         if (!ID.test(app.id ?? '')) throw new Error(`app ${JSON.stringify(app.id)}: id must be lowercase-with-dashes`)
+        if (['assets', 'icons'].includes(app.id)) throw new Error(`app ${app.id}: id taken by the dashboard's folders`)
         if (seen.has(app.id)) throw new Error(`app ${app.id}: duplicate id`)
         seen.add(app.id)
         if (!REPO.test(app.repo ?? '')) throw new Error(`app ${app.id}: repo must be owner/name`)
@@ -27,7 +28,7 @@ export function parseCatalog(data) {
         if (app.skipTags && !(Array.isArray(app.skipTags) && app.skipTags.every((t) => typeof t === 'string'))) {
           throw new Error(`app ${app.id}: skipTags must be a list of tags`)
         }
-        return { ...app, group: g.id }
+        return app
       }),
     }
   })
