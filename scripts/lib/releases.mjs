@@ -27,23 +27,24 @@ export function pickRelease(releases, app) {
 
 // The release the build installs for the app: the one its `pin` names, else the first tag versions.lock.json
 // has for it (scripts/update.mjs keeps a pin first there too). One not in the lock yet, or whose tag is gone
-// or has no web zip, gets the release pickRelease would choose, and `warning` says why. Null when there is
-// none. `github` supplies getRelease(repo, tag) and listReleases(repo) (lib/github.mjs, or a fake in tests);
+// or has no web zip, gets the release pickRelease would choose, and `warning` says why. With no release to
+// install, `release` and `asset` are null (and `warning` still says what happened to the locked tag). `github` supplies getRelease(repo, tag) and listReleases(repo) (lib/github.mjs, or a fake in tests);
 // `lockFile` only names the lock in the warning.
 export async function resolveRelease(app, lock, github, { lockFile = 'versions.lock.json' } = {}) {
   const tag = app.pin ?? lockedTag(lock, app.id)
-  let warning
+  let problem
   if (tag) {
     try {
       const release = await github.getRelease(app.repo, tag)
       const asset = webAsset(release, app)
       if (asset) return { release, asset }
-      warning = `${tag} from ${lockFile} has no web zip; using its newest release instead`
+      problem = `${tag} from ${lockFile} has no web zip`
     } catch (e) {
       if (!/ 404 /.test(e.message)) throw e
-      warning = `${tag} from ${lockFile} no longer exists; using its newest release instead`
+      problem = `${tag} from ${lockFile} no longer exists`
     }
   }
   const pick = pickRelease(await github.listReleases(app.repo), app)
-  return pick && { ...pick, warning }
+  const warning = problem && `${problem}${pick ? '; using its newest release instead' : ', and there is no other release to use'}`
+  return { release: pick?.release ?? null, asset: pick?.asset ?? null, warning }
 }

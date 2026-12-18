@@ -94,6 +94,26 @@ test('installZip flattens the top folder, patches the page and reports sizes', (
   assert.ok(!existsSync(join(out, 'app', 'webcrafts-coi.js')))
 })
 
+// PhotoCraft's zip ships its wasm-bindgen JS in app/ but its snippets/ at the top: the browser asks for
+// app/snippets/…, gets a 404, and the app never starts. The copy has to sit where the import resolves.
+test('installZip puts snippets/ next to the JS that imports it, when the build left it elsewhere', () => {
+  const site = join(import.meta.dirname, '..', 'site')
+  const out = tempDir()
+  const zip = makeZip({
+    'pc-web/index.html': '<html><meta charset="utf-8"><script type="module">import "./boot.js"</script></html>',
+    'pc-web/boot.js': "import './app/pc.js'",
+    'pc-web/app/pc.js': "import { f } from './snippets/eframe-1/inline0.js'",
+    'pc-web/snippets/eframe-1/inline0.js': 'export function f() {}',
+    'pc-web/worker/w.js': 'self.onmessage = () => {}',
+    'pc-web/lib/up.js': "import '../snippets/eframe-1/inline0.js'",
+  })
+  installZip(zip, join(out, 'pc'), { app: { id: 'pc' }, siteDir: site })
+  assert.equal(readFileSync(join(out, 'pc', 'app', 'snippets', 'eframe-1', 'inline0.js'), 'utf8'), 'export function f() {}')
+  assert.ok(existsSync(join(out, 'pc', 'snippets', 'eframe-1', 'inline0.js')), 'the top copy stays for the top-level JS')
+  assert.ok(!existsSync(join(out, 'pc', 'worker', 'snippets')), 'only folders whose JS imports snippets get a copy')
+  assert.ok(!existsSync(join(out, 'pc', 'lib', 'snippets')), 'an import of ../snippets/ already reaches the top copy')
+})
+
 test('installZip sets up isolation files for isolated apps and rejects zips without a page', () => {
   const site = join(import.meta.dirname, '..', 'site')
   const out = tempDir()
