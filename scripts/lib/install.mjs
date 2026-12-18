@@ -52,7 +52,7 @@ export function placeSnippets(root) {
   for (const f of walk(root)) {
     const dir = dirname(f)
     if (!f.endsWith('.js') || dir === root || f.startsWith(top + sep) || existsSync(join(dir, 'snippets'))) continue
-    if (readFileSync(f, 'utf8').includes('./snippets/')) cpSync(top, join(dir, 'snippets'), { recursive: true })
+    if (/["'`]\.\/snippets\//.test(readFileSync(f, 'utf8'))) cpSync(top, join(dir, 'snippets'), { recursive: true })
   }
 }
 
