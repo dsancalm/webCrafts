@@ -23,6 +23,16 @@ fuera la más grande. Después solo se empaquetan las apps que hagan falta para 
 worker propio no se puede empaquetar, y en un navegador sin service workers (algunos modos privados) las
 apps empaquetadas no cargan.
 
+En la web, WordCraft no se guarda solo: Guardar es una descarga. Para no perder trabajo si se cierra el
+navegador de golpe, WordCraft arranca en su modo anfitrión (`"drafts": true` en `apps.json`) y
+`site/drafts.js` guarda una copia del documento en el navegador (IndexedDB) mientras haya cambios sin guardar:
+a los 2 segundos de dejar de escribir, y cada 10 como mucho si no paras. Lo escrito después de la última copia
+se pierde. Al volver a abrir WordCraft, un aviso ofrece recuperar las copias o descartarlas. La copia se borra
+al guardar el documento, al cerrarlo sin guardar o a los 30 días. Los documentos con contraseña no tienen copia,
+y si tienes varios abiertos en la misma pestaña, solo se copia el que tienes delante. Hay que saber dos cosas.
+Todas las apps de esta web comparten dirección, así que cualquiera de ellas podría leer esas copias. Y Safari
+borra estos datos si pasas 7 días sin entrar en la web.
+
 ## Licencia
 
 El código de este repositorio (scripts, panel, workflows y tests) va con [licencia MIT](LICENSE).

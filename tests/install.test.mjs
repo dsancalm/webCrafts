@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { clean, discardPack, dropPreloads, holdModules, injectEarly, installZip, loadedEarly, packApp, packFiles, patchPage, relativize } from '../scripts/lib/install.mjs'
+import { addDrafts, clean, discardPack, dropPreloads, holdModules, injectEarly, installZip, loadedEarly, packApp, packFiles, patchPage, relativize } from '../scripts/lib/install.mjs'
 import { makeZip, tempDir } from './helpers.mjs'
 
 const site = join(import.meta.dirname, '..', 'site')
@@ -81,6 +81,29 @@ test('clean drops host files, compressed twins and cargo leftovers', () => {
   writeFileSync(join(root, '.cargo-lock'), '')
   mkdirSync(join(root, 'deps'))
   assert.deepEqual(clean(root).sort(), ['.cargo-lock', 'build', 'deps'])
+})
+
+test('addDrafts puts the app in host mode and its drafts script right after the canvas, so it hears the app start', () => {
+  // WordCraft's page (apps/wordcraft-web/index.html), as trunk writes it.
+  const html = '<head><script type="module">import init from "./w.js"</script></head><body>\n  <canvas id="wordcraft_canvas"></canvas>\n  <div id="wordcraft_loading">Loading</div></body>'
+  assert.equal(
+    addDrafts(html, 'wordcraft'),
+    '<head><script type="module">import init from "./w.js"</script></head><body>\n  <canvas data-host="page" id="wordcraft_canvas"></canvas>\n<script src="webcrafts-drafts.js" data-app="wordcraft"></script>\n  <div id="wordcraft_loading">Loading</div></body>',
+  )
+  // A page whose canvas moved or was renamed fails the install rather than shipping an app that keeps no drafts.
+  assert.throws(() => addDrafts('<canvas id="wordcraft_canvas_old"></canvas><canvas id="other"></canvas>', 'wordcraft'), /no <canvas id="wordcraft_canvas">/)
+  assert.doesNotMatch(patchPage(html, {}), /data-host|webcrafts-drafts/)
+  assert.match(patchPage(html, { drafts: 'wordcraft' }), /<canvas data-host="page" id="wordcraft_canvas"><\/canvas>\n<script src="webcrafts-drafts\.js"/)
+})
+
+test('installZip ships the drafts script with the apps that keep drafts', () => {
+  const out = tempDir()
+  const zip = makeZip({ 'index.html': '<html><body><canvas id="wordcraft_canvas"></canvas></body></html>' })
+  installZip(zip, join(out, 'wordcraft'), { app: { id: 'wordcraft', drafts: true }, siteDir: site })
+  assert.equal(readFileSync(join(out, 'wordcraft', 'webcrafts-drafts.js'), 'utf8'), readFileSync(join(site, 'drafts.js'), 'utf8'))
+  assert.match(readFileSync(join(out, 'wordcraft', 'index.html'), 'utf8'), /data-host="page"/)
+  installZip(zip, join(out, 'plain'), { app: { id: 'plain' }, siteDir: site })
+  assert.ok(!existsSync(join(out, 'plain', 'webcrafts-drafts.js')))
 })
 
 test('installZip flattens the top folder, patches the page and reports sizes', () => {

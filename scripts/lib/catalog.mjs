@@ -24,6 +24,7 @@ export function parseCatalog(data) {
         if (app.asset) new RegExp(app.asset) // throws on a bad pattern
         if (app.prerelease !== undefined && typeof app.prerelease !== 'boolean') throw new Error(`app ${app.id}: prerelease must be true or false`)
         if (app.keepGz !== undefined && typeof app.keepGz !== 'boolean') throw new Error(`app ${app.id}: keepGz must be true or false`)
+        if (app.drafts !== undefined && typeof app.drafts !== 'boolean') throw new Error(`app ${app.id}: drafts must be true or false`)
         if (app.pin !== undefined && !(typeof app.pin === 'string' && app.pin)) throw new Error(`app ${app.id}: pin must be a release tag`)
         if (app.skipTags && !(Array.isArray(app.skipTags) && app.skipTags.every((t) => typeof t === 'string'))) {
           throw new Error(`app ${app.id}: skipTags must be a list of tags`)
