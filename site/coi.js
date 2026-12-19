@@ -9,7 +9,7 @@
 ;(() => {
   const worker = new URL('webcrafts-coi-sw.js', document.currentScript.src)
   const packOnly = document.currentScript.dataset.webcrafts === 'pack'
-  // Not just any controller: another Pages site on the same origin may have a worker over this folder.
+  // It has to be our worker: another Pages site on the same origin may have one over this folder.
   const ours = () => navigator.serviceWorker?.controller?.scriptURL === worker.href
   const ready = () => ours() && (packOnly || window.crossOriginIsolated)
   // A reload made to come back through the worker carries ?webcrafts-coi in its URL, and the param comes off
