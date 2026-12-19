@@ -7,17 +7,22 @@ import { join } from 'node:path'
 import { app, buildSite, page, release, tempDir } from '../helpers.mjs'
 import { withBrowser } from './helpers.mjs'
 
-// WordCraft's side of the contract (apps/wordcraft-web/src/host.rs): events on the canvas, and the commands
-// drafts.js runs, over a document that is plain text. Keys type into it, as they do into the real editor.
+// WordCraft's side of the contract (apps/wordcraft-web/src/host.rs): host mode only if the canvas says so when it
+// starts, events on the canvas, and the commands drafts.js runs, over a document that is plain text. Keys type into
+// it, as they do into the real editor.
 const appJs = `
 const canvas = document.getElementById('wordcraft_canvas')
+const hosted = canvas.dataset.host === 'page'
 const doc = { text: '', dirty: false, path: null, encrypted: false }
 const post = (kind, detail) => canvas.dispatchEvent(new CustomEvent('wordcraft:' + kind, { detail }))
 const setDirty = (dirty) => dirty !== doc.dirty && post('dirty', { dirty: (doc.dirty = dirty) })
 const bytes = () => new TextEncoder().encode(doc.text).buffer
 window.fake = {
   doc,
+  hosted,
   calls: [],
+  others: [], // other open documents, as view.switchWindows lists them
+  saveBeforeCopy: false, // the user saves while a copy is on its way
   // The user's Save: the bytes go to the page, and the document is clean.
   save() {
     post('save', { name: doc.path ?? 'Document1.docx', bytes: bytes(), saveAs: !doc.path })
@@ -34,19 +39,31 @@ window.wordcraft = {
   async execute(command, params) {
     fake.calls.push(command)
     if (command === 'file.info') return { dirty: doc.dirty, path: doc.path, encrypted: doc.encrypted }
-    if (command === 'file.save' && params.copy) return post('save', { name: params.path, bytes: bytes(), saveAs: false }), {}
+    if (command === 'file.save' && params.copy) {
+      if (fake.saveBeforeCopy) {
+        // The user's Save lands first, and the copy's bytes only once the page has dealt with it.
+        fake.save()
+        await new Promise((resolve) => setTimeout(resolve, 200))
+      }
+      post('save', { name: params.path, bytes: bytes(), saveAs: false })
+      return {}
+    }
+    if (command === 'view.switchWindows') return { documents: [{ active: true, dirty: doc.dirty }, ...fake.others] }
     if (command === 'file.newFromTemplate') {
-      doc.text = atob(params.data)
+      // WordCraft picks the reader by the name's extension.
+      doc.text = params.path.endsWith('.docx') ? atob(params.data) : 'garbled'
       doc.path = null
       setDirty(true)
       return {}
     }
-    if (command === 'ui.backstage') return {}
+    if (command === 'ui.backstage' || command === 'tools.detachTemplate') return {}
     throw new Error('unknown command ' + command)
   },
 }
-post('ready', { version: '1', appVersion: '0', file: false })
-post('dirty', { dirty: false })
+if (hosted) {
+  post('ready', { version: '1', appVersion: '0', file: false })
+  post('dirty', { dirty: false })
+}
 document.title = 'started'
 `
 
@@ -101,6 +118,7 @@ test('a page closed without saving leaves its copy, and the next visit recovers 
   await withBrowser(dist, async (browser, site) => {
     const context = await browser.newContext({ locale: 'es-ES' })
     const first = await open(context, site)
+    await first.evaluate(() => (fake.doc.path = 'Notas.txt')) // a text file: the copy is a .docx all the same
     await first.keyboard.type('hola')
     await first.waitForTimeout(2600)
     const [left] = await drafts(first)
@@ -108,9 +126,10 @@ test('a page closed without saving leaves its copy, and the next visit recovers 
 
     const next = await open(context, site)
     await next.waitForSelector('dialog.webcrafts-drafts[open]')
-    assert.deepEqual(await offered(next), ['Documento sin título'])
+    assert.deepEqual(await offered(next), ['Notas.txt'])
     await next.click('dialog.webcrafts-drafts .recover')
     await next.waitForFunction(() => fake.calls.includes('ui.backstage'))
+    assert.ok(await next.evaluate(() => fake.calls.includes('tools.detachTemplate')), 'the recovered document keeps no template reference')
     assert.deepEqual(await next.evaluate(() => [fake.doc.text, fake.doc.path, fake.doc.dirty]), ['hola', null, true])
     await next.waitForSelector('dialog.webcrafts-drafts', { state: 'detached' })
 
@@ -193,5 +212,53 @@ test('leaving with unsaved changes asks first, as WordCraft does on its own', { 
     )
     await tab.close({ runBeforeUnload: true })
     assert.equal(await asked, 'beforeunload')
+  })
+})
+
+test('a copy that arrives after the user saved is not kept, and a recovered copy goes once its document is saved', { timeout: 120_000 }, async () => {
+  await withBrowser(dist, async (browser, site) => {
+    const context = await browser.newContext({ acceptDownloads: true })
+    const tab = await open(context, site)
+    await tab.evaluate(() => (fake.saveBeforeCopy = true))
+    await tab.keyboard.type('saved')
+    await tab.waitForFunction(() => fake.calls.includes('file.save'), null, { timeout: 5000 })
+    await tab.waitForTimeout(300)
+    assert.deepEqual(await drafts(tab), [], 'a copy of work already saved would be offered back for nothing')
+
+    await tab.evaluate(() => (fake.saveBeforeCopy = false))
+    await tab.keyboard.type(' more')
+    await tab.waitForTimeout(2600)
+    await tab.close({ runBeforeUnload: false })
+    const next = await open(context, site)
+    await next.waitForSelector('dialog.webcrafts-drafts[open]')
+    await next.click('dialog.webcrafts-drafts .recover')
+    await next.waitForFunction(() => fake.calls.includes('ui.backstage'))
+    // Saved before this page kept a copy of its own: nothing is left to offer.
+    await next.evaluate(() => fake.save())
+    await next.waitForTimeout(300)
+    assert.deepEqual(await drafts(next), [])
+  })
+})
+
+test('the copy stays while another open document has unsaved changes', { timeout: 120_000 }, async () => {
+  await withBrowser(dist, async (browser, site) => {
+    const tab = await open(await browser.newContext({ acceptDownloads: true }), site)
+    await tab.keyboard.type('first')
+    await tab.waitForTimeout(2600)
+    await tab.evaluate(() => {
+      fake.others = [{ active: false, dirty: true }]
+      fake.save()
+    })
+    await tab.waitForTimeout(300)
+    assert.deepEqual((await drafts(tab)).map((d) => d.text), ['first'])
+  })
+})
+
+test('without the drafts script WordCraft starts in its normal mode (its own downloads and leave guard)', { timeout: 120_000 }, async () => {
+  await withBrowser(dist, async (browser, site) => {
+    const context = await browser.newContext()
+    await context.route('**/webcrafts-drafts.js', (route) => route.abort())
+    const tab = await open(context, site)
+    assert.equal(await tab.evaluate(() => fake.hosted), false)
   })
 })

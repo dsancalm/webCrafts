@@ -1,12 +1,15 @@
 // Drafts: copies of unsaved work kept in this browser, for an app that speaks the Craft web host contract
-// (WordCraft's apps/wordcraft-web/src/host.rs). The build puts data-host="page" on the app's canvas and this
-// script right after it (scripts/lib/install.mjs). While the document has unsaved changes, a copy goes to
+// (WordCraft's apps/wordcraft-web/src/host.rs). The build puts this script right after the app's canvas
+// (scripts/lib/install.mjs). While the document has unsaved changes, a copy goes to
 // IndexedDB 2 s after the last input, and at least every 10 s while the input goes on. If the page goes away
 // without saving (tab or browser closed, crash), the next visit offers the copies back. Saving the document,
 // or closing it without saving, deletes its copy; copies nobody comes back for go after 30 days.
 //
-// In host mode the app hands every save (and export) to the page instead of downloading it, and doesn't
-// guard leaving the page: both are done here, as the app does on its own.
+// In host mode (data-host="page" on the canvas) the app hands every save and export to the page instead of
+// downloading it, and doesn't guard leaving the page: both are done here, and this script turns host mode on only
+// once they are in place. If it doesn't run (not found, an error, a page that isn't https), the app starts in its
+// normal mode, with its own downloads and guard. It runs before the app's module script, which reads the
+// attribute when the app starts.
 ;(() => {
   const app = document.currentScript.dataset.app
   const canvas = document.getElementById(`${app}_canvas`)
@@ -34,6 +37,7 @@
       recover: 'Recover',
       discard: 'Discard',
       later: 'Not now',
+      failed: 'The copy could not be opened. It is kept; the browser console says why.',
     },
     es: {
       title: 'Trabajo sin guardar',
@@ -42,6 +46,7 @@
       recover: 'Recuperar',
       discard: 'Descartar',
       later: 'Ahora no',
+      failed: 'No se pudo abrir la copia. Sigue guardada; la consola del navegador dice por qué.',
     },
   }[lang === 'es' ? 'es' : 'en']
 
@@ -59,7 +64,11 @@
       tx.onerror = tx.onabort = () => reject(tx.error)
     })
   }
-  const remove = (id) => store('readwrite', (s) => s.delete(id)).catch((e) => console.warn('webcrafts drafts:', e))
+  const remove = (id) =>
+    store('readwrite', (s) => s.delete(id)).then(
+      () => true,
+      (e) => console.warn('webcrafts drafts:', e),
+    )
 
   const api = (command, params) => window[app].execute(command, params)
   let ready = false
@@ -70,6 +79,7 @@
   let again = false
   let name = null // the document's file name, for the list of copies
   let recovered = null // the copy this page recovered: it goes once this page has its own
+  let kept = false // whether this page has a copy in the store
 
   // An input while there are unsaved changes: a copy 2 s after the last one, or 10 s after the first not copied yet.
   function changed() {
@@ -107,6 +117,7 @@
   async function keep(bytes) {
     // Saved or closed meanwhile: that copy would bring back work the user is done with.
     if (!dirty) return
+    kept = true // before the write: a save meanwhile must delete what it writes
     try {
       await store('readwrite', (s) => s.put({ id: page, app, name, savedAt: Date.now(), bytes }))
       if (recovered) await remove(recovered)
@@ -129,13 +140,23 @@
     if (name === copyName) keep(bytes)
     else download(name, bytes)
   })
-  canvas.addEventListener(`${app}:dirty`, (e) => {
+  canvas.addEventListener(`${app}:dirty`, async (e) => {
     dirty = e.detail.dirty
     if (dirty) return changed()
     clearTimeout(timer)
     timer = 0
     firstChange = 0
+    if (!kept && !recovered) return
+    // The flag is the front document's: another open document may still have unsaved changes, and the copy may be
+    // of it. Then the copy stays.
+    try {
+      if ((await api('view.switchWindows', {})).documents.some((d) => d.dirty)) return
+    } catch (e) {
+      console.warn('webcrafts drafts:', e)
+    }
+    if (dirty) return
     remove(page)
+    kept = false
     // The recovered document was saved or closed before this page kept a copy of it.
     if (recovered) remove(recovered)
     recovered = null
@@ -145,9 +166,8 @@
     offer().catch((e) => console.warn('webcrafts drafts:', e))
   })
   for (const type of ['keydown', 'pointerup', 'paste', 'cut', 'drop', 'compositionend']) addEventListener(type, changed, true)
-  // Best effort: a hidden page may be closed without another chance.
-  document.addEventListener('visibilitychange', () => document.hidden && timer && snapshot())
   addEventListener('beforeunload', (e) => dirty && e.preventDefault())
+  canvas.dataset.host = 'page'
 
   // The copies other pages left behind: the ones under 30 days old are offered, the rest deleted.
   async function offer() {
@@ -192,16 +212,19 @@
       li.querySelector('.recover').onclick = async () => {
         dialog.close()
         try {
-          // A new document with no file, as the desktop app restores: Save asks where to keep it.
-          await api('file.newFromTemplate', { path: d.name ?? 'Document.docx', data: await base64(d.bytes), replaceBlank: true })
+          // A new document with no file, as the desktop app restores. The copy is a .docx whatever the document's
+          // own file was, and the app reads by the name's extension. The template the call attaches goes again.
+          await api('file.newFromTemplate', { path: 'Document.docx', data: await base64(d.bytes), replaceBlank: true })
+          await api('tools.detachTemplate', {})
           await api('ui.backstage', { value: false }) // out of File › Home, onto the document
           recovered = d.id
         } catch (e) {
           console.warn('webcrafts drafts: the copy could not be opened:', e)
+          alert(TEXT.failed)
         }
       }
       li.querySelector('.discard').onclick = async () => {
-        await remove(d.id)
+        if (!(await remove(d.id))) return
         li.remove()
         if (!list.children.length) dialog.close()
       }

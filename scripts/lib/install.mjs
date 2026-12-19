@@ -83,14 +83,13 @@ export function holdModules(html) {
   return html.replace(/<script\b([^>]*)\btype=(["']?)module\2(?=[\s/>])/gi, '<script$1type=$2text/x-webcrafts-module$2')
 }
 
-// Apps with drafts (apps.json `drafts`, Craft apps only) run in the Craft web host mode, data-host="page" on their
-// canvas, with webcrafts-drafts.js (site/drafts.js) right after it: it keeps copies of unsaved work in the browser.
-// The script listens on the canvas, so it has to run before the app starts.
+// Apps with drafts (apps.json `drafts`, Craft apps only) get webcrafts-drafts.js (site/drafts.js) right after their
+// canvas: it keeps copies of unsaved work in the browser, and puts the app in the Craft web host mode. It listens on
+// the canvas, so it has to run before the app starts.
 export function addDrafts(html, id) {
   const canvas = html.match(new RegExp(`<canvas\\b[^>]*\\bid=["']?${id}_canvas\\b[^>]*>\\s*</canvas>`, 'i'))
   if (!canvas) throw new Error(`drafts: the page has no <canvas id="${id}_canvas">`)
-  const tag = canvas[0].replace(/^<canvas\b/i, '<canvas data-host="page"')
-  return html.replace(canvas[0], () => `${tag}\n<script src="webcrafts-drafts.js" data-app="${id}"></script>`)
+  return html.replace(canvas[0], (tag) => `${tag}\n<script src="webcrafts-drafts.js" data-app="${id}"></script>`)
 }
 
 export function patchPage(html, { iconFile, isolated, names = new Set(), drafts }) {
