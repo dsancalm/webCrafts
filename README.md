@@ -33,8 +33,9 @@ varios abiertos en la misma pestaña, solo se copia el que tienes delante, y la 
 siga sin guardar.
 
 Hay que saber tres cosas. En modo anfitrión, Guardar siempre descarga el archivo: en Chrome y Edge ya no sale
-el diálogo del navegador para elegir dónde guardarlo. Todas las apps de esta web comparten dirección, así que
-cualquiera de ellas podría leer esas copias. Y Safari borra estos datos si pasas 7 días sin entrar en la web.
+el diálogo del navegador para elegir dónde guardarlo. Las copias son del dominio entero (`<usuario>.github.io`),
+así que cualquier app de esta web, o cualquier otra web de GitHub Pages de la misma cuenta, podría leerlas, y el
+botón «Borrar datos» del panel no las borra. Y Safari borra estos datos si pasas 7 días sin entrar en la web.
 
 ## Licencia
 

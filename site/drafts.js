@@ -215,9 +215,9 @@
           // A new document with no file, as the desktop app restores. The copy is a .docx whatever the document's
           // own file was, and the app reads by the name's extension. The template the call attaches goes again.
           await api('file.newFromTemplate', { path: 'Document.docx', data: await base64(d.bytes), replaceBlank: true })
+          recovered = d.id
           await api('tools.detachTemplate', {})
           await api('ui.backstage', { value: false }) // out of File › Home, onto the document
-          recovered = d.id
         } catch (e) {
           console.warn('webcrafts drafts: the copy could not be opened:', e)
           alert(TEXT.failed)
