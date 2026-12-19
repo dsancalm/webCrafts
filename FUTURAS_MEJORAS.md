@@ -1,128 +1,125 @@
-# Futuras mejoras: compilar las apps optimizadas para velocidad
+# Futuras mejoras: compilar las apps para que vayan más rápido
 
-Hoy webCrafts sirve el zip web oficial de la release de cada app que fija versions.lock.json. Este documento
-explica qué se podría ganar compilando las apps nosotros mismos, cómo lo hace el sitio original
+Ahora webCrafts sirve el zip web oficial de la release de cada app que marca versions.lock.json. Aquí va lo
+que ganaríamos compilando las apps nosotros, cómo lo hace la web original
 ([playground.daijro.dev](https://playground.daijro.dev/), repositorio
 [daijro/openplayground](https://github.com/daijro/openplayground)) y los pasos para hacerlo aquí.
 
-## Contexto: qué publican las apps
+## Qué publican las apps
 
-Las apps están escritas en Rust y se compilan a WebAssembly (un archivo `.wasm`, el programa que ejecuta
-el navegador). Al preparar su versión web, cada proyecto pasa ese `.wasm` por `wasm-opt -Oz`, que
-**optimiza para tamaño**: el archivo descarga antes, pero el código se ejecuta algo más despacio.
+Las apps están hechas en Rust y se compilan a WebAssembly (un archivo `.wasm`, que es el programa que
+ejecuta el navegador). Cuando preparan la versión web, todos los proyectos pasan ese `.wasm` por
+`wasm-opt -Oz`, que optimiza para tamaño: el archivo baja antes, pero el código va algo más lento.
 
-Comprobado en el `index.html` de PhotoCraft, VectorCraft, WordCraft, GridCraft, CADCraft y SolidCraft
+Se ve en el `index.html` de PhotoCraft, VectorCraft, WordCraft, GridCraft, CADCraft y SolidCraft
 (`data-wasm-opt="z"`). Además, Rust no activa por defecto las instrucciones SIMD de WebAssembly.
 
 ## Por qué merecería la pena
 
-- **Fluidez.** Las apps de foto, vídeo, efectos y audio pasan mucho tiempo en bucles numéricos (filtros,
-  mezcla de capas, decodificación, renderizado por CPU). Ahí es donde más ayudan SIMD y una optimización
-  orientada a velocidad.
-- **Arreglos sin esperar a cada proyecto.** Con el código en nuestras manos se pueden aplicar parches en vez
-  de saltarse releases rotas (`skipTags` en `apps.json`, como hizo DeckCraft con su v0.8.0).
-- **Integración con el sitio.** Por ejemplo, que todas las apps sigan el tema claro u oscuro del sistema.
+- Las apps de foto, vídeo, efectos y audio se pasan mucho tiempo en bucles numéricos (filtros, mezcla de
+  capas, decodificación, renderizado por CPU). Ahí es donde más ayudan SIMD y optimizar para velocidad.
+- Con el código en nuestras manos podemos parchear un fallo en vez de saltarnos la release rota
+  (`skipTags` en `apps.json`, como pasó con la v0.8.0 de DeckCraft), sin esperar a que lo arregle el proyecto.
+- Las apps se podrían integrar mejor con la web, por ejemplo para que todas sigan el tema claro u oscuro
+  del sistema.
 
-La ganancia real **no está medida**; el primer paso del plan es medirla.
+La ganancia real no está medida. Lo primero del plan es medirla.
 
 ## Lo que cuesta
 
-- **Tiempo de compilación.** Son apps Rust grandes: cuenta con decenas de minutos por app y canal. En
-  GitHub Actions es gratis para repositorios públicos, con un límite de 6 h por job.
-- **Mantenimiento.** Cada proyecto usa su propia versión de Trunk, wasm-bindgen y su propio script de
-  empaquetado (PhotoCraft trocea el `.wasm` en partes; Lemon Studio tiene su propio script de build). Los
-  parches se rompen cuando cambia el código de cada proyecto.
-- **Tamaño.** `-O3` y SIMD producen `.wasm` más grandes. GitHub Pages admite como mucho 1 GB por sitio
-  (en diciembre de 2026 las apps sin comprimir ya pasaban de 1,3 GB); el build ya las empaqueta (sección 4).
+- Compilar lleva tiempo. Son apps Rust grandes: cuenta con decenas de minutos por app y canal. En GitHub
+  Actions es gratis para repositorios públicos, con un límite de 6 h por job.
+- Hay que mantener las recetas. Cada proyecto usa su propia versión de Trunk y wasm-bindgen y su propio script de
+  empaquetado (PhotoCraft trocea el `.wasm` en partes y Lemon Studio tiene su propio script de build). Los
+  parches se rompen cuando cambia el código del proyecto.
+- Ocupa más. `-O3` y SIMD dan `.wasm` más grandes. GitHub Pages admite 1 GB por sitio como mucho (en
+  diciembre de 2026 las apps sin comprimir ya pasaban de 1,3 GB). El build ya las empaqueta (paso 4).
 
 ## Cómo lo hace el original
 
-Descripción del enfoque, escrita a partir de su repositorio. **Ese repositorio no tiene licencia:** se puede
-estudiar, pero su código no se puede copiar; hay que reimplementarlo.
+Sacado de leer su repositorio. Ese repositorio no tiene licencia: se puede estudiar, pero su código no
+se puede copiar y hay que escribirlo de nuevo.
 
-1. **Compila cada app desde el código fuente** en GitHub Actions, para dos canales: el tag de la última
-   release y el último commit de la rama principal (el interruptor «Use latest commits» de su panel).
-2. **Activa SIMD** (`simd128`) añadiendo un `.cargo/config.toml` con
-   `rustflags = ["-Ctarget-feature=+simd128"]` al proyecto antes de compilar.
-3. **Optimiza para velocidad:** desactiva el `wasm-opt` que el `index.html` de cada proyecto pide a Trunk
-   (el `-Oz`) y luego pasa su propio `wasm-opt -O3` sobre el resultado, habilitando las mismas features
-   del módulo (`--enable-simd`, `--enable-bulk-memory`, etc.).
-4. **Aplica parches por app**: ficheros de reglas «buscar este código e insertar este otro» más algunos
-   diffs. Con ellos conecta las apps a su explorador de archivos y a la colaboración en tiempo real, hace
-   que sigan el tema del sistema y corrige fallos (incluido el de DeckCraft).
-5. **Mejoras de rendimiento en tiempo de ejecución**, parte en parches y parte en un script que inyecta en
-   cada página:
+1. Compila cada app desde el código fuente en GitHub Actions, para dos canales: el tag de la última release y
+   el último commit de la rama principal (el interruptor «Use latest commits» de su panel).
+2. Activa SIMD (`simd128`) metiendo en el proyecto un `.cargo/config.toml` con
+   `rustflags = ["-Ctarget-feature=+simd128"]` antes de compilar.
+3. Optimiza para velocidad: quita el `wasm-opt` que el `index.html` de cada proyecto le pide a Trunk (el
+   `-Oz`) y luego pasa su propio `wasm-opt -O3` sobre el resultado, con las mismas features del módulo
+   (`--enable-simd`, `--enable-bulk-memory`, etc.).
+4. Parchea cada app con ficheros de reglas del tipo «busca este código y mete este otro», más algunos diffs.
+   Así conecta las apps a su explorador de archivos y a la colaboración en tiempo real, hace que sigan el
+   tema del sistema y corrige fallos (el de DeckCraft también).
+5. Mejora el rendimiento en ejecución, en parte con parches y en parte con un script que mete en cada página:
    - compila los shaders en segundo plano para que la app no se congele;
-   - dibuja los visores en la GPU de la propia página en lugar de en workers;
-   - en vídeo, copia los fotogramas a la GPU directamente en YUV y descarta los que llegan tarde;
-   - en LightCraft y LightCraft Classic, precarga las fotos vecinas en workers.
-6. **Comprime los `.wasm` con gzip** y un script de la página los descomprime en el navegador
-   (`DecompressionStream`). Lo necesita porque su hosting (Cloudflare) no admite archivos de más de 25 MiB.
-7. **Publica cada build como asset** de una release llamada `builds` en su propio repositorio. Al montar
-   el sitio usa la build propia si existe para esa versión; si no existe o falló, sirve la release oficial.
-8. Lo ejecuta todo **cada 15 minutos** para recoger releases y commits nuevos.
+   - dibuja los visores en la GPU de la propia página en vez de en workers;
+   - en vídeo, copia los fotogramas a la GPU directamente en YUV y tira los que llegan tarde;
+   - en LightCraft y LightCraft Classic, precarga las fotos de al lado en workers.
+6. Comprime los `.wasm` con gzip y un script de la página los descomprime en el navegador
+   (`DecompressionStream`). Le hace falta porque su hosting (Cloudflare) no acepta archivos de más de 25 MiB.
+7. Sube cada build como asset de una release llamada `builds` en su propio repositorio. Al montar la web usa
+   su build si existe para esa versión. Si no existe o falló, sirve la release oficial.
+8. Lo lanza todo cada 15 minutos para pillar releases y commits nuevos.
 
 ## Pasos para hacerlo en webCrafts
 
-### 0. Medir antes de invertir
+### 0. Medir antes de meterse en esto
 
-Compilar a mano 2 o 3 apps (PhotoCraft, FilmCraft, LightCraft) con SIMD y `-O3` y compararlas con la
-release oficial: tiempo de carga, tiempo de aplicar un filtro pesado y fotogramas por segundo en la
-reproducción. Si la mejora no se nota, no merece el coste de mantenimiento.
+Compilar a mano 2 o 3 apps (PhotoCraft, FilmCraft, LightCraft) con SIMD y `-O3` y compararlas con la release
+oficial: tiempo de carga, lo que tarda en aplicar un filtro pesado y fotogramas por segundo al reproducir. Si no se
+nota, no compensa lo que cuesta mantenerlo.
 
 ### 1. Recetas de compilación en `apps.json`
 
-Añadir a cada app un bloque opcional `build` con lo que cambia entre proyectos:
+Meter en cada app un bloque `build` opcional con lo que cambia de un proyecto a otro:
 
 - carpeta de la app web dentro del repo;
 - comando de build (Trunk o el script del proyecto);
-- versiones de Trunk y wasm-bindgen: la de wasm-bindgen debe coincidir exactamente con la de su
-  `Cargo.lock`;
+- versiones de Trunk y wasm-bindgen (la de wasm-bindgen tiene que ser exactamente la de su `Cargo.lock`);
 - pasos de empaquetado especiales (PhotoCraft trocea el `.wasm`).
 
-Las apps sin bloque `build` siguen usando la release oficial.
+Las apps sin bloque `build` siguen con la release oficial.
 
-### 2. Workflow nuevo `build-apps.yml`, separado del de Pages
+### 2. Un workflow nuevo, `build-apps.yml`, aparte del de Pages
 
-- Una matriz con una entrada por app que tenga receta, para que se compilen en paralelo.
+- Una matriz con una entrada por cada app que tenga receta, para compilarlas en paralelo.
 - Instalar Rust estable con el target `wasm32-unknown-unknown`, Trunk, `wasm-bindgen-cli` y `binaryen`
-  (`wasm-opt`), y cachear Cargo (por ejemplo con `Swatinem/rust-cache`) para que las recompilaciones
-  sean incrementales.
-- Descargar el código del proyecto en el tag que tiene en `versions.lock.json` (o su `pin`).
-- Activar SIMD con `RUSTFLAGS="-C target-feature=+simd128"` o un `.cargo/config.toml`, sin pisar los
+  (`wasm-opt`), y cachear Cargo (por ejemplo con `Swatinem/rust-cache`) para que las recompilaciones sean
+  incrementales.
+- Bajar el código del proyecto en el tag que tiene en `versions.lock.json` (o en su `pin`).
+- Activar SIMD con `RUSTFLAGS="-C target-feature=+simd128"` o con un `.cargo/config.toml`, sin pisar los
   flags que ya tenga el proyecto.
-- Compilar con el `wasm-opt` de Trunk desactivado (`data-wasm-opt="0"` en su `index.html`) y después
-  ejecutar `wasm-opt -O3` con las features del módulo.
-- Empaquetar el resultado como `<id>-<tag>-<hash>.zip` y subirlo a una release `builds` de este
-  repositorio con `gh release upload`. Si una app falla, el job falla solo para esa app.
+- Compilar con el `wasm-opt` de Trunk apagado (`data-wasm-opt="0"` en su `index.html`) y después pasar
+  `wasm-opt -O3` con las features del módulo.
+- Empaquetar el resultado como `<id>-<tag>-<hash>.zip` y subirlo a una release `builds` de este repositorio
+  con `gh release upload`. Si una app falla, el job falla solo para esa app.
 
-### 3. Usar las builds propias en `scripts/build.mjs`
+### 3. Usar nuestras builds en `scripts/build.mjs`
 
-Para cada app: si existe en la release `builds` un zip para el tag que toca, instalar ese; si no, la
-release oficial como ahora. El panel podría marcar qué apps van optimizadas.
+Para cada app: si en la release `builds` hay un zip para el tag que toca, se instala ese. Si no, la release
+oficial como ahora. El panel podría marcar qué apps van optimizadas.
 
 ### 4. Servir los `.wasm` comprimidos
 
-**Hecho (diciembre de 2026):** el build empaqueta las apps más grandes cuando el sitio no cabe en el
-presupuesto (`packApp` en `scripts/lib/install.mjs`): guarda sus archivos grandes como `.gz` y el service
-worker de la carpeta de cada app (`site/coi-sw.js`) los sirve descomprimidos, también a workers.
+Hecho en diciembre de 2026. Cuando el sitio no cabe en el presupuesto, el build empaqueta las apps más grandes (`packApp` en
+`scripts/lib/install.mjs`): guarda sus archivos grandes como `.gz` y el service worker de la carpeta de cada
+app (`site/coi-sw.js`) los sirve descomprimidos, también a los workers.
 
-Pendiente: las apps con service worker propio (EffectCraft y SolidCraft tienen `sw.js`) no se pueden
-empaquetar.
+Falta: las apps con service worker propio (EffectCraft y SolidCraft tienen `sw.js`) no se pueden empaquetar.
 
 ### 5. Parches (opcional)
 
-Una carpeta `patches/<id>/` con diffs que se aplican con `git apply` antes de compilar. Si un parche no se
-aplica (porque el proyecto cambió), se compila sin él o se usa la release oficial, sin romper el resto.
+Una carpeta `patches/<id>/` con diffs que se aplican con `git apply` antes de compilar. Si un parche no
+entra porque el proyecto ha cambiado, se compila sin él o se usa la release oficial, sin romper el resto.
 
-### 6. Verificar
+### 6. Comprobar
 
-- Ampliar el smoke test actual para que compruebe también las builds propias.
-- Repetir las mediciones del paso 0 sobre el sitio publicado.
+- Ampliar el smoke test para que pruebe también nuestras builds.
+- Repetir las mediciones del paso 0 en la web publicada.
 
 ## Otras mejoras posibles
 
-- **Canal de últimos commits:** con el pipeline de compilación anterior, compilar también la rama
-  principal de cada app y publicarla en `/head/<id>/` con un interruptor en el panel.
-- **Explorador de archivos en el navegador**, guardando los documentos en el almacenamiento del navegador
-  (OPFS), como el original. Solo funcionaría en las apps que lo soporten o se parcheen para usarlo.
+- Un canal de últimos commits: con lo anterior montado, compilar también la rama principal de cada app y
+  publicarla en `/head/<id>/`, con un interruptor en el panel.
+- Un explorador de archivos en el navegador que guarde los documentos en el almacenamiento del navegador
+  (OPFS), como hace el original. Solo valdría para las apps que lo soporten o que se parcheen para usarlo.

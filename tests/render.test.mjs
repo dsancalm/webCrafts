@@ -59,6 +59,6 @@ test('the clear-data dialog knows every app, and says what it keeps', () => {
   assert.match(html, /<dialog class="reset"[^>]* data-apps="ready hosted none broken"/)
   assert.match(html, /<span class="l-es">Borrar<\/span>/)
   // it only clears what is under the site's folder, and says what it keeps
-  assert.match(html, /<span class="l-es">Se conservan las bases de datos/)
+  assert.match(html, /<span class="l-es">No se tocan las bases de datos/)
   assert.ok(!/class="shared"/.test(html))
 })
