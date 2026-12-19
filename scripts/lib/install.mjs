@@ -83,8 +83,18 @@ export function holdModules(html) {
   return html.replace(/<script\b([^>]*)\btype=(["']?)module\2(?=[\s/>])/gi, '<script$1type=$2text/x-webcrafts-module$2')
 }
 
-export function patchPage(html, { iconFile, isolated, names = new Set() }) {
+// Apps with drafts (apps.json `drafts`, Craft apps only) get webcrafts-drafts.js (site/drafts.js) right after their
+// canvas: it keeps copies of unsaved work in the browser, and puts the app in the Craft web host mode. It listens on
+// the canvas, so it has to run before the app starts.
+export function addDrafts(html, id) {
+  const canvas = html.match(new RegExp(`<canvas\\b[^>]*\\bid=["']?${id}_canvas\\b[^>]*>\\s*</canvas>`, 'i'))
+  if (!canvas) throw new Error(`drafts: the page has no <canvas id="${id}_canvas">`)
+  return html.replace(canvas[0], (tag) => `${tag}\n<script src="webcrafts-drafts.js" data-app="${id}"></script>`)
+}
+
+export function patchPage(html, { iconFile, isolated, names = new Set(), drafts }) {
   let out = relativize(html, names)
+  if (drafts) out = addDrafts(out, drafts)
   let head = ''
   if (iconFile && !/<link\b[^>]*\brel=["']?(shortcut )?icon\b/i.test(out)) head += `\n<link rel="icon" href="${iconFile}">`
   if (isolated) {
@@ -198,10 +208,11 @@ export function installZip(zip, dest, { app, iconPath, siteDir }) {
       cpSync(iconPath, join(root, iconFile))
     }
     if (app.isolated) writeWorker(root, siteDir, { isolate: true })
+    if (app.drafts) cpSync(join(siteDir, 'drafts.js'), join(root, 'webcrafts-drafts.js'))
     const ownWorker = hasOwnWorker(root)
     const page = join(root, 'index.html')
     const names = new Set(readdirSync(root))
-    writeFileSync(page, patchPage(readFileSync(page, 'utf8'), { iconFile, isolated: app.isolated, names }))
+    writeFileSync(page, patchPage(readFileSync(page, 'utf8'), { iconFile, isolated: app.isolated, names, drafts: app.drafts && app.id }))
     rmSync(dest, { recursive: true, force: true })
     renameSync(root, dest)
     const files = walk(dest)
