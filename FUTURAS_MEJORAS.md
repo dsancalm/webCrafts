@@ -11,7 +11,7 @@ Las apps están hechas en Rust y se compilan a WebAssembly (un archivo `.wasm`, 
 ejecuta el navegador). Cuando preparan la versión web, todos los proyectos pasan ese `.wasm` por
 `wasm-opt -Oz`, que optimiza para tamaño: el archivo baja antes, pero el código va algo más lento.
 
-Lo he comprobado en el `index.html` de PhotoCraft, VectorCraft, WordCraft, GridCraft, CADCraft y SolidCraft
+Se ve en el `index.html` de PhotoCraft, VectorCraft, WordCraft, GridCraft, CADCraft y SolidCraft
 (`data-wasm-opt="z"`). Además, Rust no activa por defecto las instrucciones SIMD de WebAssembly.
 
 ## Por qué merecería la pena
@@ -29,7 +29,7 @@ La ganancia real no está medida. Lo primero del plan es medirla.
 
 - Compilar lleva tiempo. Son apps Rust grandes: cuenta con decenas de minutos por app y canal. En GitHub
   Actions es gratis para repositorios públicos, con un límite de 6 h por job.
-- Hay que mantenerlo. Cada proyecto usa su propia versión de Trunk y wasm-bindgen y su propio script de
+- Hay que mantener las recetas. Cada proyecto usa su propia versión de Trunk y wasm-bindgen y su propio script de
   empaquetado (PhotoCraft trocea el `.wasm` en partes y Lemon Studio tiene su propio script de build). Los
   parches se rompen cuando cambia el código del proyecto.
 - Ocupa más. `-O3` y SIMD dan `.wasm` más grandes. GitHub Pages admite 1 GB por sitio como mucho (en
@@ -37,8 +37,8 @@ La ganancia real no está medida. Lo primero del plan es medirla.
 
 ## Cómo lo hace el original
 
-Lo he sacado leyendo su repositorio. Ese repositorio no tiene licencia: se puede estudiar, pero su código no
-se puede copiar y hay que hacerlo de nuevo.
+Sacado de leer su repositorio. Ese repositorio no tiene licencia: se puede estudiar, pero su código no
+se puede copiar y hay que escribirlo de nuevo.
 
 1. Compila cada app desde el código fuente en GitHub Actions, para dos canales: el tag de la última release y
    el último commit de la rama principal (el interruptor «Use latest commits» de su panel).
@@ -63,10 +63,10 @@ se puede copiar y hay que hacerlo de nuevo.
 
 ## Pasos para hacerlo en webCrafts
 
-### 0. Medir antes de meterse
+### 0. Medir antes de meterse en esto
 
 Compilar a mano 2 o 3 apps (PhotoCraft, FilmCraft, LightCraft) con SIMD y `-O3` y compararlas con la release
-oficial: tiempo de carga, tiempo en aplicar un filtro pesado y fotogramas por segundo al reproducir. Si no se
+oficial: tiempo de carga, lo que tarda en aplicar un filtro pesado y fotogramas por segundo al reproducir. Si no se
 nota, no compensa lo que cuesta mantenerlo.
 
 ### 1. Recetas de compilación en `apps.json`
@@ -101,7 +101,7 @@ oficial como ahora. El panel podría marcar qué apps van optimizadas.
 
 ### 4. Servir los `.wasm` comprimidos
 
-Hecho en diciembre de 2026. Cuando el sitio no cabe, el build empaqueta las apps más grandes (`packApp` en
+Hecho en diciembre de 2026. Cuando el sitio no cabe en el presupuesto, el build empaqueta las apps más grandes (`packApp` en
 `scripts/lib/install.mjs`): guarda sus archivos grandes como `.gz` y el service worker de la carpeta de cada
 app (`site/coi-sw.js`) los sirve descomprimidos, también a los workers.
 
@@ -115,7 +115,7 @@ entra porque el proyecto ha cambiado, se compila sin él o se usa la release ofi
 ### 6. Comprobar
 
 - Ampliar el smoke test para que pruebe también nuestras builds.
-- Repetir las medidas del paso 0 en la web publicada.
+- Repetir las mediciones del paso 0 en la web publicada.
 
 ## Otras mejoras posibles
 

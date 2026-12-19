@@ -128,14 +128,14 @@ export function renderDashboard({ catalog, results, builtAt, siteRepo }) {
   <footer class="wrap foot">
     <div class="foot-inner">
     <p>${t(
-      'Each app is the official web build from a GitHub release of its project, with only the changes needed to serve it from this site. They run much better in a browser with hardware acceleration (WebGPU or WebGL 2).',
-      'Cada app es la versión web oficial de una release de su proyecto en GitHub, con los ajustes justos para servirla desde esta web. Van mucho mejor en un navegador con aceleración por hardware (WebGPU o WebGL 2).',
+      'Each app is the official web build from a GitHub release of its project, with only the changes needed to serve it from this site. A browser with hardware acceleration (WebGPU or WebGL 2) is strongly recommended.',
+      'Cada app es la versión web oficial de una release de su proyecto en GitHub, con los ajustes justos para servirla desde esta web. Conviene mucho usar un navegador con aceleración por hardware (WebGPU o WebGL 2).',
     )}</p>
     <p>${t('Built', 'Generado el')} <time datetime="${esc(builtAt)}">${formatDate(builtAt)}</time>${
-      source ? ` · <a href="${esc(source)}">${t('Source of this site', 'Código de este sitio')}</a>` : ''
+      source ? ` · <a href="${esc(source)}">${t('Source of this site', 'Código de esta web')}</a>` : ''
     } · ${t('Inspired by', 'Inspirado en')} <a href="https://playground.daijro.dev/">playground.daijro.dev</a></p>
     <p class="legal">${t(
-      "We're not affiliated with Adobe, Microsoft, Autodesk, Avid, Image-Line or Figma, and they don't endorse or sponsor this site. Product names are trademarks of their owners and only appear to say which product each open-source project replaces.",
+      "We're not affiliated with Adobe, Microsoft, Autodesk, Avid, Image-Line or Figma, and they don't endorse or sponsor this site. Product names are trademarks of their owners and only appear to say which product each open-source project is an alternative to.",
       'No tenemos relación con Adobe, Microsoft, Autodesk, Avid, Image-Line ni Figma, y no nos respaldan ni patrocinan. Los nombres de producto son marcas de sus dueños y solo aparecen para decir a qué producto sustituye cada proyecto de código abierto.',
     )}</p>
     </div>

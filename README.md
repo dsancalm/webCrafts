@@ -14,10 +14,10 @@ la ejecución dice por qué. Para quedarte en una versión concreta de una app, 
 entrada de `apps.json`. La prueba en Chrome del despliegue (`smoke.mjs`) sigue ahí como última red: si una
 app falla, sale en el resumen y en las capturas, pero no frena el despliegue de las demás.
 
-GitHub Pages admite sitios de 1 GB como mucho y las apps juntas pesan más. Cuando no cabe, el build empaqueta
+GitHub Pages admite sitios de 1 GB como mucho y las apps juntas pesan más. Cuando la web no cabe, el build empaqueta
 apps: guarda sus archivos grandes comprimidos con gzip (`archivo.gz`) y un service worker en la carpeta de la
 app se los da al navegador ya descomprimidos. La primera vez que abres una app empaquetada, la página se
-recarga una vez para que el service worker tome el control. Si ni empaquetándolas todas cabe, la más grande
+recarga una vez para que el service worker tome el control. Si ni empaquetándolas todas cabe la web, la más grande
 de las que tienen copia alojada (`external`) pasa a ser un enlace a esa copia, y si ninguna la tiene, se deja
 fuera la más grande. Después solo se empaquetan las apps que hagan falta para caber. Una app con service
 worker propio no se puede empaquetar, y en un navegador sin service workers (algunos modos privados) las
