@@ -112,7 +112,7 @@ function search() {
     for (const jump of jumps) jump.hidden = document.querySelector(jump.hash).hidden
     // The results start at the top of the list, which the page may be scrolled past.
     apps.classList.toggle('searching', words.length > 0)
-    if (words.length && apps.getBoundingClientRect().top < 0) apps.scrollIntoView({ behavior: 'instant' })
+    if (words.length && apps.getBoundingClientRect().top < filter.getBoundingClientRect().bottom) apps.scrollIntoView({ behavior: 'instant' })
   })
   const count = cards.filter((c) => !c.hidden).length
   empty.hidden = count > 0

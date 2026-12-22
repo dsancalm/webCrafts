@@ -63,6 +63,15 @@ test('the dashboard: search, wall of icons and reduced motion', { timeout: 60_00
     await tab.click('.switch')
     assert.equal(await tab.evaluate(() => scrollY), y)
 
+    // Searching from there brings the results into view, below the bar.
+    for (const [query, first] of [['photo', '.card'], ['nothing like this', '.empty p']]) {
+      await tab.evaluate(() => scrollBy({ top: 120, behavior: 'instant' }))
+      await tab.fill('#filter', query)
+      const [top, bar] = await tab.evaluate((s) => [s, '.bar'].map((x) => document.querySelector(x).getBoundingClientRect()).map((r, i) => (i ? r.bottom : r.top)), first)
+      assert.ok(top >= bar, `${first} at ${top}, under the bar, which ends at ${bar}`)
+    }
+    await tab.click('.clear-search')
+
     // The arrow is part of the card's link.
     await tab.evaluate(() => scrollTo(0, 0))
     await tab.locator('.card').first().scrollIntoViewIfNeeded()

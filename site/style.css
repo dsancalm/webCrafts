@@ -202,7 +202,7 @@ h1 {
 /* List */
 /* What a link or the keyboard brings into view stops below the bar. (Not scroll-padding: using the bar itself
    would then scroll the page.) */
-.group, .card, .card a { scroll-margin-top: 88px; }
+#apps, .group, .card, .card a { scroll-margin-top: 88px; }
 #apps.searching { min-height: 100vh; }
 .group { margin: 0 0 56px; }
 .group h2 { margin: 0 0 16px; font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em; }
