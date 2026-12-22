@@ -6,6 +6,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, statSync, symlinkSync, 
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { addDrafts, clean, discardPack, dropPreloads, holdModules, injectEarly, installZip, loadedEarly, packApp, packFiles, patchPage, relativize } from '../scripts/lib/install.mjs'
+import { loadCatalog } from '../scripts/lib/catalog.mjs'
 import { makeZip, tempDir } from './helpers.mjs'
 
 const site = join(import.meta.dirname, '..', 'site')
@@ -105,8 +106,20 @@ test('installZip ships the drafts script with the apps that keep drafts', () => 
   installZip(zip, join(out, 'wordcraft'), { app: { id: 'wordcraft', drafts: true }, siteDir: site })
   assert.equal(readFileSync(join(out, 'wordcraft', 'webcrafts-drafts.js'), 'utf8'), readFileSync(join(site, 'drafts.js'), 'utf8'))
   assert.match(readFileSync(join(out, 'wordcraft', 'index.html'), 'utf8'), /<script src="webcrafts-drafts\.js" data-app="wordcraft">/)
+  // With recent files only, in the head: nothing of the page is needed, and Lemon Studio's has no canvas.
+  installZip(makeZip({ 'index.html': '<html><head></head><body></body></html>' }), join(out, 'recents'), { app: { id: 'lemon-studio', recents: true }, siteDir: site })
+  assert.ok(existsSync(join(out, 'recents', 'webcrafts-drafts.js')))
+  assert.match(readFileSync(join(out, 'recents', 'index.html'), 'utf8'), /<head>\n<script src="webcrafts-drafts\.js" data-app="lemon-studio"><\/script>/)
   installZip(zip, join(out, 'plain'), { app: { id: 'plain' }, siteDir: site })
   assert.ok(!existsSync(join(out, 'plain', 'webcrafts-drafts.js')))
+})
+
+test("the drafts script knows every app the catalog gives it to, and can copy the documents of those with drafts", () => {
+  const source = readFileSync(join(site, 'drafts.js'), 'utf8').match(/const CRAFTS = (\{[\s\S]*?\n  \})\n/)[1]
+  const crafts = new Function(`return ${source}`)()
+  const { apps } = loadCatalog(join(site, '..', 'apps.json'))
+  const flagged = apps.filter((a) => a.drafts || a.recents)
+  assert.deepEqual(flagged.map((a) => [a.id, Boolean(a.drafts)]).sort(), Object.entries(crafts).map(([id, c]) => [id, Boolean(c.front)]).sort())
 })
 
 test('installZip flattens the top folder, patches the page and reports sizes', () => {
