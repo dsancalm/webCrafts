@@ -32,6 +32,7 @@ window.fake = {
   cancelled: 0,
   keyMeanwhile: null, // a key pressed while the page is being told the app's state
   formats: [],
+  reserved: false, // the workbook has a password to modify
   save(name = book.title) {
     enter()
     post('save', { name, bytes: new TextEncoder().encode(cell).buffer })
@@ -62,7 +63,10 @@ window.gridcraft = {
   async execute(command, params) {
     enter()
     if (command === 'file.saveBytes') return fake.formats.push(params.format), { base64: btoa(cell) }
-    if (command === 'file.open') return void opened(params.name, atob(params.base64))
+    if (command === 'file.open') {
+      if (fake.reserved && !params.readOnly) throw new Error('reserved by its author')
+      return void opened(params.name, atob(params.base64))
+    }
     if (command === 'file.properties') return void setDirty(true)
     throw new Error('unknown command ' + command)
   },
@@ -212,8 +216,9 @@ test('a workbook with macros keeps them in its copy, and its format when it come
     assert.deepEqual(await first.evaluate(() => fake.formats), ['xlsm'], 'an .xlsx has no macros')
     await first.close({ runBeforeUnload: false })
     const next = await open(context, site)
+    await next.evaluate(() => (fake.reserved = true))
     await next.click(`${DIALOG} .recover`)
-    await next.waitForFunction(() => fake.book.dirty)
+    await next.waitForFunction(() => fake.book.dirty, null, { timeout: 3000 }) // also with a password to modify
     assert.equal(await next.evaluate(() => fake.book.title), 'Macros.xlsm')
   })
 })
@@ -350,6 +355,11 @@ test('switching windows with the recent files open does not cancel the pick', { 
     assert.deepEqual(await tab.evaluate(() => focuses), ['closed'], 'the app hears of it once it has its file')
     await tab.evaluate(() => dispatchEvent(new Event('focus')))
     assert.equal(await tab.evaluate(() => focuses.length), 2)
+    // With the browser's own picker the app hears it as always.
+    await tab.evaluate(() => fake.ask())
+    await Promise.all([tab.waitForEvent('filechooser', { timeout: 5000 }), tab.click(`${DIALOG} .other`)])
+    await tab.evaluate(() => dispatchEvent(new Event('focus')))
+    assert.ok((await tab.evaluate(() => focuses.length)) > 2)
   })
 })
 

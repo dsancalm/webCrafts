@@ -50,7 +50,8 @@ VectorCraft, PhotoCraft, DesignCraft, PdfCraft, SoundCraft, TextureCraft, Materi
 buscar en el equipo. De cada app se guardan sus 20 últimos documentos y otros 20 archivos de otros tipos. No se guardan
 las carpetas ni más de 20 archivos abiertos de golpe.
 
-VectorCraft no tiene borradores nuestros porque ya guarda sus propias copias cada 2 minutos. PhotoCraft, DesignCraft,
+VectorCraft no tiene borradores nuestros porque ya guarda sus propias copias cada 2 minutos, y las ofrece si
+vuelves cuando han pasado unos 6 minutos desde el cierre. PhotoCraft, DesignCraft,
 PdfCraft, SoundCraft, TextureCraft, MaterialCraft y Lemon Studio, porque no dan una copia del documento sin guardarlo.
 LightCraft, LightCraft Classic, FilmCraft, EffectCraft, FireCraft y MailCraft ya guardan su trabajo en el navegador
 ellas solas. NoteCraft y Paint.RS se quedan fuera: no piden los archivos al navegador de una forma que podamos guardar.

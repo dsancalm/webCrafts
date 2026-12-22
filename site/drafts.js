@@ -142,7 +142,8 @@
       // As .xlsm, which keeps the macros and doesn't bring up the .xlsx warning on Distinct Count fields at each copy.
       copy: async () => (await api('file.saveBytes', { format: 'xlsm' })).base64,
       recover: async (name, base64) => {
-        await api('file.open', { name: /\.xlsm$/i.test(name) ? name : `${stem(name)}.xlsx`, base64 })
+        // readOnly only counts for a workbook with a password to modify, which doesn't open without it.
+        await api('file.open', { name: /\.xlsm$/i.test(name) ? name : `${stem(name)}.xlsx`, base64, readOnly: true })
         await api('file.properties', {})
       },
     },
@@ -349,7 +350,7 @@
   // Documents that come from the computer: the apps' file picker is an <input>, in the page or not (offerRecents).
   // Not those of a folder, nor more than are kept: a package's hundreds of files would fill the storage for nothing.
   const keepPicked = (files) => {
-    if (!files || files.length > KEEP_FILES) return
+    if (!files || (app !== 'wordcraft' && files.length > KEEP_FILES)) return
     for (const f of files) {
       if (f.webkitRelativePath) continue
       keepFile(f.name, f)
