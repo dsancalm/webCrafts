@@ -5,6 +5,9 @@
 // without saving (tab or browser closed, crash), the next visit offers the copies back. Saving the document,
 // or closing it without saving, deletes its copy; copies nobody comes back for go after 30 days.
 //
+// Recent documents: the app lists by name the documents opened and saved, but on the web it has no files to read
+// them from. This script keeps their bytes in IndexedDB too, and opens them when the user picks one of that list.
+//
 // In host mode (data-host="page" on the canvas) the app hands every save and export to the page instead of
 // downloading it, and doesn't guard leaving the page: both are done here, and this script turns host mode on only
 // once they are in place. If it doesn't run (not found, an error, a page that isn't https), the app starts in its
@@ -15,7 +18,8 @@
   const canvas = document.getElementById(`${app}_canvas`)
   const PAUSE_MS = 2000
   const MAX_WAIT_MS = 10_000
-  const KEEP_MS = 30 * 24 * 3600 * 1000
+  const DAY_MS = 24 * 3600 * 1000
+  const KEEP_MS = 30 * DAY_MS
   // One copy per page: a reload is a new page, so the copy of the one before is offered back.
   const page = crypto.randomUUID()
   // The copy is a save under this name, which tells it apart from the user's own saves.
@@ -38,6 +42,7 @@
       discard: 'Discard',
       later: 'Not now',
       failed: 'The copy could not be opened. It is kept; the browser console says why.',
+      missing: (name) => `This browser has no copy of “${name}”. Open it from your computer with File › Open, and it will open from Recent next time.`,
     },
     es: {
       title: 'Trabajo sin guardar',
@@ -47,18 +52,21 @@
       discard: 'Descartar',
       later: 'Ahora no',
       failed: 'No se pudo abrir la copia. Sigue guardada; la consola del navegador dice por qué.',
+      missing: (name) => `Este navegador no tiene copia de «${name}». Ábrelo desde tu equipo con Archivo › Abrir y la próxima vez se abrirá desde Recientes.`,
     },
   }[lang === 'es' ? 'es' : 'en']
 
-  const db = new Promise((resolve, reject) => {
-    const open = indexedDB.open('webcrafts-drafts', 1)
-    open.onupgradeneeded = () => open.result.createObjectStore('drafts', { keyPath: 'id' })
-    open.onsuccess = () => resolve(open.result)
-    open.onerror = () => reject(open.error)
-  })
-  async function store(mode, fn) {
-    const tx = (await db).transaction('drafts', mode)
-    const request = fn(tx.objectStore('drafts'))
+  const openDb = (name) =>
+    new Promise((resolve, reject) => {
+      const open = indexedDB.open(`webcrafts-${name}`, 1)
+      open.onupgradeneeded = () => open.result.createObjectStore(name, { keyPath: 'id' })
+      open.onsuccess = () => resolve(open.result)
+      open.onerror = () => reject(open.error)
+    })
+  const dbs = { drafts: openDb('drafts'), files: openDb('files') }
+  async function store(mode, fn, name = 'drafts') {
+    const tx = (await dbs[name]).transaction(name, mode)
+    const request = fn(tx.objectStore(name))
     return new Promise((resolve, reject) => {
       tx.oncomplete = () => resolve(request.result)
       tx.onerror = tx.onabort = () => reject(tx.error)
@@ -137,8 +145,9 @@
 
   canvas.addEventListener(`${app}:save`, (e) => {
     const { name, bytes } = e.detail
-    if (name === copyName) keep(bytes)
-    else download(name, bytes)
+    if (name === copyName) return keep(bytes)
+    download(name, bytes)
+    keepFile(name, new Blob([bytes]))
   })
   canvas.addEventListener(`${app}:dirty`, async (e) => {
     dirty = e.detail.dirty
@@ -164,22 +173,74 @@
   canvas.addEventListener(`${app}:ready`, () => {
     ready = true
     offer().catch((e) => console.warn('webcrafts drafts:', e))
+    prune().catch((e) => console.warn('webcrafts drafts:', e))
   })
   for (const type of ['keydown', 'pointerup', 'paste', 'cut', 'drop', 'compositionend']) addEventListener(type, changed, true)
   addEventListener('beforeunload', (e) => dirty && e.preventDefault())
   canvas.dataset.host = 'page'
 
+  const fileId = (name) => `${app}/${name}`
+  // The types File › Open takes: exports to PDF or PNG, and the pictures and fonts picked, are never in Recent.
+  const DOCUMENT = /\.(do[ct][xm]?|odt|ott|fodt|rtf|txt|md|html?|mht|mhtml|tex|json|xml)$/i
+  function keepFile(name, blob) {
+    if (!DOCUMENT.test(name)) return
+    store('readwrite', (s) => s.put({ id: fileId(name), app, name, savedAt: Date.now(), blob }), 'files').catch((e) =>
+      console.warn('webcrafts drafts: the document was not kept for Recent:', e),
+    )
+  }
+  // Documents that come from the computer: the app's file picker is an <input> in the page.
+  const keepPicked = (files) => {
+    for (const f of files ?? []) keepFile(f.name, f)
+  }
+  addEventListener('change', (e) => keepPicked(e.target.files), true)
+  addEventListener('drop', (e) => keepPicked(e.dataTransfer?.files), true)
+
+  // A click on a recent document reaches the page only as the app's log line that it can't read the file.
+  // shortcut: tied to that line's text (WordCraft's frame.rs and io.rs); if it changes, Recent shows the app's own
+  // error again. Move to an event of the host contract if WordCraft adds one.
+  const warn = console.warn
+  console.warn = (...args) => {
+    warn.apply(console, args)
+    const name = /: (.+): \1: files are opened through the browser on the web$/.exec(args[0])?.[1]
+    if (name) openRecent(name).catch((e) => warn('webcrafts drafts:', e))
+  }
+
+  async function openRecent(name) {
+    // Unsaved work on it that another page left is newer than the saved file.
+    const drafts = (await leftBehind()).filter((d) => d.name === name)
+    if (drafts.length) show(drafts, () => openFile(name))
+    else await openFile(name)
+  }
+  async function openFile(name) {
+    const file = await store('readonly', (s) => s.get(fileId(name)), 'files')
+    if (!file) return alert(TEXT.missing(name))
+    canvas.dispatchEvent(new CustomEvent(`${app}:open`, { detail: { name, bytes: new Uint8Array(await file.blob.arrayBuffer()) } }))
+  }
+
+  // Deletes the documents no longer in Recent. A day of grace: the app lists a saved document only at its next command.
+  async function prune() {
+    const { recent } = (await window[app].uiInspect()).ui
+    for (const f of await store('readonly', (s) => s.getAll(), 'files'))
+      if (f.app === app && !recent.includes(f.name) && Date.now() - f.savedAt > DAY_MS) await store('readwrite', (s) => s.delete(f.id), 'files')
+  }
+
+  async function leftBehind() {
+    const held = new Set((await navigator.locks.query()).held.map((l) => l.name))
+    return (await store('readonly', (s) => s.getAll())).filter((d) => d.app === app && !held.has(lockOf(d.id)))
+  }
+
   // The copies other pages left behind: the ones under 30 days old are offered, the rest deleted.
   async function offer() {
-    const held = new Set((await navigator.locks.query()).held.map((l) => l.name))
-    const left = (await store('readonly', (s) => s.getAll())).filter((d) => d.app === app && !held.has(lockOf(d.id)))
+    const left = await leftBehind()
     const now = Date.now()
     for (const d of left) if (now - d.savedAt > KEEP_MS) await remove(d.id)
     const drafts = left.filter((d) => now - d.savedAt <= KEEP_MS).sort((a, b) => b.savedAt - a.savedAt)
     if (drafts.length) show(drafts)
   }
 
-  function show(drafts) {
+  // `without` runs if the dialog closes with nothing recovered.
+  function show(drafts, without) {
+    let recovering = false
     const dialog = document.createElement('dialog')
     dialog.className = 'webcrafts-drafts'
     dialog.innerHTML = `<style>
@@ -210,6 +271,7 @@
       li.querySelector('.discard').textContent = TEXT.discard
       // One per page: this page keeps a copy of its open document only, so the others wait for another visit.
       li.querySelector('.recover').onclick = async () => {
+        recovering = true
         dialog.close()
         try {
           // A new document with no file, as the desktop app restores. The copy is a .docx whatever the document's
@@ -230,7 +292,10 @@
       }
       list.append(li)
     }
-    dialog.addEventListener('close', () => dialog.remove())
+    dialog.addEventListener('close', () => {
+      dialog.remove()
+      if (!recovering) without?.()
+    })
     document.body.append(dialog)
     dialog.showModal()
   }

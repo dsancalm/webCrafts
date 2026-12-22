@@ -23,19 +23,36 @@ window.fake = {
   calls: [],
   others: [], // other open documents, as view.switchWindows lists them
   saveBeforeCopy: false, // the user saves while a copy is on its way
+  recent: JSON.parse(localStorage.getItem('fake-recent') ?? '[]'),
+  opened(name, text) {
+    Object.assign(doc, { text, path: name })
+    setDirty(false)
+    fake.listRecent()
+  },
+  listRecent() {
+    fake.recent = [doc.path, ...fake.recent.filter((r) => r !== doc.path)]
+    localStorage.setItem('fake-recent', JSON.stringify(fake.recent))
+  },
+  // A click on a document of the Recent list: the web build has no files to read, so it only logs why (frame.rs).
+  clickRecent(name) {
+    console.warn('[wordcraft_ui_egui::app::frame] ui-egui/src/app/frame.rs:21: ' + name + ': ' + name + ': files are opened through the browser on the web')
+  },
   // The user's Save: the bytes go to the page, and the document is clean.
   save() {
     post('save', { name: doc.path ?? 'Document1.docx', bytes: bytes(), saveAs: !doc.path })
     doc.path ??= 'Document1.docx'
     setDirty(false)
+    fake.listRecent()
   },
 }
+canvas.addEventListener('wordcraft:open', (e) => fake.opened(e.detail.name, new TextDecoder().decode(e.detail.bytes)))
 addEventListener('keydown', (e) => {
   if (e.key.length !== 1) return
   doc.text += e.key
   setDirty(true)
 })
 window.wordcraft = {
+  uiInspect: async () => ({ ui: { recent: fake.recent } }),
   async execute(command, params) {
     fake.calls.push(command)
     if (command === 'file.info') return { dirty: doc.dirty, path: doc.path, encrypted: doc.encrypted }
@@ -251,6 +268,129 @@ test('the copy stays while another open document has unsaved changes', { timeout
     })
     await tab.waitForTimeout(300)
     assert.deepEqual((await drafts(tab)).map((d) => d.text), ['first'])
+  })
+})
+
+// The names of the documents kept for the Recent list.
+const files = (tab) =>
+  tab.evaluate(
+    () =>
+      new Promise((resolve) => {
+        indexedDB.open('webcrafts-files').onsuccess = (e) => {
+          e.target.result.transaction('files').objectStore('files').getAll().onsuccess = (r) => resolve(r.target.result.map((f) => f.name))
+        }
+      }),
+  )
+
+test('a saved document opens from Recent on a later visit, as it was last saved', { timeout: 120_000 }, async () => {
+  await withBrowser(dist, async (browser, site) => {
+    const context = await browser.newContext({ acceptDownloads: true })
+    const first = await open(context, site)
+    await first.keyboard.type('one')
+    await first.evaluate(() => fake.save())
+    await first.keyboard.type(' two')
+    await first.evaluate(() => fake.save())
+    await first.waitForTimeout(300)
+    await first.close()
+
+    const next = await open(context, site)
+    await next.evaluate(() => fake.clickRecent('Document1.docx'))
+    await next.waitForFunction(() => fake.doc.path)
+    assert.deepEqual(await next.evaluate(() => [fake.doc.text, fake.doc.path, fake.doc.dirty]), ['one two', 'Document1.docx', false])
+  })
+})
+
+test('a document opened from the computer, picked or dropped, opens from Recent on a later visit', { timeout: 120_000 }, async () => {
+  await withBrowser(dist, async (browser, site) => {
+    const context = await browser.newContext()
+    const first = await open(context, site)
+    // WordCraft's file picker is an <input> it adds to the page.
+    await first.evaluate(() => document.body.append(Object.assign(document.createElement('input'), { type: 'file' })))
+    await first.setInputFiles('input[type=file]', { name: 'Picked.odt', mimeType: '', buffer: Buffer.from('picked') })
+    await first.evaluate(() => {
+      const dataTransfer = new DataTransfer()
+      dataTransfer.items.add(new File(['dropped'], 'Dropped.docx'))
+      dataTransfer.items.add(new File(['png'], 'Photo.png'))
+      document.getElementById('wordcraft_canvas').dispatchEvent(new DragEvent('drop', { bubbles: true, dataTransfer }))
+    })
+    await first.waitForTimeout(300)
+    assert.deepEqual((await files(first)).sort(), ['Dropped.docx', 'Picked.odt'], 'a picture goes into a document: it is never in Recent')
+    await first.close()
+
+    const next = await open(context, site)
+    for (const [name, text] of [['Picked.odt', 'picked'], ['Dropped.docx', 'dropped']]) {
+      await next.evaluate((name) => fake.clickRecent(name), name)
+      await next.waitForFunction((name) => fake.doc.path === name, name)
+      assert.equal(await next.evaluate(() => fake.doc.text), text)
+    }
+  })
+})
+
+test('a recent document with unsaved work offers that copy first, and opens as saved without it', { timeout: 120_000 }, async () => {
+  await withBrowser(dist, async (browser, site) => {
+    const context = await browser.newContext({ acceptDownloads: true })
+    const first = await open(context, site)
+    await first.keyboard.type('saved')
+    await first.evaluate(() => fake.save())
+    await first.keyboard.type(' and more')
+    await first.waitForTimeout(2600)
+    await first.close({ runBeforeUnload: false })
+
+    const next = await open(context, site)
+    await next.click('dialog.webcrafts-drafts .later')
+    await next.waitForSelector('dialog.webcrafts-drafts', { state: 'detached' })
+    await next.evaluate(() => fake.clickRecent('Document1.docx'))
+    await next.waitForSelector('dialog.webcrafts-drafts[open]')
+    assert.deepEqual(await offered(next), ['Document1.docx'], 'opening the older version unasked would hide the newer work')
+    await next.click('dialog.webcrafts-drafts .later')
+    await next.waitForFunction(() => fake.doc.path)
+    assert.equal(await next.evaluate(() => fake.doc.text), 'saved')
+
+    await next.evaluate(() => fake.clickRecent('Document1.docx'))
+    await next.click('dialog.webcrafts-drafts .recover')
+    await next.waitForFunction(() => fake.calls.includes('ui.backstage'))
+    await next.waitForTimeout(300)
+    assert.deepEqual(await next.evaluate(() => [fake.doc.text, fake.doc.dirty]), ['saved and more', true], 'the saved version does not open over the recovered one')
+  })
+})
+
+test('a recent document this browser has no copy of says so', { timeout: 120_000 }, async () => {
+  await withBrowser(dist, async (browser, site) => {
+    const tab = await open(await browser.newContext({ locale: 'es-ES' }), site)
+    const said = new Promise((resolve) =>
+      tab.once('dialog', (d) => {
+        resolve(d.message())
+        d.accept()
+      }),
+    )
+    await tab.evaluate(() => fake.clickRecent('Viejo.docx'))
+    assert.match(await said, /«Viejo\.docx».*Archivo › Abrir/)
+  })
+})
+
+test('a document taken off Recent loses its copy; the ones listed, or kept less than a day ago, stay', { timeout: 120_000 }, async () => {
+  await withBrowser(dist, async (browser, site) => {
+    const context = await browser.newContext()
+    const first = await open(context, site)
+    await first.evaluate(
+      () =>
+        new Promise((resolve) => {
+          localStorage.setItem('fake-recent', '["Listed.docx"]')
+          indexedDB.open('webcrafts-files').onsuccess = (e) => {
+            const tx = e.target.result.transaction('files', 'readwrite')
+            const put = (name, days) =>
+              tx.objectStore('files').put({ id: `wordcraft/${name}`, app: 'wordcraft', name, savedAt: Date.now() - days * 864e5, blob: new Blob(['x']) })
+            put('Listed.docx', 90)
+            put('Removed.docx', 2)
+            put('Just saved.docx', 0)
+            tx.oncomplete = () => resolve()
+          }
+        }),
+    )
+    await first.close()
+    const next = await open(context, site)
+    await next.waitForTimeout(500)
+    assert.deepEqual((await files(next)).sort(), ['Just saved.docx', 'Listed.docx'])
   })
 })
 

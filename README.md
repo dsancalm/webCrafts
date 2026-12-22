@@ -32,6 +32,13 @@ documento, al cerrarlo sin guardar o a los 30 días. Los documentos con contrase
 varios abiertos en la misma pestaña, solo se copia el que tienes delante, y la copia se queda mientras alguno
 siga sin guardar.
 
+La lista Recientes de WordCraft guarda solo los nombres, y en la web no puede leer los archivos de tu equipo.
+Por eso `site/drafts.js` guarda también en el navegador cada documento que abres o guardas, y al pulsarlo en
+Recientes lo abre tal como lo guardaste la última vez. Si tiene cambios sin guardar de otra visita, antes ofrece
+recuperarlos. Dos archivos con el mismo nombre comparten copia: queda el último. Si cambias el archivo
+con otro programa, ábrelo desde Archivo › Abrir, porque la copia no se entera. Al quitar un documento de
+Recientes, su copia se borra en la primera visita pasado un día desde que se guardó.
+
 Hay que saber tres cosas. En modo anfitrión, Guardar siempre descarga el archivo: en Chrome y Edge ya no sale
 el diálogo del navegador para elegir dónde guardarlo. Las copias son del dominio entero (`<usuario>.github.io`),
 así que cualquier app de esta web, o cualquier otra web de GitHub Pages de la misma cuenta, podría leerlas, y el
