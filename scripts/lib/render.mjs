@@ -73,7 +73,7 @@ const groupName = (group) =>
 
 function section(group, results) {
   return `
-      <section class="group" aria-labelledby="g-${esc(group.id)}">
+      <section class="group" id="s-${esc(group.id)}" aria-labelledby="g-${esc(group.id)}">
         <h2 id="g-${esc(group.id)}">${groupName(group)}</h2>
         <div class="grid">${group.apps.map((app) => card(app, results[app.id])).join('')}
         </div>
@@ -159,7 +159,7 @@ export function renderDashboard({ catalog, results, builtAt, siteRepo }) {
           <kbd>/</kbd>
         </label>
         <nav class="jump" aria-labelledby="jump-label"><span id="jump-label" class="visually-hidden">${t('Sections', 'Secciones')}</span>${catalog.groups
-          .map((g) => `<a href="#g-${esc(g.id)}">${groupName(g)}</a>`)
+          .map((g) => `<a href="#s-${esc(g.id)}">${groupName(g)}</a>`)
           .join('')}</nav>
         <label class="switch"><input type="checkbox" role="switch" id="naming"> ${t('Alternative naming', 'Nombres alternativos')}</label>
     </div>

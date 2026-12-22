@@ -75,6 +75,6 @@ test('the wall shows only apps that open, and keyboards and screen readers skip 
 })
 
 test('each section has a link that jumps to it', () => {
-  assert.match(html, /<a href="#g-g">/)
-  assert.match(html, /<h2 id="g-g">/)
+  assert.match(html, /<a href="#s-g">/)
+  assert.match(html, /<section class="group" id="s-g"/)
 })

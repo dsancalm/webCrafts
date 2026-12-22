@@ -46,7 +46,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; scrollbar-color: var(--edge) transparent; }
+html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--edge) transparent; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 body {
@@ -124,17 +124,18 @@ h1 {
 }
 .lead { margin: 0; max-width: 34em; color: var(--muted); font-size: 1.125rem; text-wrap: pretty; }
 
-.wall { position: relative; }
+.wall { position: relative; container-type: inline-size; }
 .tiles { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(8px, 1.8vw, 14px); }
 .tile { position: relative; display: block; align-self: start; border-radius: 24%; background: var(--surface); }
 .tile img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
 .caption {
   grid-column: span var(--span); min-width: 0; min-height: 3em; margin: 0; padding: 0 44px 0 clamp(4px, 1vw, 12px);
+  position: relative; z-index: 2; pointer-events: none; /* an enlarged tile must not cover it */
   contain: size; /* a longer name must not make the row taller */
   display: flex; flex-direction: column; justify-content: center; line-height: 1.15;
 }
-.caption-name { font-size: clamp(1rem, 0.7rem + 1.2vw, 1.625rem); font-weight: 600; letter-spacing: -0.015em; }
-.caption-sub { margin-top: 4px; color: var(--muted); font-size: clamp(0.75rem, 0.65rem + 0.4vw, 0.9375rem); }
+.caption-name { font-size: clamp(1rem, 4.2cqi, 1.625rem); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.015em; }
+.caption-sub { margin-top: 4px; color: var(--muted); font-size: clamp(0.75rem, 2.5cqi, 0.9375rem); }
 .caption-sub b { font-weight: 500; color: var(--text); }
 .pause {
   position: absolute; right: 0; bottom: 0; appearance: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
@@ -143,6 +144,12 @@ h1 {
 }
 .wall:not([data-paused]) :is(.pause svg + svg, .when-paused),
 .wall[data-paused] :is(.pause svg:first-child, .when-playing) { display: none; }
+
+@media (max-width: 559px) {
+  .hero { padding-bottom: 68px; }
+  .caption { padding-right: 0; }
+  .pause { bottom: -56px; }
+}
 
 /* Search, sections and naming: they stay at the top while the list scrolls. */
 .bar {
@@ -170,7 +177,7 @@ h1 {
 .switch { display: inline-flex; align-items: center; gap: 10px; min-height: 32px; color: var(--muted); font-size: 15px; cursor: pointer; user-select: none; }
 .switch input {
   appearance: none; flex: none; margin: 0; position: relative; width: 36px; height: 20px; border-radius: 999px;
-  background: var(--edge); cursor: pointer; transition: background-color 0.2s;
+  background: var(--edge); cursor: pointer; transition: background-color 0.2s; forced-color-adjust: none;
 }
 .switch input::after {
   content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%;
@@ -179,6 +186,11 @@ h1 {
 .switch input:checked { background: var(--text); }
 .switch input:checked::after { transform: translateX(16px); }
 
+@media (min-width: 1000px) {
+  .search { min-width: 180px; }
+  .jump { flex-wrap: nowrap; }
+  .jump a, .switch { white-space: nowrap; }
+}
 @media (max-width: 999px) {
   /* Only the search stays at the top: the rest would take too much of a small screen. */
   .bar { display: contents; }
@@ -188,13 +200,16 @@ h1 {
 }
 
 /* List */
+/* What a link or the keyboard brings into view stops below the bar. (Not scroll-padding: using the bar itself
+   would then scroll the page.) */
+.group, .card, .card a { scroll-margin-top: 88px; }
 #apps.searching { min-height: 100vh; }
 .group { margin: 0 0 56px; }
 .group h2 { margin: 0 0 16px; font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
 @media (min-width: 1000px) {
   .group { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 0 32px; align-items: start; }
-  .group h2 { position: sticky; top: 92px; margin: 16px 0 0; scroll-margin-top: 16px; }
+  .group h2 { position: sticky; top: 92px; margin: 16px 0 0; }
 }
 
 .card {
@@ -205,7 +220,7 @@ h1 {
 .icon { flex: none; width: 72px; height: 72px; object-fit: contain; transition: transform 0.35s var(--ease); }
 .card.disabled .icon { filter: grayscale(0.8); opacity: 0.55; }
 .card.disabled .name { color: var(--muted); }
-.arrow { position: absolute; top: 16px; right: 16px; color: var(--faint); transition: transform 0.35s var(--ease), color 0.2s; }
+.arrow { position: absolute; top: 16px; right: 16px; pointer-events: none; color: var(--faint); transition: transform 0.35s var(--ease), color 0.2s; }
 .body { min-width: 0; display: flex; flex-direction: column; flex: 1; }
 .name { margin: 0; padding-right: 28px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; }
 .stretch { text-decoration: none; }
@@ -284,7 +299,7 @@ h1 {
   .clear-search:hover { background: var(--raised); }
   .meta a:hover { color: var(--text); text-decoration: underline; }
   .card:not(.disabled):hover {
-    background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+    background: color-mix(in srgb, var(--accent) 7%, var(--surface));
     border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
   }
   .card:not(.disabled):hover .arrow { color: var(--text); transform: translate(3px, -3px); }

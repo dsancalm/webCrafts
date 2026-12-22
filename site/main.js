@@ -109,7 +109,7 @@ function search() {
   rearrange(() => {
     for (const card of cards) card.hidden = !words.every((w) => card.dataset.search.includes(w))
     for (const group of groups) group.hidden = !group.querySelector('.card:not([hidden])')
-    for (const jump of jumps) jump.hidden = document.querySelector(jump.hash).closest('.group').hidden
+    for (const jump of jumps) jump.hidden = document.querySelector(jump.hash).hidden
     // The results start at the top of the list, which the page may be scrolled past.
     apps.classList.toggle('searching', words.length > 0)
     if (words.length && apps.getBoundingClientRect().top < 0) apps.scrollIntoView({ behavior: 'instant' })
@@ -154,6 +154,7 @@ if (wall) {
   let pitch = 1
   let current = tiles[0]
   let hovering = false
+  let pointer = { x: 0, y: 0 }
   let onScreen = false
   let frame = 0
   let last = 0
@@ -178,6 +179,8 @@ if (wall) {
     })
     const moving = Math.abs(target.x - lens.x) + Math.abs(target.y - lens.y) > 0.2 || Math.abs(target.power - lens.power) > 0.002
     frame = moving ? requestAnimationFrame(draw) : 0
+    // The tiles moved under a pointer that may have stopped: name the one that ended up there.
+    if (!moving && hovering) showAt(pointer)
   }
   const move = (x, y) => {
     Object.assign(target, { x, y })
@@ -199,14 +202,19 @@ if (wall) {
     rise(caption)
   }
 
+  const showAt = ({ x, y }) => {
+    const tile = document.elementFromPoint(x, y)?.closest('.tile')
+    if (tile) show(tile)
+  }
+
   const tiled = wall.querySelector('.tiles')
   tiled.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return
     hovering = true
     const box = tiled.getBoundingClientRect()
+    pointer = { x: e.clientX, y: e.clientY }
     move(e.clientX - box.left, e.clientY - box.top)
-    const tile = e.target.closest('.tile')
-    if (tile) show(tile)
+    showAt(pointer)
   })
   tiled.addEventListener('pointerleave', () => {
     hovering = false
@@ -221,7 +229,7 @@ if (wall) {
   }, 2800)
   pause.addEventListener('click', () => wall.toggleAttribute('data-paused'))
   const applyMotion = () => {
-    pause.hidden = reducedMotion.matches
+    pause.hidden = reducedMotion.matches || tiles.length < 2
     if (!reducedMotion.matches) return aim(current)
     cancelAnimationFrame(frame)
     frame = lens.power = 0

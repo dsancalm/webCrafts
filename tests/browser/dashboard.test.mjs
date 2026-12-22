@@ -52,6 +52,25 @@ test('the dashboard: search, wall of icons and reduced motion', { timeout: 60_00
     await tab.waitForTimeout(3500)
     assert.equal(await caption(), paused)
 
+    // With the list scrolled: a section link goes back to the section's start, and using the bar doesn't scroll.
+    await tab.setViewportSize({ width: 1100, height: 300 })
+    await tab.emulateMedia({ reducedMotion: 'reduce' }) // (no smooth scrolling to wait for)
+    await tab.evaluate(() => scrollTo(0, document.body.scrollHeight))
+    await tab.click('.jump a')
+    assert.equal(await tab.evaluate(() => Math.round(document.querySelector('.group').getBoundingClientRect().top)), 88)
+    const y = await tab.evaluate(() => (scrollBy({ top: 120, behavior: 'instant' }), scrollY))
+    await tab.keyboard.press('/')
+    await tab.click('.switch')
+    assert.equal(await tab.evaluate(() => scrollY), y)
+
+    // The arrow is part of the card's link.
+    await tab.evaluate(() => scrollTo(0, 0))
+    await tab.locator('.card').first().scrollIntoViewIfNeeded()
+    const arrow = await tab.locator('.card .arrow').first().boundingBox()
+    await tab.mouse.click(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2)
+    await tab.waitForURL(`${site}photocraft/`)
+    await tab.goto(site)
+
     await tab.fill('#filter', 'word')
     await tab.keyboard.press('Enter')
     await tab.waitForURL(`${site}wordcraft/`)
