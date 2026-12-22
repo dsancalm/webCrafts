@@ -11,7 +11,7 @@
           "name": "PhotoCraft",
           "repo": "storytold/photocraft",
           "alternativeTo": "Photoshop",
-          "accent": "#4cb0ff",
+          "accent": "#2e7bf5",
           "description": {
             "en": "Raster editing with layers, masks, adjustment layers, brushes and PSD files.",
             "es": "Edición de imágenes con capas, máscaras, capas de ajuste, pinceles y archivos PSD."
@@ -22,7 +22,7 @@
           "name": "VectorCraft",
           "repo": "storytold/vectorcraft",
           "alternativeTo": "Illustrator",
-          "accent": "#ffa31a",
+          "accent": "#e8563e",
           "description": {
             "en": "Vector illustration: paths, typography and multiple artboards.",
             "es": "Ilustración vectorial: trazados, tipografía y varias mesas de trabajo."
@@ -33,7 +33,7 @@
           "name": "DesignCraft",
           "repo": "storytold/designcraft",
           "alternativeTo": "InDesign",
-          "accent": "#ff4d79",
+          "accent": "#7bb51b",
           "description": {
             "en": "Desktop publishing and multi-page layouts.",
             "es": "Maquetación editorial y diseños de varias páginas."
@@ -44,7 +44,7 @@
           "name": "LightCraft",
           "repo": "storytold/lightcraft",
           "alternativeTo": "Lightroom",
-          "accent": "#4cb0ff",
+          "accent": "#f2a515",
           "description": {
             "en": "Photo library with non-destructive RAW development.",
             "es": "Biblioteca de fotos con revelado RAW no destructivo."
@@ -55,7 +55,7 @@
           "name": "LightCraft Classic",
           "repo": "emmertex/lightcraft-classic",
           "alternativeTo": "Lightroom Classic",
-          "accent": "#4cb0ff",
+          "accent": "#3ea2be",
           "description": {
             "en": "Catalog-based workflow with Library, Develop, Map, Book, Slideshow, Print and Web.",
             "es": "Flujo basado en catálogo: Biblioteca, Revelado, Mapa, Libro, Presentación, Impresión y Web."
@@ -66,7 +66,7 @@
           "name": "FireCraft",
           "repo": "aliasfoxkde/FireCraft",
           "alternativeTo": "Fireworks",
-          "accent": "#e3d21e",
+          "accent": "#f14823",
           "description": {
             "en": "Vector and bitmap screen graphics, with symbols, slices and Fireworks PNG files.",
             "es": "Gráficos para pantalla vectoriales y de mapa de bits, con símbolos, sectores y archivos PNG de Fireworks."
@@ -90,7 +90,7 @@
           "name": "FilmCraft",
           "repo": "storytold/filmcraft",
           "alternativeTo": "Premiere Pro",
-          "accent": "#a3a3ff",
+          "accent": "#8b5cf6",
           "description": {
             "en": "Timeline video editing with color grading and audio.",
             "es": "Edición de vídeo en línea de tiempo con etalonaje y audio."
@@ -101,7 +101,7 @@
           "name": "EffectCraft",
           "repo": "storytold/effectcraft",
           "alternativeTo": "After Effects",
-          "accent": "#a3a3ff",
+          "accent": "#e0358e",
           "description": {
             "en": "Motion graphics: compositions, keyframes, effects and expressions.",
             "es": "Motion graphics: composiciones, fotogramas clave, efectos y expresiones."
@@ -112,7 +112,7 @@
           "name": "PdfCraft",
           "repo": "storytold/pdfcraft",
           "alternativeTo": "Acrobat Pro",
-          "accent": "#ff4433",
+          "accent": "#b70127",
           "description": {
             "en": "View, reorder, merge, split and protect PDF documents.",
             "es": "Ver, reordenar, combinar, dividir y proteger documentos PDF."
@@ -131,7 +131,7 @@
           "repo": "storytold/wordcraft",
           "alternativeTo": "Word",
           "drafts": true,
-          "accent": "#4fa8ee",
+          "accent": "#3b5bdb",
           "description": {
             "en": "Word processor for writing and formatting documents.",
             "es": "Procesador de textos para escribir y dar formato a documentos."
@@ -142,7 +142,7 @@
           "name": "GridCraft",
           "repo": "storytold/gridcraft",
           "alternativeTo": "Excel",
-          "accent": "#3fc888",
+          "accent": "#1e9c54",
           "description": {
             "en": "Spreadsheets, formulas and data.",
             "es": "Hojas de cálculo, fórmulas y datos."
@@ -155,7 +155,7 @@
           "alternativeTo": "PowerPoint",
           "skipTags": ["v0.8.0"],
           "$skipTags": "v0.8.0's web build panics at start (std::process::id, which wasm32 lacks: 'no pids on this platform'). Remove once a release fixes it.",
-          "accent": "#ff9670",
+          "accent": "#f36b1c",
           "description": {
             "en": "Slide decks and presentations.",
             "es": "Diapositivas y presentaciones."
@@ -166,7 +166,7 @@
           "name": "NoteCraft",
           "repo": "AlienTechSoftware/notecraft",
           "alternativeTo": "OneNote",
-          "accent": "#ca64ea",
+          "accent": "#8749ca",
           "description": {
             "en": "Notebooks, sections and pages for your notes, kept as plain HTML and Markdown pages.",
             "es": "Blocs de notas con secciones y páginas, guardadas como páginas HTML y Markdown normales."
@@ -177,7 +177,7 @@
           "name": "MailCraft",
           "repo": "UCS-Care-Group/mailcraft",
           "alternativeTo": "Outlook",
-          "accent": "#28a8ea",
+          "accent": "#2a7cf0",
           "description": {
             "en": "Mail, calendar, contacts and tasks. In the browser it can't reach mail servers: mail comes in through File › Import (.eml, .ics, .vcf).",
             "es": "Correo, calendario, contactos y tareas. En el navegador no puede conectar con servidores de correo: el correo entra con Archivo › Importar (.eml, .ics, .vcf)."
@@ -196,7 +196,7 @@
           "name": "CADCraft",
           "repo": "storytold/cadcraft",
           "alternativeTo": "AutoCAD",
-          "accent": "#ec6a92",
+          "accent": "#13a4c8",
           "description": {
             "en": "2D drafting and computer-aided design.",
             "es": "Dibujo técnico 2D y diseño asistido por ordenador."
@@ -207,7 +207,7 @@
           "name": "SolidCraft",
           "repo": "bherbruck/solvecraft",
           "alternativeTo": "Fusion 360",
-          "accent": "#ff8633",
+          "accent": "#3f7fe6",
           "description": {
             "en": "Parametric solid modeling with constrained sketches; opens STEP, STL and more.",
             "es": "Modelado sólido paramétrico con bocetos restringidos; abre STEP, STL y más."
@@ -218,7 +218,7 @@
           "name": "TextureCraft",
           "repo": "storytold/texturecraft",
           "alternativeTo": "Substance Painter",
-          "accent": "#c8743a",
+          "accent": "#c2672b",
           "description": {
             "en": "Paint PBR materials onto 3D models in layers with masks, bake mesh maps and export textures.",
             "es": "Pinta materiales PBR sobre modelos 3D por capas y con máscaras, hornea mapas de la malla y exporta texturas."
@@ -229,7 +229,7 @@
           "name": "MaterialCraft",
           "repo": "storytold/materialcraft",
           "alternativeTo": "Substance Designer",
-          "accent": "#178a9c",
+          "accent": "#16899c",
           "description": {
             "en": "Tileable procedural materials built from nodes: noises, patterns, filters and PBR maps.",
             "es": "Materiales procedurales repetibles hechos con nodos: ruidos, patrones, filtros y mapas PBR."
@@ -246,7 +246,7 @@
           "name": "SoundCraft",
           "repo": "storytold/soundcraft",
           "alternativeTo": "Pro Tools",
-          "accent": "#b088ff",
+          "accent": "#14a9c4",
           "description": {
             "en": "Multitrack recording, editing and mixing.",
             "es": "Grabación, edición y mezcla multipista."
@@ -278,7 +278,7 @@
           "name": "FigCraft",
           "repo": "storytold/figcraft",
           "alternativeTo": "Figma",
-          "accent": "#1fdca0",
+          "accent": "#01da96",
           "description": {
             "en": "UI design with components and interactive prototypes.",
             "es": "Diseño de interfaces con componentes y prototipos interactivos."

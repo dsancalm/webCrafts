@@ -1,9 +1,11 @@
-// Dashboard behavior: language and naming toggles (both remembered), search, local dates and "Clear data".
+// Dashboard behavior: language and naming toggles (both remembered), search, local dates, the wall of icons in
+// the hero and "Clear data".
 const root = document.documentElement
 const save = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
 const TEXT = {
   en: {
     search: 'Search apps',
+    found: (n) => (n === 1 ? '1 app found' : `${n} apps found`),
     toDelete: (size) => `To be deleted: ${size}`,
     working: 'Deleting…',
     removed: 'Deleted:',
@@ -15,6 +17,7 @@ const TEXT = {
   },
   es: {
     search: 'Buscar apps',
+    found: (n) => (n === 1 ? '1 app encontrada' : `${n} apps encontradas`),
     toDelete: (size) => `Se van a borrar: ${size}`,
     working: 'Borrando…',
     removed: 'Borrado:',
@@ -26,6 +29,13 @@ const TEXT = {
   },
 }
 const text = () => TEXT[root.dataset.lang]
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
+// Text that was swapped for another comes in from just below.
+const rise = (el, delay = 0) => {
+  if (reducedMotion.matches) return
+  el.animate([{ opacity: 0, transform: 'translateY(0.4em)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay, easing: EASE, fill: 'backwards' })
+}
 
 const filter = document.getElementById('filter')
 const naming = document.getElementById('naming')
@@ -57,6 +67,9 @@ naming.addEventListener('change', () => {
   if (naming.checked) root.dataset.naming = 'alternative'
   else delete root.dataset.naming
   save('webcrafts-naming', naming.checked ? 'alternative' : 'own')
+  const onScreen = (el) => el.getBoundingClientRect().bottom > 0 && el.getBoundingClientRect().top < innerHeight
+  const swapped = [...document.querySelectorAll('.caption, .card:not([hidden]) :is(.name, .subtitle)')].filter(onScreen)
+  swapped.forEach((el, i) => rise(el, i * 12))
 })
 
 // Search: every word typed must appear in the card's name, alternative, description or repo.
@@ -66,18 +79,57 @@ const empty = document.querySelector('.empty')
 const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 for (const card of cards) card.dataset.search = fold(card.dataset.search)
 
+const apps = document.getElementById('apps')
+const found = document.getElementById('found')
+const jumps = [...document.querySelectorAll('.jump a')]
+
+// Runs `update`, which shows and hides cards, and slides the ones that stay from where they were to their new place.
+function rearrange(update) {
+  if (reducedMotion.matches) return update()
+  const shown = () => cards.filter((c) => !c.hidden)
+  const before = new Map(shown().map((c) => [c, c.getBoundingClientRect()]))
+  for (const card of cards) for (const a of card.getAnimations()) if (a.id === 'rearrange') a.cancel()
+  update()
+  for (const card of shown()) {
+    const from = before.get(card)
+    const to = card.getBoundingClientRect()
+    if (from && from.left === to.left && from.top === to.top) continue
+    const near = from && Math.abs(from.top - to.top) < innerHeight
+    card.animate(
+      near
+        ? [{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: 'none' }]
+        : [{ opacity: 0, transform: 'scale(0.97)' }, { opacity: 1, transform: 'none' }],
+      { id: 'rearrange', duration: 380, easing: EASE },
+    )
+  }
+}
+
 function search() {
   const words = fold(filter.value).split(/\s+/).filter(Boolean)
-  for (const card of cards) card.hidden = !words.every((w) => card.dataset.search.includes(w))
-  for (const group of groups) group.hidden = !group.querySelector('.card:not([hidden])')
-  empty.hidden = cards.some((c) => !c.hidden)
+  rearrange(() => {
+    for (const card of cards) card.hidden = !words.every((w) => card.dataset.search.includes(w))
+    for (const group of groups) group.hidden = !group.querySelector('.card:not([hidden])')
+    for (const jump of jumps) jump.hidden = document.querySelector(jump.hash).closest('.group').hidden
+    // The results start at the top of the list, which the page may be scrolled past.
+    apps.classList.toggle('searching', words.length > 0)
+    if (words.length && apps.getBoundingClientRect().top < 0) apps.scrollIntoView({ behavior: 'instant' })
+  })
+  const count = cards.filter((c) => !c.hidden).length
+  empty.hidden = count > 0
+  found.textContent = words.length ? text().found(count) : ''
+}
+function clearSearch() {
+  filter.value = ''
+  search()
 }
 filter.addEventListener('input', search)
 filter.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    filter.value = ''
-    search()
-  } else if (e.key === 'Enter') document.querySelector('.card:not([hidden]) .stretch')?.click()
+  if (e.key === 'Escape') clearSearch()
+  else if (e.key === 'Enter' && filter.value.trim()) document.querySelector('.card:not([hidden]) .stretch')?.click()
+})
+document.querySelector('.clear-search').addEventListener('click', () => {
+  clearSearch()
+  filter.focus()
 })
 if (filter.value) search()
 
@@ -88,6 +140,100 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault()
   filter.focus()
 })
+
+// The wall of icons: a lens enlarges the tiles around a point and pushes the rest aside. It follows the pointer;
+// left alone, it moves to another app every few seconds and the caption names it.
+const wall = document.querySelector('.wall')
+if (wall) {
+  const tiles = [...wall.querySelectorAll('.tile')]
+  const caption = wall.querySelector('.caption')
+  const pause = wall.querySelector('.pause')
+  const lens = { x: 0, y: 0, power: 0 }
+  const target = { x: 0, y: 0, power: 1 }
+  let places = []
+  let pitch = 1
+  let current = tiles[0]
+  let hovering = false
+  let onScreen = false
+  let frame = 0
+  let last = 0
+
+  // (offsetLeft and friends ignore the transforms the lens sets.)
+  const measure = () => {
+    places = tiles.map((t) => ({ x: t.offsetLeft + t.offsetWidth / 2, y: t.offsetTop + t.offsetHeight / 2 }))
+    pitch = tiles[0].offsetWidth * 1.14
+    if (!hovering) aim(current)
+  }
+  const draw = (now) => {
+    const k = 1 - Math.exp(-Math.min(now - last, 50) / 130)
+    last = now
+    for (const key of ['x', 'y', 'power']) lens[key] += (target[key] - lens[key]) * k
+    tiles.forEach((tile, i) => {
+      const dx = (places[i].x - lens.x) / pitch
+      const dy = (places[i].y - lens.y) / pitch
+      const near = lens.power * Math.exp(-(dx * dx + dy * dy) * 0.9)
+      const push = lens.power * Math.exp(-(dx * dx + dy * dy) * 0.4) * 0.2 * pitch
+      tile.style.transform = `translate(${(dx * push).toFixed(2)}px, ${(dy * push).toFixed(2)}px) scale(${(1 + near * 0.36).toFixed(4)})`
+      tile.style.zIndex = near > 0.5 ? 1 : ''
+    })
+    const moving = Math.abs(target.x - lens.x) + Math.abs(target.y - lens.y) > 0.2 || Math.abs(target.power - lens.power) > 0.002
+    frame = moving ? requestAnimationFrame(draw) : 0
+  }
+  const move = (x, y) => {
+    Object.assign(target, { x, y })
+    if (reducedMotion.matches || frame) return
+    last = performance.now()
+    frame = requestAnimationFrame(draw)
+  }
+  const aim = (tile) => {
+    const { x, y } = places[tiles.indexOf(tile)]
+    move(x, y)
+  }
+  const show = (tile) => {
+    if (tile === current) return
+    current = tile
+    const card = cards.find((c) => c.dataset.id === tile.dataset.id)
+    const copy = (selector) => [...card.querySelectorAll(selector)].map((n) => n.cloneNode(true))
+    caption.querySelector('.caption-name').replaceChildren(...copy('.name :is(.own, .alt)'))
+    caption.querySelector('.caption-sub').replaceChildren(...copy('.subtitle > *'))
+    rise(caption)
+  }
+
+  const tiled = wall.querySelector('.tiles')
+  tiled.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return
+    hovering = true
+    const box = tiled.getBoundingClientRect()
+    move(e.clientX - box.left, e.clientY - box.top)
+    const tile = e.target.closest('.tile')
+    if (tile) show(tile)
+  })
+  tiled.addEventListener('pointerleave', () => {
+    hovering = false
+    aim(current)
+  })
+  setInterval(() => {
+    if (hovering || !onScreen || document.hidden || reducedMotion.matches || 'paused' in wall.dataset || tiles.length < 2) return
+    const others = tiles.filter((t) => t !== current)
+    const next = others[Math.floor(Math.random() * others.length)]
+    show(next)
+    aim(next)
+  }, 2800)
+  pause.addEventListener('click', () => wall.toggleAttribute('data-paused'))
+  const applyMotion = () => {
+    pause.hidden = reducedMotion.matches
+    if (!reducedMotion.matches) return aim(current)
+    cancelAnimationFrame(frame)
+    frame = lens.power = 0
+    for (const tile of tiles) tile.style.transform = tile.style.zIndex = ''
+  }
+  new IntersectionObserver(([entry]) => (onScreen = entry.isIntersecting)).observe(wall)
+  measure()
+  Object.assign(lens, places[0])
+  new ResizeObserver(measure).observe(tiled)
+  reducedMotion.addEventListener('change', applyMotion)
+  applyMotion()
+}
 
 // "Clear data": only what the apps keep in this browser under this site's folder: service workers, Cache
 // Storage entries and cookies whose path is in it. IndexedDB, browser files (OPFS), local and session storage

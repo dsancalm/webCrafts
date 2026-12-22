@@ -42,8 +42,10 @@ test('build.mjs installs releases and renders the dashboard', async () => {
 
   assert.ok(existsSync(join(out, 'photocraft', 'main_bg.wasm')))
   assert.ok(!existsSync(join(out, 'photocraft', 'main_bg.wasm.gz')))
-  assert.ok(existsSync(join(out, 'icons', 'photocraft.png')))
+  assert.ok(existsSync(join(out, 'icons', 'photocraft.webp')))
   assert.ok(existsSync(join(out, 'assets', 'style.css')))
+  // the font the page preloads, and its license beside it
+  for (const f of ['bricolage-grotesque.woff2', 'OFL.txt']) assert.ok(existsSync(join(out, 'assets', 'fonts', f)), f)
   assert.ok(existsSync(join(out, '404.html')))
   assert.match(readFileSync(join(out, 'lemon-studio', 'index.html'), 'utf8'), /webcrafts-coi\.js/)
   const index = readFileSync(join(out, 'index.html'), 'utf8')

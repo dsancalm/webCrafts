@@ -11,6 +11,7 @@ test('apps.json is valid and every app has an icon and both descriptions', () =>
   assert.ok(apps.length > 0)
   for (const app of apps) {
     assert.ok(existsSync(join(root, 'icons', `${app.id}.png`)), `icons/${app.id}.png`)
+    assert.ok(existsSync(join(root, 'icons', '256', `${app.id}.webp`)), `icons/256/${app.id}.webp`)
     assert.ok(app.description.es, `${app.id}: description.es`)
     assert.match(app.accent ?? '#000000', /^#[0-9a-f]{6}$/i, `${app.id}: accent`)
   }

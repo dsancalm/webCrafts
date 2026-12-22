@@ -62,3 +62,19 @@ test('the clear-data dialog knows every app, and says what it keeps', () => {
   assert.match(html, /<span class="l-es">No se tocan las bases de datos/)
   assert.ok(!/class="shared"/.test(html))
 })
+
+test('the wall shows only apps that open, and keyboards and screen readers skip it', () => {
+  const tiles = html.match(/<div class="tiles" aria-hidden="true">([\s\S]*?)<\/div>/)[1]
+  assert.deepEqual([...tiles.matchAll(/<a [^>]*href="([^"]+)" tabindex="-1"/g)].map((m) => m[1]), ['ready/', 'https://o.github.io/hosted/'])
+  // the caption takes the four columns two tiles leave free, or a row of its own when they are too few
+  assert.match(tiles, /class="caption" style="--span:4"/)
+  const five = parseCatalog({ groups: [{ id: 'g', name: { en: 'G' }, apps: Array.from({ length: 5 }, (_, i) => ({ id: `a${i}`, name: `A${i}`, repo: 'o/a', description: { en: 'A' } })) }] })
+  const all = (result) => renderDashboard({ catalog: five, results: Object.fromEntries(five.apps.map((a) => [a.id, result])), builtAt: '2026-10-18T00:00:00Z' })
+  assert.match(all({ status: 'ok', tag: 'v1' }), /--span:6"/)
+  assert.ok(!all({ status: 'missing' }).includes('class="wall"'))
+})
+
+test('each section has a link that jumps to it', () => {
+  assert.match(html, /<a href="#g-g">/)
+  assert.match(html, /<h2 id="g-g">/)
+})
