@@ -12,11 +12,29 @@ const GITHUB_MARK =
 const TRASH_ICON =
   '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>'
 
+const ARROW_ICON =
+  '<svg class="arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7M9 7h8v8"/></svg>'
+
+const PAUSE_ICON =
+  '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>'
+const PLAY_ICON =
+  '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>'
+
 const formatDate = (iso) => (iso ? new Date(iso).toISOString().slice(0, 10) : '')
+
+const hrefOf = (app, { status }) => (status === 'ok' ? `${app.id}/` : status === 'external' ? app.external : null)
+
+// An app's name and its second line, in both namings.
+const names = (app) => `<span class="own">${esc(app.name)}</span><span class="alt">${esc(app.alternativeTo ?? app.name)}</span>`
+const subtitle = (app) =>
+  app.alternativeTo
+    ? `<span class="own">${t('Alternative to', 'Alternativa a')} <b>${esc(app.alternativeTo)}</b></span>` +
+      `<span class="alt"><b>${esc(app.name)}</b> · ${t('open source', 'código abierto')}</span>`
+    : ''
 
 function card(app, result) {
   const status = result.status
-  const href = status === 'ok' ? `${app.id}/` : status === 'external' ? app.external : null
+  const href = hrefOf(app, result)
   const search = [app.name, app.alternativeTo, app.description.en, app.description.es, app.repo].join(' ').toLowerCase()
   const badges = [
     app.experimental && `<span class="badge warn">${t('Experimental')}</span>`,
@@ -32,41 +50,57 @@ function card(app, result) {
       ? `<a class="version" href="${esc(result.url)}" title="${esc(result.asset)}">${esc(result.tag)}</a>` +
         (result.date ? ` <time datetime="${esc(result.date)}">${formatDate(result.date)}</time>` : '')
       : ''
-  const names = `<span class="own">${esc(app.name)}</span><span class="alt">${esc(app.alternativeTo ?? app.name)}</span>`
   const open = href
-    ? `<a class="stretch" href="${esc(href)}"${status === 'external' ? ' rel="noopener"' : ''}><span class="visually-hidden">${t('Open', 'Abrir')} </span>${names}</a>`
-    : names
-  const subtitle = app.alternativeTo
-    ? `<span class="own">${t('Alternative to', 'Alternativa a')} ${esc(app.alternativeTo)}</span>` +
-      `<span class="alt">${esc(app.name)} · ${t('open source', 'código abierto')}</span>`
-    : ''
+    ? `<a class="stretch" href="${esc(href)}"${status === 'external' ? ' rel="noopener"' : ''}><span class="visually-hidden">${t('Open', 'Abrir')} </span>${names(app)}</a>`
+    : names(app)
   return `
-        <article class="card${href ? '' : ' disabled'}" data-search="${esc(search)}" style="--accent:${esc(app.accent ?? '#8b8f9c')}">
-          <img class="icon" src="icons/${esc(app.id)}.png" alt="" width="56" height="56" decoding="async">
+        <article class="card${href ? '' : ' disabled'}" data-id="${esc(app.id)}" data-search="${esc(search)}" style="--accent:${esc(app.accent ?? '#8b8f9c')}">
+          <img class="icon" src="icons/${esc(app.id)}.webp" alt="" width="72" height="72" decoding="async">
           <div class="body">
             <h3 class="name">${open}</h3>
-            <p class="subtitle">${subtitle}</p>
+            <p class="subtitle">${subtitle(app)}</p>
             <p class="description">${t(app.description.en, app.description.es)}</p>
             ${badges.length ? `<p class="badges">${badges.join(' ')}</p>` : ''}
             <p class="meta">${version}<a class="repo" href="https://github.com/${esc(app.repo)}" title="${esc(app.repo)}">${GITHUB_MARK}<span>${esc(app.repo)}</span></a></p>
-          </div>
+          </div>${href ? ARROW_ICON : ''}
         </article>`
 }
 
-function section(group, results) {
-  const heading = group.alternativeTo
+const groupName = (group) =>
+  group.alternativeTo
     ? `<span class="own">${t(group.name.en, group.name.es)}</span><span class="alt">${esc(group.alternativeTo)}</span>`
     : t(group.name.en, group.name.es)
+
+function section(group, results) {
   return `
-      <section class="group" aria-labelledby="g-${esc(group.id)}">
-        <h2 id="g-${esc(group.id)}">${heading}</h2>
+      <section class="group" id="s-${esc(group.id)}" aria-labelledby="g-${esc(group.id)}">
+        <h2 id="g-${esc(group.id)}">${groupName(group)}</h2>
         <div class="grid">${group.apps.map((app) => card(app, results[app.id])).join('')}
         </div>
       </section>`
 }
 
+// The wall of icons in the hero. A shortcut for the pointer: every app is also a card below, so the keyboard and
+// screen readers skip it. The caption (the app under the lens, see main.js) fills what the last row leaves free.
+const WALL_COLUMNS = 6
+function wall(apps, results) {
+  if (!apps.length) return ''
+  const free = WALL_COLUMNS - (apps.length % WALL_COLUMNS)
+  return `
+      <div class="wall">
+        <div class="tiles" aria-hidden="true">${apps
+          .map((app, i) => `
+          <a class="tile" href="${esc(hrefOf(app, results[app.id]))}" tabindex="-1" draggable="false" data-id="${esc(app.id)}" style="--i:${i}"><img src="icons/${esc(app.id)}.webp" alt="" width="84" height="84" draggable="false"></a>`)
+          .join('')}
+          <p class="caption" style="--span:${free < 3 ? WALL_COLUMNS : free}"><span class="caption-name">${names(apps[0])}</span><span class="caption-sub">${subtitle(apps[0])}</span></p>
+        </div>
+        <button type="button" class="pause" hidden>${PAUSE_ICON}${PLAY_ICON}<span class="visually-hidden"><span class="when-playing">${t('Pause the animation', 'Pausar la animación')}</span><span class="when-paused">${t('Resume the animation', 'Reanudar la animación')}</span></span></button>
+      </div>`
+}
+
 export function renderDashboard({ catalog, results, builtAt, siteRepo }) {
-  const ready = catalog.apps.filter((a) => ['ok', 'external'].includes(results[a.id].status)).length
+  const usable = catalog.apps.filter((a) => hrefOf(a, results[a.id]))
+  const ready = usable.length
   const source = siteRepo ? `https://github.com/${siteRepo}` : null
   return `<!doctype html>
 <html lang="en" data-lang="en">
@@ -76,7 +110,10 @@ export function renderDashboard({ catalog, results, builtAt, siteRepo }) {
   <title>webCrafts</title>
   <meta name="description" content="Open-source alternatives to desktop creative and office apps, running in the browser.">
   <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#131312" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f3f0" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <script>
     // Language and naming before the first paint (assets/main.js keeps them in sync with the toggles).
     {
@@ -107,22 +144,31 @@ export function renderDashboard({ catalog, results, builtAt, siteRepo }) {
   </header>
   <main class="wrap">
     <section class="hero">
-      <h1>${t('Creative and office apps that run in your browser.', 'Apps creativas y de oficina que funcionan en el navegador.')}</h1>
+      <div class="intro">
+      <h1>${t('Creative and office apps that run in your browser', 'Apps creativas y de oficina que funcionan en el navegador')}</h1>
       <p class="lead">${t(
         `${ready} open-source alternatives to well-known creative and office software, compiled to WebAssembly. There's nothing to install, and your files never leave your device.`,
         `${ready} alternativas de código abierto a programas creativos y de oficina conocidos, compiladas a WebAssembly. No hay que instalar nada y tus archivos no salen de tu equipo.`,
       )}</p>
-      <div class="controls">
+      </div>${wall(usable, results)}
+    </section>
+    <div class="bar">
         <label class="search">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"/></svg>
           <input type="search" id="filter" autocomplete="off" spellcheck="false" placeholder="Search apps" aria-label="Search apps">
           <kbd>/</kbd>
         </label>
+        <nav class="jump" aria-labelledby="jump-label"><span id="jump-label" class="visually-hidden">${t('Sections', 'Secciones')}</span>${catalog.groups
+          .map((g) => `<a href="#s-${esc(g.id)}">${groupName(g)}</a>`)
+          .join('')}</nav>
         <label class="switch"><input type="checkbox" role="switch" id="naming"> ${t('Alternative naming', 'Nombres alternativos')}</label>
-      </div>
-    </section>
+    </div>
+    <p class="visually-hidden" id="found" role="status"></p>
     <div id="apps">${catalog.groups.map((g) => section(g, results)).join('')}
-      <p class="empty" hidden>${t('No app matches that search.', 'Ninguna app coincide con la búsqueda.')}</p>
+      <div class="empty" hidden>
+        <p>${t('No app matches that search.', 'Ninguna app coincide con la búsqueda.')}</p>
+        <button type="button" class="clear-search">${t('Show all apps', 'Ver todas las apps')}</button>
+      </div>
     </div>
   </main>
   <footer class="wrap foot">

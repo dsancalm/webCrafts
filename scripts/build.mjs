@@ -82,9 +82,10 @@ const out = opts.out
 rmSync(out, { recursive: true, force: true })
 mkdirSync(opts.cache, { recursive: true })
 for (const f of ['style.css', 'main.js', 'favicon.svg']) cpSync(join('site', f), join(out, 'assets', f))
+cpSync(join('site', 'fonts'), join(out, 'assets', 'fonts'), { recursive: true })
 for (const app of catalog.apps) {
-  const icon = join('icons', `${app.id}.png`)
-  if (existsSync(icon)) cpSync(icon, join(out, 'icons', `${app.id}.png`))
+  const icon = join('icons', '256', `${app.id}.webp`)
+  if (existsSync(icon)) cpSync(icon, join(out, 'icons', `${app.id}.webp`))
   else console.warn(`${app.id}: no ${icon}`)
 }
 

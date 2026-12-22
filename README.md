@@ -55,6 +55,9 @@ Cada app es de su proyecto y va con su licencia (MIT/Apache-2.0 o GPL-3.0). El p
 cada una. Los iconos de `icons/` vienen de sus repositorios y mantienen la licencia de su proyecto, no la MIT
 de este repositorio: mira [`icons/SOURCES.md`](icons/SOURCES.md).
 
+La letra del panel es [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), con licencia
+[SIL OFL 1.1](site/fonts/OFL.txt).
+
 Esta web no tiene nada que ver con Adobe, Microsoft, Autodesk, Avid, Image-Line, Figma ni los autores de
 Paint.NET. Los nombres de sus productos son marcas registradas de sus dueños y solo aparecen para decir a qué
 programa sustituye cada proyecto.

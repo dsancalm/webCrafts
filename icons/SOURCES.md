@@ -3,6 +3,10 @@
 Each icon is the app's own icon, taken from its repository and scaled to 128×128 where needed. They
 belong to their projects and are used under those projects' licenses.
 
+`icons/<id>.png` goes into the app's own folder. `icons/256/<id>.webp` is the one the dashboard shows: the same
+icon at 256×256 (the `256x256` or `-256` file beside the one listed, or that same file when it's bigger), except
+SolidCraft's, made from its 128×128 PNG. PdfCraft's is newer than its PNG: the project changed its background color.
+
 | Icon | Repository | File | License |
 |---|---|---|---|
 | photocraft.png | [storytold/photocraft](https://github.com/storytold/photocraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.photocraft.png` | MIT / Apache-2.0 |
