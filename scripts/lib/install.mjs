@@ -84,18 +84,20 @@ export function holdModules(html) {
 }
 
 // Apps with drafts (apps.json `drafts`, Craft apps only) get webcrafts-drafts.js (site/drafts.js) right after their
-// canvas: it keeps copies of unsaved work in the browser, and puts the app in the Craft web host mode. It listens on
-// the canvas, so it has to run before the app starts.
+// canvas: it keeps copies of unsaved work in the browser, and puts the app in the Craft web host mode, a mark on the
+// canvas that the app reads when it starts.
 export function addDrafts(html, id) {
   const canvas = html.match(new RegExp(`<canvas\\b[^>]*\\bid=["']?${id}_canvas\\b[^>]*>\\s*</canvas>`, 'i'))
   if (!canvas) throw new Error(`drafts: the page has no <canvas id="${id}_canvas">`)
   return html.replace(canvas[0], (tag) => `${tag}\n<script src="webcrafts-drafts.js" data-app="${id}"></script>`)
 }
 
-export function patchPage(html, { iconFile, isolated, names = new Set(), drafts }) {
+// `drafts` and `recents` hold the app's id, for an app with drafts, or with recent files only (apps.json `recents`):
+// that one needs nothing of the page, so its script goes in the head.
+export function patchPage(html, { iconFile, isolated, names = new Set(), drafts, recents }) {
   let out = relativize(html, names)
   if (drafts) out = addDrafts(out, drafts)
-  let head = ''
+  let head = recents && !drafts ? `\n<script src="webcrafts-drafts.js" data-app="${recents}"></script>` : ''
   if (iconFile && !/<link\b[^>]*\brel=["']?(shortcut )?icon\b/i.test(out)) head += `\n<link rel="icon" href="${iconFile}">`
   if (isolated) {
     out = holdModules(out)
@@ -208,11 +210,11 @@ export function installZip(zip, dest, { app, iconPath, siteDir }) {
       cpSync(iconPath, join(root, iconFile))
     }
     if (app.isolated) writeWorker(root, siteDir, { isolate: true })
-    if (app.drafts) cpSync(join(siteDir, 'drafts.js'), join(root, 'webcrafts-drafts.js'))
+    if (app.drafts || app.recents) cpSync(join(siteDir, 'drafts.js'), join(root, 'webcrafts-drafts.js'))
     const ownWorker = hasOwnWorker(root)
     const page = join(root, 'index.html')
     const names = new Set(readdirSync(root))
-    writeFileSync(page, patchPage(readFileSync(page, 'utf8'), { iconFile, isolated: app.isolated, names, drafts: app.drafts && app.id }))
+    writeFileSync(page, patchPage(readFileSync(page, 'utf8'), { iconFile, isolated: app.isolated, names, drafts: app.drafts && app.id, recents: app.recents && app.id }))
     rmSync(dest, { recursive: true, force: true })
     renameSync(root, dest)
     const files = walk(dest)

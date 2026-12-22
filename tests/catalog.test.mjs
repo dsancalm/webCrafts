@@ -31,4 +31,5 @@ test('rejects duplicate ids, bad ids, bad repos and bad pins', () => {
   assert.throws(() => parseCatalog(group([app({ pin: true })])), /pin must be a release tag/)
   assert.throws(() => parseCatalog(group([app({ pin: '' })])), /pin must be a release tag/)
   assert.throws(() => parseCatalog(group([app({ drafts: 'yes' })])), /drafts must be true or false/)
+  assert.throws(() => parseCatalog(group([app({ recents: 'yes' })])), /recents must be true or false/)
 })

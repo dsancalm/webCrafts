@@ -1,5 +1,5 @@
 {
-  "$comment": "Catalog of the apps on the dashboard. Each app is served at <site>/<id>/ from the web zip of the GitHub release versions.lock.json (or its `pin`) names. Fields: id (URL folder), name, repo (owner/name), alternativeTo (the commercial app it replaces, shown as text only), description (en/es), asset (optional regex for the release asset; default matches '-web.zip' / '-web-<version>.zip'), isolated (needs COOP/COEP, added with a service worker), external (a hosted copy to link to when the releases have no web zip, or when the app doesn't fit the site's size budget), skipTags (releases whose web build is broken, passed over for the previous one), pin (stay on this release tag: the daily update never moves it), prerelease (follow pre-releases too; by default only stable releases count), experimental (shows a badge), keepGz (keep the .gz copies the release ships beside its files: the app's page fetches them itself), drafts (keep copies of unsaved work in the browser and offer them back after a crash: Craft apps whose web build has the host mode, see site/drafts.js). The version each app is on lives in versions.lock.json.",
+  "$comment": "Catalog of the apps on the dashboard. Each app is served at <site>/<id>/ from the web zip of the GitHub release versions.lock.json (or its `pin`) names. Fields: id (URL folder), name, repo (owner/name), alternativeTo (the commercial app it replaces, shown as text only), description (en/es), asset (optional regex for the release asset; default matches '-web.zip' / '-web-<version>.zip'), isolated (needs COOP/COEP, added with a service worker), external (a hosted copy to link to when the releases have no web zip, or when the app doesn't fit the site's size budget), skipTags (releases whose web build is broken, passed over for the previous one), pin (stay on this release tag: the daily update never moves it), prerelease (follow pre-releases too; by default only stable releases count), experimental (shows a badge), keepGz (keep the .gz copies the release ships beside its files: the app's page fetches them itself), drafts (keep copies of unsaved work in the browser and offer them back after a crash, and the files opened and saved to open them again: apps that site/drafts.js knows how to copy, in the host mode of their web build), recents (only the files opened and saved: apps that site/drafts.js knows but can't copy without saving). The version each app is on lives in versions.lock.json.",
   "groups": [
     {
       "id": "creative",
@@ -12,6 +12,7 @@
           "repo": "storytold/photocraft",
           "alternativeTo": "Photoshop",
           "accent": "#2e7bf5",
+          "recents": true,
           "description": {
             "en": "Raster editing with layers, masks, adjustment layers, brushes and PSD files.",
             "es": "Edición de imágenes con capas, máscaras, capas de ajuste, pinceles y archivos PSD."
@@ -23,6 +24,7 @@
           "repo": "storytold/vectorcraft",
           "alternativeTo": "Illustrator",
           "accent": "#e8563e",
+          "drafts": true,
           "description": {
             "en": "Vector illustration: paths, typography and multiple artboards.",
             "es": "Ilustración vectorial: trazados, tipografía y varias mesas de trabajo."
@@ -34,6 +36,7 @@
           "repo": "storytold/designcraft",
           "alternativeTo": "InDesign",
           "accent": "#7bb51b",
+          "recents": true,
           "description": {
             "en": "Desktop publishing and multi-page layouts.",
             "es": "Maquetación editorial y diseños de varias páginas."
@@ -113,6 +116,7 @@
           "repo": "storytold/pdfcraft",
           "alternativeTo": "Acrobat Pro",
           "accent": "#b70127",
+          "recents": true,
           "description": {
             "en": "View, reorder, merge, split and protect PDF documents.",
             "es": "Ver, reordenar, combinar, dividir y proteger documentos PDF."
@@ -143,6 +147,7 @@
           "repo": "storytold/gridcraft",
           "alternativeTo": "Excel",
           "accent": "#1e9c54",
+          "drafts": true,
           "description": {
             "en": "Spreadsheets, formulas and data.",
             "es": "Hojas de cálculo, fórmulas y datos."
@@ -156,6 +161,7 @@
           "skipTags": ["v0.8.0"],
           "$skipTags": "v0.8.0's web build panics at start (std::process::id, which wasm32 lacks: 'no pids on this platform'). Remove once a release fixes it.",
           "accent": "#f36b1c",
+          "drafts": true,
           "description": {
             "en": "Slide decks and presentations.",
             "es": "Diapositivas y presentaciones."
@@ -197,6 +203,7 @@
           "repo": "storytold/cadcraft",
           "alternativeTo": "AutoCAD",
           "accent": "#13a4c8",
+          "drafts": true,
           "description": {
             "en": "2D drafting and computer-aided design.",
             "es": "Dibujo técnico 2D y diseño asistido por ordenador."
@@ -219,6 +226,7 @@
           "repo": "storytold/texturecraft",
           "alternativeTo": "Substance Painter",
           "accent": "#c2672b",
+          "recents": true,
           "description": {
             "en": "Paint PBR materials onto 3D models in layers with masks, bake mesh maps and export textures.",
             "es": "Pinta materiales PBR sobre modelos 3D por capas y con máscaras, hornea mapas de la malla y exporta texturas."
@@ -230,6 +238,7 @@
           "repo": "storytold/materialcraft",
           "alternativeTo": "Substance Designer",
           "accent": "#16899c",
+          "recents": true,
           "description": {
             "en": "Tileable procedural materials built from nodes: noises, patterns, filters and PBR maps.",
             "es": "Materiales procedurales repetibles hechos con nodos: ruidos, patrones, filtros y mapas PBR."
@@ -247,6 +256,7 @@
           "repo": "storytold/soundcraft",
           "alternativeTo": "Pro Tools",
           "accent": "#14a9c4",
+          "recents": true,
           "description": {
             "en": "Multitrack recording, editing and mixing.",
             "es": "Grabación, edición y mezcla multipista."
@@ -262,6 +272,7 @@
           "isolated": true,
           "experimental": true,
           "accent": "#f8d84a",
+          "recents": true,
           "description": {
             "en": "Pattern-based music production with piano roll, mixer and instruments. Early preview.",
             "es": "Producción musical por patrones con piano roll, mezclador e instrumentos. Versión preliminar."
@@ -279,6 +290,7 @@
           "repo": "storytold/figcraft",
           "alternativeTo": "Figma",
           "accent": "#01da96",
+          "drafts": true,
           "description": {
             "en": "UI design with components and interactive prototypes.",
             "es": "Diseño de interfaces con componentes y prototipos interactivos."

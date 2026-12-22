@@ -23,24 +23,34 @@ fuera la más grande. Después solo se empaquetan las apps que hagan falta para 
 worker propio no se puede empaquetar, y en un navegador sin service workers (algunos modos privados) las
 apps empaquetadas no cargan.
 
-En la web, WordCraft no tiene autoguardado. Para no perder trabajo si se cierra el
-navegador de golpe, `site/drafts.js` (`"drafts": true` en `apps.json`) pone WordCraft en su modo anfitrión y
-guarda una copia del documento en el navegador (IndexedDB) mientras haya cambios sin guardar: a los 2 segundos
-de dejar de escribir, y cada 10 como mucho si no paras. Lo escrito después de la última copia se pierde. Al
-volver a abrir WordCraft, un aviso ofrece recuperar las copias o descartarlas. La copia se borra al guardar el
-documento, al cerrarlo sin guardar o a los 30 días. Los borradores de documentos con contraseña no se guardan. Si tienes
-varios abiertos en la misma pestaña, solo se copia el que tienes delante, y la copia se queda mientras alguno
-siga sin guardar.
+En la web, WordCraft, GridCraft, DeckCraft, CADCraft, VectorCraft y FigCraft no tienen autoguardado. Para no perder
+trabajo si se cierra el navegador de golpe, `site/drafts.js` (`"drafts": true` en `apps.json`) los pone en su modo
+anfitrión y guarda una copia del documento en el navegador (IndexedDB) mientras haya cambios sin guardar: a los 2
+segundos de dejar de escribir, y cada 10 como mucho si no paras. Lo escrito después de la última copia se pierde. Al
+volver a abrir la app, un aviso ofrece recuperar las copias o descartarlas. La copia se borra al guardar el
+documento, al cerrarlo sin guardar o a los 30 días. Si tienes varios abiertos en la misma pestaña, solo se copia el que
+tienes delante, y la copia se queda mientras alguno siga sin guardar. GridCraft espera a que termines la celda o el
+cuadro de texto que estés escribiendo. CADCraft recupera el dibujo como DXF aunque fuera un DWG.
+
+Los borradores de documentos con contraseña no se guardan. En GridCraft eso solo se detecta en `.xlsx` y `.xlsm`: la copia
+de un `.xls` o `.xlsb` con contraseña se guarda sin ella.
 
 La lista Recientes de WordCraft guarda solo los nombres, y en la web no puede leer los archivos de tu equipo.
 Por eso `site/drafts.js` guarda también en el navegador cada archivo que abres o guardas, y al pulsarlo en
 Recientes lo abre tal como lo guardaste la última vez. Los que llevan contraseña se guardan cifrados y la piden al
-abrirlos. Si el documento tiene cambios sin guardar de otra visita, antes ofrece recuperarlos. Dos archivos con el mismo nombre comparten copia: queda el último. Si cambias el archivo
-con otro programa, ábrelo desde Archivo › Abrir, porque la copia no se entera. Si lo renombras en
-WordCraft, guárdalo después para que se abra con el nombre nuevo. Al quitar un documento de
-Recientes, su copia se borra en la primera visita pasado un día desde que se guardó.
+abrirlos. Si el documento tiene cambios sin guardar de otra visita, antes ofrece recuperarlos. Dos archivos con el mismo
+nombre comparten copia: queda el último. Si cambias el archivo con otro programa, ábrelo desde Archivo › Abrir, porque la
+copia no se entera. Si lo renombras en WordCraft, guárdalo después para que se abra con el nombre nuevo. Al quitar un
+documento de Recientes, su copia se borra en la primera visita pasado un día desde que se guardó.
 
-Hay que saber tres cosas. En modo anfitrión, Guardar siempre descarga el archivo: en Chrome y Edge ya no sale
+Las otras apps no tienen lista de recientes en la web. En las cinco con borradores, y en PhotoCraft, DesignCraft,
+PdfCraft, SoundCraft, TextureCraft, MaterialCraft y Lemon Studio (`"recents": true`), al pulsar Abrir sale antes una lista
+con los archivos que abriste o guardaste ahí, y un botón para buscar en el equipo. Se guardan los 20 últimos de cada app.
+Esas siete no tienen borradores porque no dan una copia del documento sin guardarlo. LightCraft, FilmCraft,
+EffectCraft, FireCraft y MailCraft ya guardan su trabajo en el navegador ellas solas. NoteCraft y Paint.RS se quedan
+fuera: no piden los archivos al navegador de una forma que podamos guardar.
+
+Hay que saber tres cosas. En modo anfitrión, Guardar siempre descarga el archivo: en Chrome y Edge no sale
 el diálogo del navegador para elegir dónde guardarlo. Las copias son del dominio entero (`<usuario>.github.io`),
 así que cualquier app de esta web, o cualquier otra web de GitHub Pages de la misma cuenta, podría leerlas, y el
 botón «Borrar datos» del panel no las borra. Y Safari borra estos datos si pasas 7 días sin entrar en la web.
