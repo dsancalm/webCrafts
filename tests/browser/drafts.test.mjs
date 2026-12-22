@@ -42,7 +42,6 @@ window.fake = {
     post('save', { name: doc.path ?? 'Document1.docx', bytes: bytes(), saveAs: !doc.path })
     doc.path ??= 'Document1.docx'
     setDirty(false)
-    fake.listRecent()
   },
 }
 canvas.addEventListener('wordcraft:open', (e) => fake.opened(e.detail.name, new TextDecoder().decode(e.detail.bytes)))
@@ -55,6 +54,7 @@ window.wordcraft = {
   uiInspect: async () => ({ ui: { recent: fake.recent } }),
   async execute(command, params) {
     fake.calls.push(command)
+    if (doc.path) fake.listRecent() // WordCraft lists the open document at each command, not when it's saved
     if (command === 'file.info') return { dirty: doc.dirty, path: doc.path, encrypted: doc.encrypted }
     if (command === 'file.save' && params.copy) {
       if (fake.saveBeforeCopy) {
@@ -295,6 +295,7 @@ test('a saved document opens from Recent on a later visit, as it was last saved'
     await first.close()
 
     const next = await open(context, site)
+    assert.deepEqual(await next.evaluate(() => fake.recent), ['Document1.docx'], 'saved and closed at once, it is listed all the same')
     await next.evaluate(() => fake.clickRecent('Document1.docx'))
     await next.waitForFunction(() => fake.doc.path)
     assert.deepEqual(await next.evaluate(() => [fake.doc.text, fake.doc.path, fake.doc.dirty]), ['one two', 'Document1.docx', false])
