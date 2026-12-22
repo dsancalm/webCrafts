@@ -24,7 +24,7 @@
           "repo": "storytold/vectorcraft",
           "alternativeTo": "Illustrator",
           "accent": "#e8563e",
-          "drafts": true,
+          "recents": true,
           "description": {
             "en": "Vector illustration: paths, typography and multiple artboards.",
             "es": "Ilustración vectorial: trazados, tipografía y varias mesas de trabajo."

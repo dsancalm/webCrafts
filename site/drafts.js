@@ -102,14 +102,13 @@
   // - front: the document in front ({ dirty, name, locked, typing }: `locked` for one with a password, `typing` if a copy
   //   now would cut the typing short), or nothing;
   // - copy: its bytes in base64, leaving it as it is (WordCraft's come in a save event);
-  // - ext and recover(name, base64): the format of the copy, and how it opens as a document with unsaved changes. An app
-  //   that opens it as saved gets an edit that changes nothing, so that it asks before closing it.
-  // The apps left out keep their work in the browser on their own (LightCraft, FilmCraft, EffectCraft, FireCraft,
-  // MailCraft) or have no file to open again (NoteCraft).
+  // - recover(name, base64): opens that copy, of the document `name`, with unsaved changes. An app that opens it as saved
+  //   gets an edit that changes nothing, so that it asks before closing it.
+  // The apps left out keep their work in the browser on their own (LightCraft, LightCraft Classic, FilmCraft, EffectCraft,
+  // FireCraft, MailCraft, SolidCraft) or have no file to open again (NoteCraft, Paint.RS).
   const CRAFTS = {
     wordcraft: {
       saves: /./,
-      ext: 'docx',
       front: async () => {
         const { dirty, encrypted, path } = await api('file.info', {})
         if (!dirty || encrypted) return { dirty, locked: encrypted }
@@ -129,8 +128,7 @@
       othersDirty: async () => (await api('view.switchWindows', {})).documents.some((d) => d.dirty),
     },
     gridcraft: {
-      saves: /\.xlsx$/i,
-      ext: 'xlsx',
+      saves: /\.xls[xm]$/i,
       // Its file commands enter the cell or the text box being typed first, and the next keys would replace what they
       // entered. So no copy until it's Ready, asked once the keys before this have been dealt with (the first uiInspect),
       // nor if one came meanwhile. A key after the copy is asked for comes after it.
@@ -141,59 +139,45 @@
         const doc = documents[activeDocument]
         return doc && { dirty: doc.dirty, name: doc.title, locked: locked.has(doc.title), typing: mode !== 'Ready' || inputs !== before }
       },
-      copy: async () => (await api('file.saveBytes', { format: 'xlsx' })).base64,
+      // As .xlsm, which keeps the macros and doesn't bring up the .xlsx warning on Distinct Count fields at each copy.
+      copy: async () => (await api('file.saveBytes', { format: 'xlsm' })).base64,
       recover: async (name, base64) => {
-        await api('file.open', { name, base64 })
+        await api('file.open', { name: /\.xlsm$/i.test(name) ? name : `${stem(name)}.xlsx`, base64 })
         await api('file.properties', {})
       },
     },
     deckcraft: {
       saves: /\.(deckcraft|pptx)$/i,
-      ext: 'deckcraft',
       front: async () => {
         const { dirty, title } = await api('file.info', {})
         return { dirty, name: title }
       },
       copy: async () => (await api('file.saveBytes', { format: 'deckcraft' })).data,
       recover: async (name, data) => {
-        await api('file.openBytes', { name, data })
+        await api('file.openBytes', { name: `${stem(name)}.deckcraft`, data })
         await api('file.properties', { title: (await api('file.info', {})).properties.title })
       },
     },
     cadcraft: {
       saves: /\.(dxf|dwg)$/i,
-      ext: 'dxf',
       front: async () => {
         const doc = (await window[app].uiInspect()).session.documents.find((d) => d.active)
         return doc && { dirty: doc.dirty, name: doc.title }
       },
       copy: async () => (await api('document.bytes', { format: 'dxf' })).data,
       recover: async (name, data) => {
-        await api('open', { name, data })
+        await api('open', { name: `${stem(name)}.dxf`, data })
         await api('layer.current', { name: (await api('layer', {})).layers.find((l) => l.current).name })
-      },
-    },
-    vectorcraft: {
-      saves: /\.(vectorcraft|svg|ai)$/i,
-      ext: 'vectorcraft',
-      front: async () => {
-        const { documents, activeDocument } = await window[app].uiInspect()
-        const doc = documents[activeDocument]
-        return doc && { dirty: doc.dirty, name: doc.title }
-      },
-      copy: async () => (await api('document.serialize', { format: 'vectorcraft' })).dataBase64,
-      recover: async (name, dataBase64) => {
-        await api('document.open', { name, dataBase64 })
-        await api('document.setSaved', { saved: false })
       },
     },
     figcraft: {
       saves: /\.figcraft$/i,
-      ext: 'figcraft',
       front: async () => (await api('doc.list', {})).find((d) => d.active),
       copy: async () => (await api('file.saveAs', { data: true })).data,
       recover: (name, data) => api('file.recover', { data }),
     },
+    // It keeps copies of unsaved work itself every 2 minutes, but no recent files.
+    vectorcraft: { saves: /\.(vectorcraft|svg|ai)$/i },
     // No way to take a copy of the open document without saving it.
     photocraft: { saves: /\.(pcraft|psd|psb)$/i },
     designcraft: { saves: /\.(designcraft|idml)$/i },
@@ -282,13 +266,12 @@
   }
 
   if (craft.front) {
-    // Heard on their way down to the canvas: VectorCraft goes on in a new canvas if it loses its graphics.
-    addEventListener(`${app}:save`, onSave, true)
-    addEventListener(`${app}:dirty`, onDirty, true)
-    addEventListener(`${app}:ready`, onReady, true)
+    const canvas = document.getElementById(`${app}_canvas`)
+    canvas.addEventListener(`${app}:save`, onSave)
+    canvas.addEventListener(`${app}:dirty`, onDirty)
+    canvas.addEventListener(`${app}:ready`, onReady)
     for (const type of ['keydown', 'pointerup', 'paste', 'cut', 'drop', 'compositionend']) addEventListener(type, changed, true)
     addEventListener('beforeunload', (e) => dirty && e.preventDefault())
-    const canvas = document.getElementById(`${app}_canvas`)
     canvas.dataset.control = '' // FigCraft has its page API only if asked for it
     canvas.dataset.host = 'page'
   }
@@ -334,13 +317,16 @@
     recents = (await store('readonly', (s) => s.getAll(), 'files')).filter((f) => f.app === app).sort((a, b) => b.savedAt - a.savedAt)
   }
   // Every file opened, whatever its type. In WordCraft, what never gets into its Recent list (an exported PDF, a picture
-  // picked) goes in prune(); the other apps keep the last ones.
+  // picked) goes in prune(); the other apps keep the last ones: of their documents, and apart of the rest, so that
+  // pictures don't push the documents out.
   const keepFile = async (name, blob) => {
     try {
       await store('readwrite', (s) => s.put({ id: fileId(name), app, name, savedAt: Date.now(), blob }), 'files')
       if (app === 'wordcraft') return
       await readRecents()
-      for (const f of recents.splice(KEEP_FILES)) await remove(f.id, 'files')
+      for (const documents of [true, false])
+        for (const f of recents.filter((f) => craft.saves.test(f.name) === documents).slice(KEEP_FILES)) await remove(f.id, 'files')
+      await readRecents()
     } catch (e) {
       console.warn('webcrafts drafts: the document was not kept for Recent:', e)
     }
@@ -361,8 +347,11 @@
   }
 
   // Documents that come from the computer: the apps' file picker is an <input>, in the page or not (offerRecents).
+  // Not those of a folder, nor more than are kept: a package's hundreds of files would fill the storage for nothing.
   const keepPicked = (files) => {
-    for (const f of files ?? []) {
+    if (!files || files.length > KEEP_FILES) return
+    for (const f of files) {
+      if (f.webkitRelativePath) continue
       keepFile(f.name, f)
       spotPassword(f).catch(() => {}) // under 4 bytes, not a workbook
     }
@@ -376,6 +365,15 @@
   // When the app asks for a file, the recent ones it takes are offered first.
   function offerRecents() {
     readRecents().catch((e) => console.warn('webcrafts drafts:', e))
+    // FigCraft takes the window getting the focus back for the picker closed with nothing picked: it isn't told until it
+    // has its answer. Added here because the window calls its listeners in the order they came, and this is before the app's.
+    let holding = false
+    let focused = false
+    addEventListener('focus', (e) => {
+      if (!holding || e.target !== window) return
+      focused = true
+      e.stopImmediatePropagation()
+    })
     const browse = HTMLInputElement.prototype.click
     HTMLInputElement.prototype.click = function () {
       if (this.type !== 'file') return browse.call(this)
@@ -384,19 +382,32 @@
       const files = recents.filter((f) => types.some((t) => t.startsWith('.') && f.name.toLowerCase().endsWith(t)))
       // Straight away, with no wait: the browser opens its picker only right after a click or a key.
       if (!files.length) return browse.call(this)
-      const cancel = () => this.dispatchEvent(new Event('cancel'))
-      const open = (f) => {
+      holding = true
+      const answer = (type) => {
+        this.dispatchEvent(new Event(type, { bubbles: type === 'change' }))
+        holding = false
+        if (focused) dispatchEvent(new Event('focus'))
+        focused = false
+      }
+      const cancel = () => answer('cancel')
+      const open = async (f) => {
+        // Read again: another tab may have saved it since.
+        const { blob } = (await store('readonly', (s) => s.get(f.id), 'files').catch(() => {})) ?? f
         const picked = new DataTransfer()
-        picked.items.add(new File([f.blob], f.name))
+        picked.items.add(new File([blob], f.name))
         this.files = picked.files
-        this.dispatchEvent(new Event('change', { bubbles: true }))
+        answer('change')
       }
       list({
         title: TEXT.recent,
         intro: TEXT.recentIntro,
         items: files,
         act: TEXT.open,
-        pick: (f) => openRecent(f.name, () => open(f), cancel).catch((e) => console.warn('webcrafts drafts:', e)),
+        pick: (f) =>
+          openRecent(f.name, () => open(f), cancel).catch((e) => {
+            console.warn('webcrafts drafts:', e)
+            cancel()
+          }),
         drop: TEXT.forget,
         remove: async (f) => {
           if (!(await remove(f.id, 'files'))) return false
@@ -405,7 +416,13 @@
         },
         close: TEXT.cancel,
         closed: cancel,
-        other: [TEXT.browse, () => browse.call(this)],
+        other: [
+          TEXT.browse,
+          () => {
+            holding = focused = false
+            browse.call(this)
+          },
+        ],
       })
     }
   }
@@ -503,7 +520,7 @@
       pick: async (d) => {
         recovering?.()
         try {
-          await craft.recover(craft.ext === 'docx' ? d.name : `${stem(d.name)}.${craft.ext}`, await base64(d.bytes))
+          await craft.recover(d.name, await base64(d.bytes))
           recovered = d.id
         } catch (e) {
           console.warn('webcrafts drafts: the copy could not be opened:', e)

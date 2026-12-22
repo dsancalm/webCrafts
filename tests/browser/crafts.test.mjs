@@ -30,6 +30,8 @@ window.fake = {
   hosted: canvas.dataset.host === 'page',
   cell: () => cell,
   cancelled: 0,
+  keyMeanwhile: null, // a key pressed while the page is being told the app's state
+  formats: [],
   save(name = book.title) {
     enter()
     post('save', { name, bytes: new TextEncoder().encode(cell).buffer })
@@ -39,7 +41,7 @@ window.fake = {
   // File › Open.
   ask() {
     const input = document.createElement('input')
-    Object.assign(input, { type: 'file', accept: '.xlsx,.csv' })
+    Object.assign(input, { type: 'file', accept: '.xlsx,.xlsm,.csv' })
     input.addEventListener('change', async () => opened(input.files[0].name, await input.files[0].text()))
     input.addEventListener('cancel', () => fake.cancelled++)
     input.click()
@@ -52,10 +54,14 @@ addEventListener('keydown', (e) => {
   setDirty(true)
 })
 window.gridcraft = {
-  uiInspect: async () => ({ documents: [{ ...book }], activeDocument: 0, mode: editor === null ? 'Ready' : 'Enter' }),
+  async uiInspect() {
+    const state = { documents: [{ ...book }], activeDocument: 0, mode: editor === null ? 'Ready' : 'Enter' }
+    if (fake.keyMeanwhile) dispatchEvent(new KeyboardEvent('keydown', { key: fake.keyMeanwhile }))
+    return state
+  },
   async execute(command, params) {
     enter()
-    if (command === 'file.saveBytes') return { base64: btoa(cell) }
+    if (command === 'file.saveBytes') return fake.formats.push(params.format), { base64: btoa(cell) }
     if (command === 'file.open') return void opened(params.name, atob(params.base64))
     if (command === 'file.properties') return void setDirty(true)
     throw new Error('unknown command ' + command)
@@ -175,6 +181,43 @@ test('a copy never enters the cell being typed: it waits for it, also past the 1
   })
 })
 
+test('a key pressed while a copy is being decided is not cut off', { timeout: 120_000 }, async () => {
+  await withBrowser(dist, async (browser, site) => {
+    const tab = await open(await browser.newContext(), site)
+    await tab.keyboard.type('1')
+    await tab.keyboard.press('Enter')
+    await tab.evaluate(() => {
+      const inspect = gridcraft.uiInspect
+      let calls = 0
+      gridcraft.uiInspect = () => {
+        fake.keyMeanwhile = ++calls === 2 ? 'x' : null // after the app said it's Ready
+        return inspect()
+      }
+    })
+    await tab.waitForTimeout(2600)
+    await tab.keyboard.type('y')
+    await tab.keyboard.press('Enter')
+    assert.equal(await tab.evaluate(() => fake.cell()), 'xy')
+  })
+})
+
+test('a workbook with macros keeps them in its copy, and its format when it comes back', { timeout: 120_000 }, async () => {
+  await withBrowser(dist, async (browser, site) => {
+    const context = await browser.newContext()
+    const first = await open(context, site)
+    await pick(first, 'Macros.xlsm', '1')
+    await first.keyboard.type('2')
+    await first.keyboard.press('Enter')
+    await first.waitForTimeout(2600)
+    assert.deepEqual(await first.evaluate(() => fake.formats), ['xlsm'], 'an .xlsx has no macros')
+    await first.close({ runBeforeUnload: false })
+    const next = await open(context, site)
+    await next.click(`${DIALOG} .recover`)
+    await next.waitForFunction(() => fake.book.dirty)
+    assert.equal(await next.evaluate(() => fake.book.title), 'Macros.xlsm')
+  })
+})
+
 test('a workbook opened with a password gets no copy', { timeout: 120_000 }, async () => {
   await withBrowser(dist, async (browser, site) => {
     const tab = await open(await browser.newContext(), site)
@@ -245,6 +288,71 @@ test('a recent file with unsaved work offers that copy first', { timeout: 120_00
   })
 })
 
+test('unsaved work under the name without extension is offered too, but not over the unsaved work of the page', { timeout: 120_000 }, async () => {
+  await withBrowser(dist, async (browser, site) => {
+    const context = await browser.newContext()
+    const first = await open(context, site)
+    await pick(first, 'Deck.xlsx', 'old')
+    await first.evaluate(() => (fake.book.title = 'Deck')) // as DeckCraft and FigCraft name it
+    await first.keyboard.type('newer')
+    await first.keyboard.press('Enter')
+    await first.waitForTimeout(2600)
+    await first.close({ runBeforeUnload: false })
+
+    const next = await open(context, site)
+    await next.click(`${DIALOG} .later`)
+    await next.keyboard.type('mine')
+    await next.keyboard.press('Enter')
+    const said = new Promise((resolve) =>
+      next.once('dialog', (d) => {
+        resolve(d.message())
+        d.accept()
+      }),
+    )
+    await next.evaluate(() => fake.ask())
+    await next.click(`${DIALOG} .recover`)
+    assert.match(await said, /“Deck\.xlsx” has unsaved work/)
+    await next.waitForTimeout(2600)
+    assert.deepEqual((await kept(next, 'drafts')).map(([, text]) => text).sort(), ['mine', 'newer'], 'a page keeps one copy: recovering here would delete the other')
+    assert.equal(await next.evaluate(() => fake.cancelled), 1)
+  })
+})
+
+test('a recent file opens as another tab last saved it', { timeout: 120_000 }, async () => {
+  await withBrowser(dist, async (browser, site) => {
+    const context = await browser.newContext({ acceptDownloads: true })
+    const one = await open(context, site)
+    await pick(one, 'Shared.xlsx', 'v1')
+    const two = await open(context, site)
+    await two.keyboard.type('v2')
+    await two.evaluate(() => fake.save('Shared.xlsx'))
+    await two.waitForTimeout(300)
+    await one.evaluate(() => fake.ask())
+    await one.click(`${DIALOG} .recover`)
+    await one.waitForFunction(() => fake.cell() === 'v2', null, { timeout: 3000 })
+  })
+})
+
+// FigCraft takes the window's focus, 1 s later, for its picker closed with nothing picked.
+test('switching windows with the recent files open does not cancel the pick', { timeout: 120_000 }, async () => {
+  await withBrowser(dist, async (browser, site) => {
+    const tab = await open(await browser.newContext(), site)
+    await pick(tab, 'Kept.xlsx', 'kept')
+    await tab.evaluate(() => {
+      window.focuses = []
+      addEventListener('focus', () => focuses.push(document.querySelector('dialog') ? 'open' : 'closed'))
+      fake.ask()
+      dispatchEvent(new Event('focus'))
+    })
+    assert.deepEqual(await tab.evaluate(() => focuses), [])
+    await tab.click(`${DIALOG} .recover`)
+    await tab.waitForFunction(() => focuses.length)
+    assert.deepEqual(await tab.evaluate(() => focuses), ['closed'], 'the app hears of it once it has its file')
+    await tab.evaluate(() => dispatchEvent(new Event('focus')))
+    assert.equal(await tab.evaluate(() => focuses.length), 2)
+  })
+})
+
 test('an app that only has recent files stays in its normal mode, and what it saves is kept', { timeout: 120_000 }, async () => {
   await withBrowser(dist, async (browser, site) => {
     const context = await browser.newContext({ acceptDownloads: true })
@@ -273,18 +381,29 @@ test('an app that only has recent files stays in its normal mode, and what it sa
   })
 })
 
-test('only the last 20 files of an app are kept', { timeout: 120_000 }, async () => {
+test('the last 20 documents are kept, apart from the pictures; the files of a folder are not', { timeout: 120_000 }, async () => {
   await withBrowser(dist, async (browser, site) => {
     const tab = await open(await browser.newContext({ acceptDownloads: true }), site)
     await tab.evaluate(async () => {
-      for (let n = 1; n <= 22; n++) {
-        fake.save(`F${n}.xlsx`)
-        await new Promise((resolve) => setTimeout(resolve, 30))
+      const add = (files) => {
+        const input = Object.assign(document.createElement('input'), { type: 'file', multiple: true })
+        document.body.append(input)
+        const picked = new DataTransfer()
+        for (const f of files) picked.items.add(f)
+        input.files = picked.files
+        input.dispatchEvent(new Event('change', { bubbles: true }))
+        return new Promise((resolve) => setTimeout(resolve, 40))
       }
+      for (let n = 1; n <= 22; n++) await add([new File(['x'], `F${n}.xlsx`)])
+      for (let n = 1; n <= 21; n++) await add([new File(['x'], `P${n}.png`)])
+      await add(Array.from({ length: 21 }, (_, n) => new File(['x'], `Many${n}.xlsx`)))
+      await add([Object.defineProperty(new File(['x'], 'Inside.xlsx'), 'webkitRelativePath', { value: 'folder/Inside.xlsx' })])
     })
-    await tab.waitForTimeout(500)
+    await tab.waitForTimeout(800)
     const names = (await kept(tab, 'files')).map(([name]) => name)
-    assert.equal(names.length, 20)
-    assert.ok(!names.includes('F1.xlsx') && !names.includes('F2.xlsx') && names.includes('F22.xlsx'))
+    assert.deepEqual(
+      names.sort(),
+      [...Array.from({ length: 20 }, (_, n) => `F${n + 3}.xlsx`), ...Array.from({ length: 20 }, (_, n) => `P${n + 2}.png`)].sort(),
+    )
   })
 })
