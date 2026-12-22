@@ -28,9 +28,17 @@ navegador de golpe, `site/drafts.js` (`"drafts": true` en `apps.json`) pone Word
 guarda una copia del documento en el navegador (IndexedDB) mientras haya cambios sin guardar: a los 2 segundos
 de dejar de escribir, y cada 10 como mucho si no paras. Lo escrito después de la última copia se pierde. Al
 volver a abrir WordCraft, un aviso ofrece recuperar las copias o descartarlas. La copia se borra al guardar el
-documento, al cerrarlo sin guardar o a los 30 días. Los documentos con contraseña no tienen copia. Si tienes
+documento, al cerrarlo sin guardar o a los 30 días. Los borradores de documentos con contraseña no se guardan. Si tienes
 varios abiertos en la misma pestaña, solo se copia el que tienes delante, y la copia se queda mientras alguno
 siga sin guardar.
+
+La lista Recientes de WordCraft guarda solo los nombres, y en la web no puede leer los archivos de tu equipo.
+Por eso `site/drafts.js` guarda también en el navegador cada archivo que abres o guardas, y al pulsarlo en
+Recientes lo abre tal como lo guardaste la última vez. Los que llevan contraseña se guardan cifrados y la piden al
+abrirlos. Si el documento tiene cambios sin guardar de otra visita, antes ofrece recuperarlos. Dos archivos con el mismo nombre comparten copia: queda el último. Si cambias el archivo
+con otro programa, ábrelo desde Archivo › Abrir, porque la copia no se entera. Si lo renombras en
+WordCraft, guárdalo después para que se abra con el nombre nuevo. Al quitar un documento de
+Recientes, su copia se borra en la primera visita pasado un día desde que se guardó.
 
 Hay que saber tres cosas. En modo anfitrión, Guardar siempre descarga el archivo: en Chrome y Edge ya no sale
 el diálogo del navegador para elegir dónde guardarlo. Las copias son del dominio entero (`<usuario>.github.io`),
