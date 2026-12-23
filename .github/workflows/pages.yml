@@ -137,12 +137,18 @@ jobs:
             echo "::warning::$new was published while this ran: run this job again to draft the next version."
             exit 0
           fi
-          draft=$(jq -r 'map(select(.draft and .author.login == "github-actions[bot]"))[0].id // empty' releases.json)
+          draft=$(jq 'map(select(.draft and .author.login == "github-actions[bot]"))[0] // empty' releases.json)
           if [ -n "$draft" ]; then
-            for asset in $(jq -r --argjson id "$draft" '.[] | select(.id == $id).assets[].id' releases.json); do
+            id=$(jq .id <<< "$draft")
+            target=$(jq -r .target_commitish <<< "$draft")
+            if [ "$target" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$GITHUB_SHA" "$target"; then
+              echo "::warning::The draft already holds a later deploy ($target): left as it is."
+              exit 0
+            fi
+            for asset in $(jq '.assets[].id' <<< "$draft"); do
               gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset"
             done
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$draft" --silent \
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" --silent \
               -f tag_name="$TAG" -f name="$TAG" -f target_commitish="$GITHUB_SHA" -F body=@notes.md
             gh release upload "$TAG" webcrafts.tar
           else
