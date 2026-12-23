@@ -125,9 +125,16 @@ jobs:
           node scripts/release.mjs --built versions.json --notes notes.md
 
       # gh publishes it, and GitHub creates the tag, once the site has finished uploading.
+      # GITHUB_TOKEN can't release a commit whose workflows aren't the default branch's: when a push changed them
+      # meanwhile, its own run, waiting for this one, makes the release.
       - name: Publish the pre-release
         if: steps.next.outputs.tag != ''
-        run: gh release create "$TAG" webcrafts.tar --prerelease --title "$TAG" --target "$GITHUB_SHA" --notes-file notes.md
+        run: |
+          if ! gh release create "$TAG" webcrafts.tar --prerelease --title "$TAG" --target "$GITHUB_SHA" --notes-file notes.md; then
+            git fetch -q origin "$GITHUB_REF_NAME"
+            if git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- .github/workflows; then exit 1; fi
+            echo "::warning::$TAG not released: a newer push changed the workflows, and its run releases it."
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.next.outputs.tag }}
