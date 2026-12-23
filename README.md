@@ -1,18 +1,59 @@
 # webCrafts
 
-Una web estática que se despliega gratis en GitHub Pages y junta en un panel las versiones web de apps de
+Suite de apps creativas y de oficina de código abierto que funcionan en el navegador, sin servidor.
+
+[![Despliegue](https://github.com/dsancalm/webCrafts/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/dsancalm/webCrafts/actions/workflows/pages.yml)
+[![Actualización diaria](https://github.com/dsancalm/webCrafts/actions/workflows/update.yml/badge.svg?branch=main)](https://github.com/dsancalm/webCrafts/actions/workflows/update.yml)
+[![Licencia](https://img.shields.io/github/license/dsancalm/webCrafts?label=licencia)](LICENSE)
+
+**Web: <https://dsancalm.github.io/webCrafts/>**
+
+Es una web estática que se despliega gratis en GitHub Pages y junta en un panel las versiones web de apps de
 código abierto que sustituyen a programas creativos y de oficina: PhotoCraft, VectorCraft, WordCraft,
-GridCraft, FilmCraft, SolidCraft, NoteCraft, MailCraft, TextureCraft, Paint.RS y alguna más. La idea sale de
+GridCraft, FilmCraft, CADCraft, NoteCraft, TextureCraft y alguna más. La idea sale de
 [playground.daijro.dev](https://playground.daijro.dev/) ([daijro/openplayground](https://github.com/daijro/openplayground)),
 pero está hecha desde cero y no tiene servidor. Cada app es el zip web oficial de una release de su
 repositorio en GitHub, la que marca `versions.lock.json`, con los ajustes justos para que funcione desde una
 subcarpeta de GitHub Pages.
 
-Todos los días el workflow `update.yml` busca releases nuevas y las prueba en un build temporal y en Chrome.
-Solo si pasan actualiza `versions.lock.json` y despliega. Si una release falla, se queda atrás y el resumen de
-la ejecución dice por qué. Para quedarte en una versión concreta de una app, pon `"pin": "v1.2.3"` en su
+## Instalación
+
+Para usar las apps no hay que instalar nada: abre la web. Para tener tu propia copia, haz un fork, activa los workflows
+en la pestaña Actions, elige «GitHub Actions» en Settings › Pages › Source y lanza `Build and deploy to GitHub Pages`.
+
+Para trabajar en local hacen falta Node.js 20.11 o superior y `unzip`:
+
+```sh
+git clone https://github.com/dsancalm/webCrafts.git
+cd webCrafts
+npm ci
+```
+
+## Uso
+
+| Comando | Qué hace |
+|---|---|
+| `npm run build -- --only wordcraft,gridcraft` | Genera la web en `dist/` solo con esas apps. Sin `--only` las baja todas, casi 1 GB |
+| `npm run serve` | Sirve `dist/` en <http://localhost:8080/webCrafts/> |
+| `npm run list` | Dice qué release de cada app se instalaría |
+| `npm test` | Tests unitarios (necesitan `zip`) |
+| `npm run test:browser` | Tests en Chrome |
+| `npm run smoke` | Abre en Chrome cada app de `dist/` y comprueba que carga |
+| `node scripts/update.mjs` | Pone en `versions.lock.json` la última release de cada app, también la de una recién añadida a `apps.json` |
+| `node scripts/notices.mjs` | Regenera `THIRD-PARTY-NOTICES.md` tras cambiar `apps.json` o `versions.lock.json` |
+
+GitHub limita a 60 por hora las consultas sin identificar. Si te quedas sin ellas, pon un token en `GITHUB_TOKEN`.
+
+## Actualización de las apps
+
+Todos los días el workflow `update.yml` busca releases nuevas, comprueba que su licencia es de las que aceptamos y las
+prueba en un build temporal y en Chrome. Solo si pasan actualiza `versions.lock.json` y `THIRD-PARTY-NOTICES.md` y
+despliega. Si una release falla, esa app se queda en la versión que tenía, las demás siguen y el resumen de la ejecución
+dice por qué. Para quedarte en una versión concreta de una app, pon `"pin": "v1.2.3"` en su
 entrada de `apps.json`. La prueba en Chrome del despliegue (`smoke.mjs`) sigue ahí como última red: si una
 app falla, sale en el resumen y en las capturas, pero no frena el despliegue de las demás.
+
+## Límite de tamaño
 
 GitHub Pages admite sitios de 1 GB como mucho y las apps juntas pesan más. Cuando la web no cabe, el build empaqueta
 apps: guarda sus archivos grandes comprimidos con gzip (`archivo.gz`) y un service worker en la carpeta de la
@@ -22,6 +63,8 @@ de las que tienen copia alojada (`external`) pasa a ser un enlace a esa copia, y
 fuera la más grande. Después solo se empaquetan las apps que hagan falta para caber. Una app con service
 worker propio no se puede empaquetar, y en un navegador sin service workers (algunos modos privados) las
 apps empaquetadas no cargan.
+
+## Borradores y archivos recientes
 
 En la web, WordCraft, GridCraft, DeckCraft, CADCraft y FigCraft no tienen autoguardado. Para no perder
 trabajo si se cierra el navegador de golpe, `site/drafts.js` (`"drafts": true` en `apps.json`) los pone en su modo
@@ -52,9 +95,9 @@ las carpetas ni más de 20 archivos abiertos de golpe.
 
 VectorCraft no tiene borradores nuestros porque ya guarda sus propias copias cada 2 minutos, y las ofrece si
 vuelves cuando han pasado unos 6 minutos desde el cierre. PhotoCraft, DesignCraft,
-PdfCraft, SoundCraft, TextureCraft, MaterialCraft y Lemon Studio, porque no dan una copia del documento sin guardarlo.
-LightCraft, LightCraft Classic, FilmCraft, EffectCraft, FireCraft y MailCraft ya guardan su trabajo en el navegador
-ellas solas. NoteCraft y Paint.RS se quedan fuera: no piden los archivos al navegador de una forma que podamos guardar.
+PdfCraft, SoundCraft, TextureCraft, MaterialCraft y Lemon Studio tampoco los tienen, porque no dan una copia del documento sin guardarlo.
+LightCraft, LightCraft Classic, FilmCraft, EffectCraft y FireCraft ya guardan su trabajo en el navegador
+ellas solas. NoteCraft se queda fuera: no pide los archivos al navegador de una forma que podamos guardar.
 
 Hay que saber tres cosas. En modo anfitrión, Guardar siempre descarga el archivo: en Chrome y Edge no sale
 el diálogo del navegador para elegir dónde guardarlo. Las copias son del dominio entero (`<usuario>.github.io`),
@@ -67,13 +110,13 @@ El código de este repositorio (scripts, panel, workflows y tests) va con [licen
 
 ## Créditos y marcas
 
-Cada app es de su proyecto y va con su licencia (MIT/Apache-2.0 o GPL-3.0). El panel enlaza al código de
-cada una. Los iconos de `icons/` vienen de sus repositorios y mantienen la licencia de su proyecto, no la MIT
-de este repositorio: mira [`icons/SOURCES.md`](icons/SOURCES.md).
+Cada app es de su proyecto y va con su licencia (MIT/Apache-2.0, Apache-2.0 o GPL-3.0). El panel enlaza al código de
+cada una, y [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) recoge su versión, su licencia y sus avisos. Los iconos de
+`icons/` vienen de sus repositorios y mantienen la licencia de su proyecto, no la MIT de este repositorio, salvo los de
+SolidCraft y NoteCraft, que son nuestros: mira [`icons/SOURCES.md`](icons/SOURCES.md).
 
 La letra del panel es [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), con licencia
 [SIL OFL 1.1](site/fonts/OFL.txt).
 
-Esta web no tiene nada que ver con Adobe, Microsoft, Autodesk, Avid, Image-Line, Figma ni los autores de
-Paint.NET. Los nombres de sus productos son marcas registradas de sus dueños y solo aparecen para decir a qué
+Esta web no tiene nada que ver con Adobe, Microsoft, Autodesk, Avid, Image-Line ni Figma. Los nombres de sus productos son marcas registradas de sus dueños y solo aparecen para decir a qué
 programa sustituye cada proyecto.

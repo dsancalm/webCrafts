@@ -19,6 +19,9 @@ export function makeZip(files) {
   return zip
 }
 
+export const MIT = (who) => `MIT License\n\nCopyright (c) 2026 ${who}\n\nPermission is hereby granted, free of charge`
+const MIT_PROJECT = { 'Cargo.toml': 'license = "MIT"\n', LICENSE: MIT('its team') }
+
 // A stand-in for api.github.com: `releases` maps owner/repo to its releases, whose assets carry a `zip`
 // (local path) served at the asset's API URL.
 export async function fakeGitHub(releases) {
@@ -37,6 +40,10 @@ export async function fakeGitHub(releases) {
       if (!release) return res.writeHead(404, { 'content-type': 'application/json' }).end('{"message":"Not Found"}')
       return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(strip(release)))
     }
+    // raw.githubusercontent.com: a release has the files of an MIT project, unless it says which (`files`)
+    const f = url.pathname.match(/^\/raw\/([^/]+\/[^/]+)\/([^/]+)\/(.+)$/)
+    const text = f && (releases[f[1]]?.find((r) => r.tag_name === decodeURIComponent(f[2]))?.files ?? MIT_PROJECT)[f[3]]
+    if (text) return res.writeHead(200).end(text)
     const a = url.pathname.match(/^\/assets\/(\d+)$/)
     if (a && assets.has(Number(a[1])) && req.headers.accept === 'application/octet-stream') {
       return res.writeHead(200, { 'content-type': 'application/octet-stream' }).end(readFileSync(assets.get(Number(a[1]))))
