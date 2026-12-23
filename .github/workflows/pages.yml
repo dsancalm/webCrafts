@@ -101,6 +101,7 @@ jobs:
     needs: [build, deploy]
     if: needs.build.outputs.smoke == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 20 # a stuck upload would hold back the deploys waiting for this run
     permissions:
       contents: write # create and edit the draft
     steps:
@@ -124,16 +125,26 @@ jobs:
           tar -xf webcrafts.tar ./versions.json
           node scripts/release.mjs --built versions.json --notes notes.md
 
-      # The old site leaves the draft first: if a later step fails, the draft is visibly without one instead of
-      # having a site that isn't its version. (|| true: the draft may be without one from such a failure.)
+      # The draft is edited by its id: gh finds releases by tag, and that could reach a published one. Its old site
+      # goes first, so if a later step fails the draft is visibly without one instead of having another version's.
       - name: Draft release
         if: steps.next.outputs.tag != ''
         run: |
-          draft=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq 'map(select(.draft and .author.login == "github-actions[bot]"))[0].tag_name // empty')
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > releases.json
+          # A release whose tag the checkout doesn't have came out while this ran: version and notes don't count it.
+          new=$(jq -r '.[] | select(.draft | not).tag_name' releases.json | grep -vxFf <(git tag) || true)
+          if [ -n "$new" ]; then
+            echo "::warning::$new was published while this ran: run this job again to draft the next version."
+            exit 0
+          fi
+          draft=$(jq -r 'map(select(.draft and .author.login == "github-actions[bot]"))[0].id // empty' releases.json)
           if [ -n "$draft" ]; then
-            gh release delete-asset "$draft" webcrafts.tar --yes || true
-            gh release edit "$draft" --tag "$TAG" --title "$TAG" --target "$GITHUB_SHA" --notes-file notes.md
-            gh release upload "$TAG" webcrafts.tar --clobber
+            for asset in $(jq -r --argjson id "$draft" '.[] | select(.id == $id).assets[].id' releases.json); do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset"
+            done
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$draft" --silent \
+              -f tag_name="$TAG" -f name="$TAG" -f target_commitish="$GITHUB_SHA" -F body=@notes.md
+            gh release upload "$TAG" webcrafts.tar
           else
             gh release create "$TAG" webcrafts.tar --draft --title "$TAG" --target "$GITHUB_SHA" --notes-file notes.md
           fi

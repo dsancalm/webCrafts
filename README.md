@@ -71,9 +71,9 @@ pone el del commit.
 
 Tras cada despliegue con algo que publicar, `pages.yml` deja al día una única release en borrador con sus notas y la web
 ya construida (`webcrafts.tar`). Si alguna app no se instala o falla la prueba en Chrome, no la toca. Publicarla es a
-mano, y entonces GitHub crea la etiqueta. Si le falta `webcrafts.tar`, la subida se cortó: relanza el trabajo o espera
-al siguiente despliegue. Lo que edites en el borrador se pierde en el siguiente despliegue, así que edítalo justo antes
-de publicar.
+mano, y entonces GitHub crea la etiqueta. Si le falta `webcrafts.tar`, la subida se cortó: relanza el trabajo ese mismo
+día o espera al siguiente despliegue. Lo que edites en el borrador se pierde en el siguiente despliegue, así que edítalo
+justo antes de publicar.
 
 Para servir una release desde otro sitio, descomprime `webcrafts.tar` en una carpeta vacía y ponla en cualquier servidor
 de archivos estáticos, con HTTPS o en `localhost`: sin eso el navegador no deja usar service workers y hay apps que no cargan.

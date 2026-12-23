@@ -10,7 +10,7 @@
 //
 // Writes `tag` to GITHUB_OUTPUT, empty when there is nothing to release. --built is the versions.json of the site
 // that was built, so the notes only name the apps it has. A site missing an app because its download or install
-// failed isn't released: build.mjs carries on without it, and the next deploy may well have it.
+// failed, or its release is gone, isn't released: build.mjs carries on without it.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
@@ -53,7 +53,7 @@ function nextVersion(tag, changes) {
 const changes = last ? changesSince(last) : []
 const next = last ? nextVersion(last, changes) : 'v1.0.0'
 const built = JSON.parse(readFileSync(opts.built, 'utf8')).apps
-const broken = Object.keys(built).filter((id) => built[id].error && built[id].reason !== 'size')
+const broken = Object.keys(built).filter((id) => built[id].status === 'missing' || (built[id].error && built[id].reason !== 'size'))
 const tag = broken.length ? '' : next
 
 if (tag) {

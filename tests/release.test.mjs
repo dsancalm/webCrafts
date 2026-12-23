@@ -76,9 +76,10 @@ test('the biggest change decides the version, with merge commits read by their p
   assert.match(major.notes, /## Cambios que rompen algo\n\n- fuera Paint\.RS \(#31\)\n/)
 })
 
-test('a site missing an app because it failed to install is not released', () => {
+test('a site missing an app it should have is not released', () => {
   const { release } = repo()
   assert.deepEqual(release({ wordcraft: { status: 'failed', error: 'HTTP 502' } }), { tag: '', notes: null })
+  assert.deepEqual(release({ wordcraft: { status: 'missing' } }), { tag: '', notes: null })
   // An app with a hosted copy becomes a link to it when it fails: still not the site the release should hold.
   assert.deepEqual(release({ wordcraft: { status: 'external', error: 'HTTP 502' } }), { tag: '', notes: null })
 })
