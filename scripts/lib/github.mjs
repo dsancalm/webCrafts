@@ -4,13 +4,14 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 // GITHUB_API_URL is set on Actions runners (and by the tests, to a local fake).
 const API = (process.env.GITHUB_API_URL ?? 'https://api.github.com').replace(/\/$/, '')
+const RAW = (process.env.GITHUB_RAW_URL ?? 'https://raw.githubusercontent.com').replace(/\/$/, '')
 const headers = (auth) => ({
   accept: 'application/vnd.github+json',
   'user-agent': 'webcrafts-build',
   ...(auth && process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
 })
 
-// fetch, retried on network errors and 5xx answers.
+// fetch, retried on network errors, 5xx answers and 429 (too many requests).
 async function request(url, init = {}, { auth = true } = {}) {
   for (let attempt = 1; ; attempt++) {
     let res
@@ -19,7 +20,7 @@ async function request(url, init = {}, { auth = true } = {}) {
     } catch (e) {
       if (attempt >= 4) throw e
     }
-    if (res && (res.status < 500 || attempt >= 4)) return res
+    if (res && ((res.status < 500 && res.status !== 429) || attempt >= 4)) return res
     await sleep(attempt * 2000)
   }
 }
@@ -32,6 +33,14 @@ async function api(path) {
 
 export const listReleases = (repo) => api(`repos/${repo}/releases?per_page=100`)
 export const getRelease = (repo, tag) => api(`repos/${repo}/releases/tags/${encodeURIComponent(tag)}`)
+
+// A text file of the repo at `tag`, or null when it has none there.
+export async function getFile(repo, tag, path) {
+  const res = await request(`${RAW}/${repo}/${encodeURIComponent(tag)}/${path}`, {}, { auth: false })
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`${repo} ${tag} ${path}: HTTP ${res.status}`)
+  return res.text()
+}
 
 // A release asset into `file`: through its API URL, else its public download link.
 export async function downloadAsset(asset, file) {

@@ -23,7 +23,6 @@ export function parseCatalog(data) {
         if (!app.name || !app.description?.en) throw new Error(`app ${app.id}: needs a name and description.en`)
         if (app.asset) new RegExp(app.asset) // throws on a bad pattern
         if (app.prerelease !== undefined && typeof app.prerelease !== 'boolean') throw new Error(`app ${app.id}: prerelease must be true or false`)
-        if (app.keepGz !== undefined && typeof app.keepGz !== 'boolean') throw new Error(`app ${app.id}: keepGz must be true or false`)
         if (app.drafts !== undefined && typeof app.drafts !== 'boolean') throw new Error(`app ${app.id}: drafts must be true or false`)
         if (app.recents !== undefined && typeof app.recents !== 'boolean') throw new Error(`app ${app.id}: recents must be true or false`)
         if (app.pin !== undefined && !(typeof app.pin === 'string' && app.pin)) throw new Error(`app ${app.id}: pin must be a release tag`)

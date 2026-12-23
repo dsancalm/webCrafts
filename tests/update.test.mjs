@@ -19,7 +19,7 @@ async function runUpdate(dir, gh, { script = 'scripts/update.mjs', args = [], en
   const { stdout, stderr } = await run(
     process.execPath,
     [script, '--catalog', join(dir, 'apps.json'), '--lock', join(dir, 'versions.lock.json'), '--message-file', join(dir, 'message.txt'), ...args],
-    { cwd: root, env: { ...process.env, GITHUB_API_URL: gh.url, GITHUB_TOKEN: '', GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: '', ...env } },
+    { cwd: root, env: { ...process.env, GITHUB_API_URL: gh.url, GITHUB_RAW_URL: `${gh.url}/raw`, GITHUB_TOKEN: '', GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: '', ...env } },
   )
   return { stdout, stderr, output: readFileSync(output, 'utf8') }
 }
@@ -68,15 +68,38 @@ test('update.mjs moves apps to their newest stable release, and only reports a c
       'lemon-studio': ['web.9', 'web.8'], // follows pre-releases
       gridcraft: ['v1'], // no stable release: untouched
     })
-    assert.equal(first.output, 'changed=true\ncommit=true\n')
+    assert.equal(first.output, 'changed=true\n')
     assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update PhotoCraft v2 → v3, Lemon Studio web.8 → web.9\n')
 
     // Nothing new: no change, no commit, the file untouched.
     const before = readFileSync(lock, 'utf8')
     const { stdout, output } = await runUpdate(dir, gh)
     assert.match(stdout, /No app has a new release: nothing to deploy\./)
-    assert.equal(output, 'changed=false\ncommit=false\n')
+    assert.equal(output, 'changed=false\n')
     assert.equal(readFileSync(lock, 'utf8'), before)
+  } finally {
+    gh.close()
+  }
+})
+
+// The site can't hand out a version without its license, and one app's problem is no reason to stop the others.
+test('a release whose license the project does not accept is held back, and the other apps still move', async () => {
+  const gh = await fakeGitHub({
+    'o/photo': [{ ...webRelease('v2', '2026-10-03T00:00:00Z', 'photo-web-2.zip'), files: { 'Cargo.toml': 'license = "BUSL-1.1"\n', LICENSE: 'Business Source License' } }],
+    'o/word': [webRelease('v2', '2026-10-03T00:00:00Z', 'word-web-2.zip')],
+    'o/new': [{ ...webRelease('v1', '2026-10-03T00:00:00Z', 'new-web-1.zip'), files: { 'Cargo.toml': 'license = "MIT"\n' } }],
+  })
+  const dir = tempDir()
+  const lock = join(dir, 'versions.lock.json')
+  const summary = join(dir, 'summary.md')
+  writeCatalog(join(dir, 'apps.json'), [app('photocraft', 'o/photo', { name: 'PhotoCraft' }), app('wordcraft', 'o/word', { name: 'WordCraft' }), app('newapp', 'o/new')])
+  writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1'], wordcraft: ['v1'] } }))
+  try {
+    const { stderr, output } = await runUpdate(dir, gh, { env: { GITHUB_STEP_SUMMARY: summary } })
+    assert.deepEqual(readLock(lock).apps, { photocraft: ['v1'], wordcraft: ['v2', 'v1'] })
+    assert.equal(output, 'changed=true\n')
+    assert.match(stderr, /photocraft: v2 its license is BUSL-1\.1, not one the project accepts; staying on v1/)
+    assert.match(readFileSync(summary, 'utf8'), /- newapp v1: its repository has no text of its license, MIT; stays on nothing/)
   } finally {
     gh.close()
   }
@@ -94,11 +117,11 @@ test('pin keeps an app on its tag, whatever its newest release is', async () => 
     const { stdout, output } = await runUpdate(dir, gh)
     assert.match(stdout, /photocraft: pinned at v1/)
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v1', 'v0'] })
-    assert.equal(output, 'changed=false\ncommit=false\n')
+    assert.equal(output, 'changed=false\n')
 
     // Moving the pin moves the lock: it commits (no deploy: the pin shipped with the commit).
     writeCatalog(join(dir, 'apps.json'), [app('photocraft', 'o/photo', { name: 'PhotoCraft', pin: 'v2' })])
-    assert.equal((await runUpdate(dir, gh)).output, 'changed=false\ncommit=true\n')
+    assert.equal((await runUpdate(dir, gh)).output, 'changed=false\n')
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v2', 'v1', 'v0'] })
     assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Pin PhotoCraft v2\n')
   } finally {
@@ -172,7 +195,7 @@ test('update.mjs --verify holds back releases that fail the trial build or Chrom
     assert.match(stderr, /photocraft: v2 fails in Chrome: panicked at src\/lib\.rs:1; staying on v1/)
     // NewApp has no earlier version to stay on, so it goes in with a warning.
     assert.match(stderr, /newapp: v2 fails in Chrome: panicked at src\/lib\.rs:1 and there is no earlier version/)
-    assert.equal(output, 'changed=true\ncommit=true\n')
+    assert.equal(output, 'changed=true\n')
     assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update NewApp v2\n')
     const lines = readFileSync(summary, 'utf8')
     assert.match(lines, /### New releases\n\n- NewApp v2/)
@@ -190,7 +213,7 @@ test('update.mjs --verify holds back releases that fail the trial build or Chrom
     writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1'], wordcraft: ['v1'], newapp: ['v2'] } }))
     writeFileSync(summary, '')
     const held = await verify({ STUB_SMOKE_FAIL: 'photocraft,wordcraft' })
-    assert.equal(held.output, 'changed=false\ncommit=false\n')
+    assert.equal(held.output, 'changed=false\n')
     assert.doesNotMatch(held.stdout, /No app has a new release/)
     assert.match(readFileSync(summary, 'utf8'), /### Held back[^]*- WordCraft v2: [^\n]*; stays on v1\n\nNothing to deploy\.\n$/)
   } finally {

@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 // The app update check (.github/workflows/update.yml): moves each app in versions.lock.json to its newest
 // stable release with a web zip (an app with `prerelease: true` in apps.json: its newest release of any
-// kind). An app without one stays on the version it has, and an app with `pin` stays on its pinned tag.
+// kind). An app without one stays on the version it has, and an app with `pin` stays on its pinned tag. A release
+// whose license can't go in THIRD-PARTY-NOTICES.md (lib/notices.mjs) is held back: the app stays on the version it has.
 //
 //   node scripts/update.mjs [--catalog apps.json] [--lock versions.lock.json] [--cache .cache]
 //                           [--verify] [--message-file path]
 //
 // With --verify, the releases about to be promoted are first built and opened in headless Chrome (the same
-// check scripts/smoke.mjs runs for the deploy): one that fails stays on its previous version and is
-// reported as held back.
+// check scripts/smoke.mjs runs for the deploy): one that fails is held back too.
 //
-// On GitHub Actions (GITHUB_OUTPUT set) it reports `changed` (an app moved to a new release: deploy) and
-// `commit` (the file changed: commit it); --message-file gets the commit message.
+// On GitHub Actions (GITHUB_OUTPUT set) it reports `changed` (an app moved to a new release: deploy);
+// --message-file gets the commit message, when the file changed.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -20,6 +20,7 @@ import { parseArgs } from 'node:util'
 import { loadCatalog } from './lib/catalog.mjs'
 import { listReleases } from './lib/github.mjs'
 import { lockedTag, promote, readLock, writeLock } from './lib/lock.mjs'
+import { noticeOf } from './lib/notices.mjs'
 import { pickRelease } from './lib/releases.mjs'
 import { rejectedUpdates } from './lib/verify.mjs'
 
@@ -44,7 +45,7 @@ const warn = (text) => {
 
 let updates = [] // releases to move to: { app, from, to, line }
 const pins = [] // pinned apps whose lock entry moves: { app, from, to }
-const heldBack = [] // new releases that failed --verify: { app, from, to, reason }
+const heldBack = [] // new releases that failed the license check or --verify: { app, from, to, reason }
 const lookupFailures = []
 
 for (const app of catalog.apps) {
@@ -66,6 +67,13 @@ for (const app of catalog.apps) {
     const tag = pick.release.tag_name
     if (tag === current) {
       console.log(`${app.id}: ${tag}, up to date`)
+      continue
+    }
+    try {
+      await noticeOf(app, tag)
+    } catch (e) {
+      heldBack.push({ app, from: current ?? 'nothing', to: tag, reason: e.message })
+      warn(`${app.id}: ${tag} ${e.message}; staying on ${current ?? 'nothing'}`)
       continue
     }
     promote(lock, app.id, tag)
@@ -170,7 +178,7 @@ const nothing = heldBack.length ? 'Nothing to deploy.' : 'No app has a new relea
 console.log(`\n${commit ? message : nothing}`)
 
 if (opts['message-file'] && commit) writeFileSync(opts['message-file'], `${message}\n`)
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\ncommit=${commit}\n`)
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`)
 if (process.env.GITHUB_STEP_SUMMARY) {
   const lines = []
   if (changed) lines.push('### New releases', '', ...updates.map((u) => `- ${u.line}`))

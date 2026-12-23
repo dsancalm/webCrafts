@@ -102,7 +102,7 @@ await pool(catalog.apps, 3, async (app) => {
       return console.log(`${app.id}: no web release${app.external ? `; linking to ${app.external}` : ''}`)
     }
     const { release, asset } = picked
-    const zip = join(opts.cache, `${app.id}-${asset.id}${/\.(tar\.gz|tgz)$/i.test(asset.name) ? '.tar.gz' : '.zip'}`)
+    const zip = join(opts.cache, `${app.id}-${asset.id}.zip`)
     usedZips.add(zip)
     if (existsSync(zip) && statSync(zip).size === asset.size) {
       console.log(`${app.id}: ${asset.name} (cached)`)
@@ -174,6 +174,7 @@ const builtAt = new Date().toISOString()
 writeFileSync(join(out, 'index.html'), renderDashboard({ catalog, results, builtAt, siteRepo: process.env.GITHUB_REPOSITORY }))
 writeFileSync(join(out, '404.html'), renderNotFound())
 writeFileSync(join(out, '.nojekyll'), '')
+cpSync('THIRD-PARTY-NOTICES.md', join(out, 'THIRD-PARTY-NOTICES.txt')) // .txt: every browser shows it instead of downloading it
 const versions = Object.fromEntries(
   catalog.apps.map((a) => {
     const { status, reason, tag, date, asset, bytes, packed, error } = results[a.id]
@@ -182,7 +183,7 @@ const versions = Object.fromEntries(
 )
 writeFileSync(join(out, 'versions.json'), JSON.stringify({ builtAt, apps: versions }, null, 2) + '\n')
 
-// Zips of releases no longer current, and failed downloads, only take cache space.
+// Zips of releases no longer current, and failed downloads, only take cache space (.tar.gz: MailCraft's, now out).
 for (const f of readdirSync(opts.cache)) {
   const p = join(opts.cache, f)
   if (/\.(zip|tar\.gz)(\.part)?$/.test(f) && !usedZips.has(p) && !only) rmSync(p, { force: true })

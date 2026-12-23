@@ -73,12 +73,6 @@ test('clean drops host files, compressed twins and cargo leftovers', () => {
   assert.ok(existsSync(join(root, 'pack.bin.gz')), 'a .gz without twin is kept')
   assert.ok(existsSync(join(root, 'build/x.js')))
 
-  // An app whose page fetches the .gz copies itself keeps them.
-  const own = tempDir()
-  for (const f of ['index.html', 'font.ttf', 'font.ttf.gz']) writeFileSync(join(own, f), f)
-  assert.deepEqual(clean(own, { keepGz: true }), [])
-  assert.ok(existsSync(join(own, 'font.ttf.gz')))
-
   writeFileSync(join(root, '.cargo-lock'), '')
   mkdirSync(join(root, 'deps'))
   assert.deepEqual(clean(root).sort(), ['.cargo-lock', 'build', 'deps'])
@@ -169,18 +163,7 @@ test('installZip sets up isolation files for isolated apps and rejects zips with
   assert.ok(!existsSync(join(out, 'bad')))
 })
 
-test('installZip takes a .tar.gz too (MailCraft publishes its web build as one)', () => {
-  const src = tempDir()
-  mkdirSync(join(src, 'mail-web-1.0'))
-  writeFileSync(join(src, 'mail-web-1.0', 'index.html'), '<html><meta charset="utf-8"></html>')
-  const tgz = join(tempDir(), 'mail-web-1.0.tar.gz')
-  execFileSync('tar', ['-czf', tgz, '-C', src, 'mail-web-1.0'])
-  const out = tempDir()
-  installZip(tgz, join(out, 'mail'), { app: { id: 'mail' }, siteDir: site })
-  assert.ok(existsSync(join(out, 'mail', 'index.html')), 'the top folder is flattened as with a zip')
-})
-
-// unzip and tar keep an archive's symbolic links: one leading out of the app's folder would serve, and publish,
+// unzip keeps an archive's symbolic links: one leading out of the app's folder would serve, and publish,
 // a file of the machine that builds the site.
 test('installZip refuses an archive with a link out of its folder, and keeps the links inside it', (t) => {
   const outside = tempDir()

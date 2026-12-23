@@ -179,7 +179,7 @@ export function renderDashboard({ catalog, results, builtAt, siteRepo }) {
     )}</p>
     <p>${t('Built', 'Generado el')} <time datetime="${esc(builtAt)}">${formatDate(builtAt)}</time>${
       source ? ` · <a href="${esc(source)}">${t('Source of this site', 'Código de esta web')}</a>` : ''
-    } · ${t('Inspired by', 'Inspirado en')} <a href="https://playground.daijro.dev/">playground.daijro.dev</a></p>
+    } · <a href="THIRD-PARTY-NOTICES.txt">${t('Third-party licenses', 'Licencias de terceros')}</a> · ${t('Inspired by', 'Inspirado en')} <a href="https://playground.daijro.dev/">playground.daijro.dev</a></p>
     <p class="legal">${t(
       "We're not affiliated with Adobe, Microsoft, Autodesk, Avid, Image-Line or Figma, and they don't endorse or sponsor this site. Product names are trademarks of their owners and only appear to say which product each open-source project is an alternative to.",
       'No tenemos relación con Adobe, Microsoft, Autodesk, Avid, Image-Line ni Figma, y no nos respaldan ni patrocinan. Los nombres de producto son marcas de sus dueños y solo aparecen para decir a qué producto sustituye cada proyecto de código abierto.',

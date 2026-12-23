@@ -47,9 +47,12 @@ test('build.mjs installs releases and renders the dashboard', async () => {
   // the font the page preloads, and its license beside it
   for (const f of ['bricolage-grotesque.woff2', 'OFL.txt']) assert.ok(existsSync(join(out, 'assets', 'fonts', f)), f)
   assert.ok(existsSync(join(out, '404.html')))
+  // the licenses ask for their texts to go with the apps, so the site carries them and the page leads there
+  assert.match(readFileSync(join(out, 'THIRD-PARTY-NOTICES.txt'), 'utf8'), /Permission is hereby granted/)
   assert.match(readFileSync(join(out, 'lemon-studio', 'index.html'), 'utf8'), /webcrafts-coi\.js/)
   const index = readFileSync(join(out, 'index.html'), 'utf8')
   assert.match(index, /href="photocraft\/"/)
+  assert.match(index, /href="THIRD-PARTY-NOTICES\.txt"/)
   assert.match(index, /href="https:\/\/github.com\/me\/webCrafts"/)
 
   // A second build reuses the downloaded zips, and drops what's left of an old download.
