@@ -105,7 +105,7 @@
   // - recover(name, base64): opens that copy, of the document `name`, with unsaved changes. An app that opens it as saved
   //   gets an edit that changes nothing, so that it asks before closing it.
   // The apps left out keep their work in the browser on their own (LightCraft, LightCraft Classic, FilmCraft, EffectCraft,
-  // FireCraft, MailCraft, SolidCraft) or have no file to open again (NoteCraft, Paint.RS).
+  // FireCraft, MailCraft, SolidCraft) or have no file to open again (NoteCraft).
   const CRAFTS = {
     wordcraft: {
       saves: /./,

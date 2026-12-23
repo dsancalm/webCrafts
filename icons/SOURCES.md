@@ -17,7 +17,6 @@ icon at 256×256 (the `256x256` or `-256` file beside the one listed, or that sa
 | lightcraft.png | [storytold/lightcraft](https://github.com/storytold/lightcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.lightcraft.png` | MIT / Apache-2.0 |
 | lightcraft-classic.png | [emmertex/lightcraft-classic](https://github.com/emmertex/lightcraft-classic) | `assets/app-icon/hicolor/128x128/apps/app.png` | MIT |
 | firecraft.png | [aliasfoxkde/FireCraft](https://github.com/aliasfoxkde/FireCraft) | `assets/icons/hicolor/256x256/apps/firecraft.png` (scaled) | Apache-2.0 |
-| paint-rs.png | [daijro/paint.rs](https://github.com/daijro/paint.rs) | `assets/app-icon.png` (scaled) | GPL-3.0-or-later |
 | filmcraft.png | [storytold/filmcraft](https://github.com/storytold/filmcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.filmcraft.png` | MIT / Apache-2.0 |
 | effectcraft.png | [storytold/effectcraft](https://github.com/storytold/effectcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.effectcraft.png` | MIT / Apache-2.0 |
 | pdfcraft.png | [storytold/pdfcraft](https://github.com/storytold/pdfcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.pdfcraft.png` | MIT / Apache-2.0 |

@@ -10,7 +10,7 @@ Suite de apps creativas y de oficina de código abierto que funcionan en el nave
 
 Es una web estática que se despliega gratis en GitHub Pages y junta en un panel las versiones web de apps de
 código abierto que sustituyen a programas creativos y de oficina: PhotoCraft, VectorCraft, WordCraft,
-GridCraft, FilmCraft, CADCraft, NoteCraft, MailCraft, TextureCraft, Paint.RS y alguna más. La idea sale de
+GridCraft, FilmCraft, CADCraft, NoteCraft, MailCraft, TextureCraft y alguna más. La idea sale de
 [playground.daijro.dev](https://playground.daijro.dev/) ([daijro/openplayground](https://github.com/daijro/openplayground)),
 pero está hecha desde cero y no tiene servidor. Cada app es el zip web oficial de una release de su
 repositorio en GitHub, la que marca `versions.lock.json`, con los ajustes justos para que funcione desde una
@@ -96,7 +96,7 @@ VectorCraft no tiene borradores nuestros porque ya guarda sus propias copias cad
 vuelves cuando han pasado unos 6 minutos desde el cierre. PhotoCraft, DesignCraft,
 PdfCraft, SoundCraft, TextureCraft, MaterialCraft y Lemon Studio tampoco los tienen, porque no dan una copia del documento sin guardarlo.
 LightCraft, LightCraft Classic, FilmCraft, EffectCraft, FireCraft y MailCraft ya guardan su trabajo en el navegador
-ellas solas. NoteCraft y Paint.RS se quedan fuera: no piden los archivos al navegador de una forma que podamos guardar.
+ellas solas. NoteCraft se queda fuera: no pide los archivos al navegador de una forma que podamos guardar.
 
 Hay que saber tres cosas. En modo anfitrión, Guardar siempre descarga el archivo: en Chrome y Edge no sale
 el diálogo del navegador para elegir dónde guardarlo. Las copias son del dominio entero (`<usuario>.github.io`),
@@ -117,6 +117,5 @@ SolidCraft y NoteCraft, que son nuestros: mira [`icons/SOURCES.md`](icons/SOURCE
 La letra del panel es [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), con licencia
 [SIL OFL 1.1](site/fonts/OFL.txt).
 
-Esta web no tiene nada que ver con Adobe, Microsoft, Autodesk, Avid, Image-Line, Figma ni los autores de
-Paint.NET. Los nombres de sus productos son marcas registradas de sus dueños y solo aparecen para decir a qué
+Esta web no tiene nada que ver con Adobe, Microsoft, Autodesk, Avid, Image-Line ni Figma. Los nombres de sus productos son marcas registradas de sus dueños y solo aparecen para decir a qué
 programa sustituye cada proyecto.

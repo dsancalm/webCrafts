@@ -27,9 +27,8 @@ function unzip(zip, dir) {
   return dir
 }
 
-// Removes what the site doesn't need. Returns the paths removed, relative to `root`. `keepGz` keeps the
-// precompressed twins, for an app whose page fetches them itself (Paint.RS).
-export function clean(root, { keepGz = false } = {}) {
+// Removes what the site doesn't need. Returns the paths removed, relative to `root`.
+export function clean(root) {
   const removed = []
   const rm = (p) => {
     rmSync(p, { recursive: true, force: true })
@@ -42,7 +41,6 @@ export function clean(root, { keepGz = false } = {}) {
   // Precompressed twins (x.wasm.gz next to x.wasm) are only for servers that send them with
   // Content-Encoding, which Pages doesn't. A .gz with no twin is something the app fetches itself: kept.
   for (const f of walk(root)) {
-    if (keepGz && f.endsWith('.gz')) continue
     const twin = f.replace(/\.(gz|br)$/, '')
     if (twin !== f && existsSync(twin)) rm(f)
   }
@@ -197,7 +195,7 @@ export function installZip(zip, dest, { app, iconPath, siteDir }) {
     // Checked under its final name: a link back in through the zip's top folder (../app-web/f) would dangle.
     const root = join(tmp, basename(dest))
     renameSync(unzip(zip, join(tmp, '.x')), root)
-    const removed = clean(root, { keepGz: app.keepGz })
+    const removed = clean(root)
     // unzip and tar keep symbolic links: one out of the folder would serve, and publish, a file of the runner.
     const inside = realpathSync(root) + sep
     const link = walk(root).find((f) => lstatSync(f).isSymbolicLink() && !(existsSync(f) && realpathSync(f).startsWith(inside)))

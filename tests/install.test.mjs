@@ -73,12 +73,6 @@ test('clean drops host files, compressed twins and cargo leftovers', () => {
   assert.ok(existsSync(join(root, 'pack.bin.gz')), 'a .gz without twin is kept')
   assert.ok(existsSync(join(root, 'build/x.js')))
 
-  // An app whose page fetches the .gz copies itself keeps them.
-  const own = tempDir()
-  for (const f of ['index.html', 'font.ttf', 'font.ttf.gz']) writeFileSync(join(own, f), f)
-  assert.deepEqual(clean(own, { keepGz: true }), [])
-  assert.ok(existsSync(join(own, 'font.ttf.gz')))
-
   writeFileSync(join(root, '.cargo-lock'), '')
   mkdirSync(join(root, 'deps'))
   assert.deepEqual(clean(root).sort(), ['.cargo-lock', 'build', 'deps'])
