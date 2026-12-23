@@ -3,8 +3,6 @@
   <img src=".github/assets/banner-light.svg" alt="Banner de webCrafts: apps creativas y de oficina que funcionan en el navegador" width="100%">
 </picture>
 
-<img src=".github/assets/logo.svg" alt="Logo de webCrafts" width="72" height="72">
-
 # webCrafts
 
 Suite de apps creativas y de oficina de código abierto que funcionan en el navegador, sin servidor.
@@ -110,6 +108,23 @@ Hay que saber tres cosas. En modo anfitrión, Guardar siempre descarga el archiv
 el diálogo del navegador para elegir dónde guardarlo. Las copias son del dominio entero (`<usuario>.github.io`),
 así que cualquier app de esta web, o cualquier otra web de GitHub Pages de la misma cuenta, podría leerlas, y el
 botón «Borrar datos» del panel no las borra. Y Safari borra estos datos si pasas 7 días sin entrar en la web.
+
+## Versiones
+
+La versión es la de webCrafts, no la de las apps, y sale de los títulos de los PR desde la última release: `feat:` sube
+el segundo número, `fix:` el tercero y una exclamación antes de los dos puntos (`feat!:`), el primero. Los demás
+cambios y las actualizaciones diarias de las apps no sacan versión por sí solos: esperan al siguiente `feat` o `fix` y
+salen en sus notas. Al fusionar con squash, comprueba que GitHub propone el título del PR: si el PR tiene un solo commit,
+pone el del commit.
+
+Tras cada despliegue con algún `feat` o `fix` nuevo, `pages.yml` publica una pre-release con su etiqueta, sus notas, la
+web ya construida (`webcrafts.tar`) y la lista de apps que lleva (`versions.json`). Las notas cuentan lo que cambia
+desde la release anterior, sea pre-release o final. Si alguna app no se instala o falla la prueba en Chrome no se
+publica nada, y esos cambios salen en la siguiente. Pasar una pre-release a final es a mano: se edita en GitHub y se
+marca como la última.
+
+Para servir una release desde otro sitio, descomprime `webcrafts.tar` en una carpeta vacía y ponla en cualquier servidor
+de archivos estáticos, con HTTPS o en `localhost`: sin eso el navegador no deja usar service workers y hay apps que no cargan.
 
 ## Licencia
 

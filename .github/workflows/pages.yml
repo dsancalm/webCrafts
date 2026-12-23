@@ -2,7 +2,8 @@ name: Build and deploy to GitHub Pages
 
 # Builds the site with the app versions in versions.lock.json and publishes it with GitHub Pages
 # (Settings → Pages → Source: "GitHub Actions"). Every push builds and smoke-tests; only the default branch
-# deploys. New app releases come in through update.yml, which runs this workflow when one lands.
+# deploys. New app releases come in through update.yml, which runs this workflow when one lands. After a deploy,
+# the release job publishes what was merged since the last release as a pre-release: making it final is up to a person.
 on:
   push:
   workflow_dispatch:
@@ -12,12 +13,15 @@ permissions:
 
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: true
+  # On the default branch a run waits its turn, so a newer push doesn't cut a deploy or a release short.
+  cancel-in-progress: ${{ github.ref_name != github.event.repository.default_branch }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      smoke: ${{ steps.smoke.outcome }}
     steps:
       - uses: actions/checkout@v7
 
@@ -49,7 +53,8 @@ jobs:
       # Every app in headless Chrome under /<repo>/, as Pages serves it. Off the default branch a failure turns
       # the check red; on it, it's only reported (summary, screenshots), so one bad upstream release doesn't
       # hold back the deploy (update.yml --verify already checked new releases).
-      - name: Smoke test in Chrome
+      - id: smoke
+        name: Smoke test in Chrome
         continue-on-error: ${{ github.ref_name == github.event.repository.default_branch }}
         run: node scripts/smoke.mjs --screenshots smoke
 
@@ -87,3 +92,55 @@ jobs:
 
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # A pre-release of the site just deployed, when there is a feat or a fix since the last release (scripts/release.mjs
+  # says which version it is). Skipped when an app failed to install or failed the smoke test, so a release never
+  # holds a site known to be broken: the next deploy releases those changes.
+  release:
+    needs: [build, deploy]
+    if: needs.build.outputs.smoke == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20 # a stuck upload would hold back the deploys waiting for this run
+    permissions:
+      contents: write # create the release and its tag
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the tags, and the commits since the last one
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # The site just deployed: artifact.tar.
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+
+      - id: next
+        name: Version and notes
+        run: |
+          mv artifact.tar webcrafts.tar
+          tar -xf webcrafts.tar ./versions.json
+          node scripts/release.mjs --built versions.json --notes notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      # gh publishes it, and GitHub creates the tag, once the site has finished uploading.
+      # GITHUB_TOKEN can't release a commit whose workflows aren't the default branch's: when a push changed them
+      # meanwhile, its own run, waiting for this one, makes the release. When publishing fails gh deletes the release
+      # but not the tag GitHub may have made: left there, it would pass for a release already out.
+      - name: Publish the pre-release
+        if: steps.next.outputs.tag != ''
+        run: |
+          if ! gh release create "$TAG" webcrafts.tar versions.json --prerelease --title "$TAG" --target "$GITHUB_SHA" --notes-file notes.md; then
+            if gh release view "$TAG" 2>&1 | grep -q 'release not found'; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" --silent || echo "No $TAG tag left behind."
+            fi
+            git fetch -q origin "$GITHUB_REF_NAME"
+            if git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- .github/workflows; then exit 1; fi
+            echo "::warning::$TAG not released: a newer push changed the workflows, and its run releases it."
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.next.outputs.tag }}
