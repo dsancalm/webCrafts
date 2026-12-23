@@ -75,6 +75,6 @@ if (tag) {
   ].join('\n'))
 }
 
-if (next && broken.length) console.log(`::warning::${next} not drafted: the build has no ${broken.join(', ')}`)
+if (next && broken.length) console.log(`::warning::${next} not released: the build has no ${broken.join(', ')}`)
 else console.log(tag ? `Next release: ${tag} (last: ${last ?? 'none'})` : `No feat or fix since ${last}: nothing to release.`)
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `tag=${tag}\n`)
