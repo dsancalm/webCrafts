@@ -25,9 +25,9 @@ function repo() {
   git('add', '.')
   commit('Panel')
   lock('v0.1.0', 'v0.1.0')
-  const release = () => {
+  const release = (apps = {}) => {
     const [built, notes, output] = ['built.json', 'notes.md', 'output'].map((f) => join(tempDir(), f))
-    writeFileSync(built, JSON.stringify({ apps: { wordcraft: { status: 'ok', tag: tags.word }, solidcraft: { status: 'too-big', tag: tags.solid } } }))
+    writeFileSync(built, JSON.stringify({ apps: { wordcraft: { status: 'ok', tag: tags.word }, solidcraft: { status: 'too-big', reason: 'size', error: 'over budget', tag: tags.solid }, ...apps } }))
     writeFileSync(output, '')
     execFileSync(process.execPath, [script, '--built', built, '--notes', notes], { cwd: dir, env: { ...process.env, GITHUB_OUTPUT: output } })
     return { tag: readFileSync(output, 'utf8').match(/^tag=(.*)$/m)[1], notes: existsSync(notes) ? readFileSync(notes, 'utf8') : null }
@@ -74,4 +74,20 @@ test('the biggest change decides the version, with merge commits read by their p
   const major = release()
   assert.equal(major.tag, 'v2.0.0')
   assert.match(major.notes, /## Cambios que rompen algo\n\n- fuera Paint\.RS \(#31\)\n/)
+})
+
+test('a site missing an app because it failed to install is not released', () => {
+  const { release } = repo()
+  assert.deepEqual(release({ wordcraft: { status: 'failed', error: 'HTTP 502' } }), { tag: '', notes: null })
+  // An app with a hosted copy becomes a link to it when it fails: still not the site the release should hold.
+  assert.deepEqual(release({ wordcraft: { status: 'external', error: 'HTTP 502' } }), { tag: '', notes: null })
+})
+
+test('only vX.Y.Z tags count, so one renamed by hand gives no broken version', () => {
+  const { git, commit, release } = repo()
+  git('tag', 'v1.0.0')
+  git('tag', 'v1.1')
+  git('tag', 'v1.1.0-rc.1')
+  commit('feat: favoritos')
+  assert.equal(release().tag, 'v1.1.0')
 })

@@ -14,7 +14,8 @@ permissions:
 
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: true
+  # On the default branch a run waits its turn, so a newer push doesn't cut a deploy or the draft release short.
+  cancel-in-progress: ${{ github.ref_name != github.event.repository.default_branch }}
 
 jobs:
   build:
@@ -94,8 +95,8 @@ jobs:
         uses: actions/deploy-pages@v5
 
   # One draft release, brought up to date after each deploy while there is a feat or a fix to release
-  # (scripts/release.mjs says which version it is). GitHub creates its tag when the draft is published. Skipped
-  # when an app failed the smoke test, so a draft never holds a site known to be broken.
+  # (scripts/release.mjs says which version it is). GitHub creates its tag when the draft is published. Left alone
+  # when an app failed to install or failed the smoke test, so a draft never holds a site known to be broken.
   release:
     needs: [build, deploy]
     if: needs.build.outputs.smoke == 'success'
@@ -123,11 +124,14 @@ jobs:
           tar -xf webcrafts.tar ./versions.json
           node scripts/release.mjs --built versions.json --notes notes.md
 
+      # The old site leaves the draft first: if a later step fails, the draft is visibly without one instead of
+      # having a site that isn't its version. (|| true: the draft may be without one from such a failure.)
       - name: Draft release
         if: steps.next.outputs.tag != ''
         run: |
           draft=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq 'map(select(.draft and .author.login == "github-actions[bot]"))[0].tag_name // empty')
           if [ -n "$draft" ]; then
+            gh release delete-asset "$draft" webcrafts.tar --yes || true
             gh release edit "$draft" --tag "$TAG" --title "$TAG" --target "$GITHUB_SHA" --notes-file notes.md
             gh release upload "$TAG" webcrafts.tar --clobber
           else

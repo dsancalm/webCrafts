@@ -9,7 +9,8 @@
 // feat or fix, and are listed in its notes. With no tag yet, the release is v1.0.0.
 //
 // Writes `tag` to GITHUB_OUTPUT, empty when there is nothing to release. --built is the versions.json of the site
-// that was built, so the notes only name the apps it has.
+// that was built, so the notes only name the apps it has. A site missing an app because its download or install
+// failed isn't released: build.mjs carries on without it, and the next deploy may well have it.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
@@ -25,7 +26,7 @@ const { values: opts } = parseArgs({
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 
-const last = git('tag', '--list', 'v[0-9]*', '--sort=-v:refname').split('\n')[0]
+const last = git('tag', '--list', 'v*', '--sort=-v:refname').split('\n').find((t) => /^v\d+\.\d+\.\d+$/.test(t))
 
 // What each merge brought: the pull request's title is the subject of a squash, and the body of a merge commit.
 function changesSince(tag) {
@@ -50,10 +51,12 @@ function nextVersion(tag, changes) {
 }
 
 const changes = last ? changesSince(last) : []
-const tag = last ? nextVersion(last, changes) : 'v1.0.0'
+const next = last ? nextVersion(last, changes) : 'v1.0.0'
+const built = JSON.parse(readFileSync(opts.built, 'utf8')).apps
+const broken = Object.keys(built).filter((id) => built[id].error && built[id].reason !== 'size')
+const tag = broken.length ? '' : next
 
 if (tag) {
-  const built = JSON.parse(readFileSync(opts.built, 'utf8')).apps
   const before = last ? JSON.parse(git('show', `${last}:versions.lock.json`)).apps : {}
   const apps = loadCatalog(opts.catalog).apps
     .filter((a) => built[a.id]?.status === 'ok' && built[a.id].tag !== before[a.id]?.[0])
@@ -72,5 +75,6 @@ if (tag) {
   ].join('\n'))
 }
 
-console.log(tag ? `Next release: ${tag} (last: ${last || 'none'})` : `No feat or fix since ${last}: nothing to release.`)
+if (next && broken.length) console.log(`::warning::${next} not drafted: the build has no ${broken.join(', ')}`)
+else console.log(tag ? `Next release: ${tag} (last: ${last ?? 'none'})` : `No feat or fix since ${last}: nothing to release.`)
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `tag=${tag}\n`)
