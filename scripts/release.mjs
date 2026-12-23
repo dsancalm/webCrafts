@@ -51,12 +51,14 @@ function nextVersion(tag, changes) {
 }
 
 // The apps the site of release `tag` had: its versions.json, attached to it. The lock file can't tell, because it
-// also has the apps that didn't fit. Without it (a release deleted, but not its tag) the notes list every app.
+// also has the apps that didn't fit. If that release was deleted, but not its tag, the notes list every app. Any other
+// error stops the release: its notes couldn't be put right afterwards.
 function releasedApps(tag) {
   try {
     return JSON.parse(execFileSync('gh', ['release', 'download', tag, '--pattern', 'versions.json', '--output', '-'], { encoding: 'utf8' })).apps
   } catch (e) {
-    console.log(`::warning::${tag} has no versions.json to compare with: ${e.message.split('\n')[0]}`)
+    if (!/release not found|no assets/.test(e.message)) throw e
+    console.log(`::warning::${tag} has no versions.json to compare with: the notes list every app`)
     return {}
   }
 }

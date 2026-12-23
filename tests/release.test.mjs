@@ -19,13 +19,13 @@ function repo() {
   writeCatalog(join(dir, 'apps.json'), [app('wordcraft', 'o/word', { name: 'WordCraft' }), app('solidcraft', 'o/solid', { name: 'SolidCraft' })])
   git('add', '.')
   commit('Panel')
-  const release = ({ apps = site, published } = {}) => {
+  const release = ({ apps = site, published, ghError = 'release not found' } = {}) => {
     const tmp = tempDir()
     const [built, notes, output, last] = ['built.json', 'notes.md', 'output', 'last.json'].map((f) => join(tmp, f))
     writeFileSync(built, JSON.stringify({ apps }))
     writeFileSync(output, '')
     if (published) writeFileSync(last, JSON.stringify({ apps: published }))
-    writeFileSync(join(tmp, 'gh'), `#!/bin/sh\n[ "$1 $2 $5" = "release download versions.json" ] && cat '${last}'\n`, { mode: 0o755 })
+    writeFileSync(join(tmp, 'gh'), `#!/bin/sh\n[ "$1 $2 $5" = "release download versions.json" ] && cat '${last}' 2> /dev/null || { echo '${ghError}' >&2; exit 1; }\n`, { mode: 0o755 })
     const env = { ...process.env, GITHUB_OUTPUT: output, PATH: `${tmp}:${process.env.PATH}` }
     execFileSync(process.execPath, [script, '--built', built, '--notes', notes], { cwd: dir, env, stdio: 'pipe' })
     return { tag: readFileSync(output, 'utf8').match(/^tag=(.*)$/m)[1], notes: existsSync(notes) ? readFileSync(notes, 'utf8') : null }
@@ -113,4 +113,11 @@ test('a last release that was deleted leaves no apps to compare with: the notes 
   const { tag, notes } = release()
   assert.equal(tag, 'v1.0.1')
   assert.match(notes, /## Apps incluidas\n\n- WordCraft v0\.1\.0\n\n/)
+})
+
+test('an error reading the last release stops this one, instead of publishing notes that miss what changed', () => {
+  const { git, commit, release } = repo()
+  git('tag', 'v1.0.0')
+  commit('fix: uno')
+  assert.throws(() => release({ ghError: 'HTTP 502: Bad Gateway' }), /HTTP 502/)
 })

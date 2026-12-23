@@ -128,11 +128,15 @@ jobs:
 
       # gh publishes it, and GitHub creates the tag, once the site has finished uploading.
       # GITHUB_TOKEN can't release a commit whose workflows aren't the default branch's: when a push changed them
-      # meanwhile, its own run, waiting for this one, makes the release.
+      # meanwhile, its own run, waiting for this one, makes the release. When publishing fails gh deletes the release
+      # but not the tag GitHub may have made: left there, it would pass for a release already out.
       - name: Publish the pre-release
         if: steps.next.outputs.tag != ''
         run: |
           if ! gh release create "$TAG" webcrafts.tar versions.json --prerelease --title "$TAG" --target "$GITHUB_SHA" --notes-file notes.md; then
+            if gh release view "$TAG" 2>&1 | grep -q 'release not found'; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" --silent || echo "No $TAG tag left behind."
+            fi
             git fetch -q origin "$GITHUB_REF_NAME"
             if git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- .github/workflows; then exit 1; fi
             echo "::warning::$TAG not released: a newer push changed the workflows, and its run releases it."
