@@ -68,14 +68,14 @@ test('update.mjs moves apps to their newest stable release, and only reports a c
       'lemon-studio': ['web.9', 'web.8'], // follows pre-releases
       gridcraft: ['v1'], // no stable release: untouched
     })
-    assert.equal(first.output, 'changed=true\ncommit=true\n')
+    assert.equal(first.output, 'changed=true\n')
     assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update PhotoCraft v2 → v3, Lemon Studio web.8 → web.9\n')
 
     // Nothing new: no change, no commit, the file untouched.
     const before = readFileSync(lock, 'utf8')
     const { stdout, output } = await runUpdate(dir, gh)
     assert.match(stdout, /No app has a new release: nothing to deploy\./)
-    assert.equal(output, 'changed=false\ncommit=false\n')
+    assert.equal(output, 'changed=false\n')
     assert.equal(readFileSync(lock, 'utf8'), before)
   } finally {
     gh.close()
@@ -94,11 +94,11 @@ test('pin keeps an app on its tag, whatever its newest release is', async () => 
     const { stdout, output } = await runUpdate(dir, gh)
     assert.match(stdout, /photocraft: pinned at v1/)
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v1', 'v0'] })
-    assert.equal(output, 'changed=false\ncommit=false\n')
+    assert.equal(output, 'changed=false\n')
 
     // Moving the pin moves the lock: it commits (no deploy: the pin shipped with the commit).
     writeCatalog(join(dir, 'apps.json'), [app('photocraft', 'o/photo', { name: 'PhotoCraft', pin: 'v2' })])
-    assert.equal((await runUpdate(dir, gh)).output, 'changed=false\ncommit=true\n')
+    assert.equal((await runUpdate(dir, gh)).output, 'changed=false\n')
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v2', 'v1', 'v0'] })
     assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Pin PhotoCraft v2\n')
   } finally {
@@ -172,7 +172,7 @@ test('update.mjs --verify holds back releases that fail the trial build or Chrom
     assert.match(stderr, /photocraft: v2 fails in Chrome: panicked at src\/lib\.rs:1; staying on v1/)
     // NewApp has no earlier version to stay on, so it goes in with a warning.
     assert.match(stderr, /newapp: v2 fails in Chrome: panicked at src\/lib\.rs:1 and there is no earlier version/)
-    assert.equal(output, 'changed=true\ncommit=true\n')
+    assert.equal(output, 'changed=true\n')
     assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update NewApp v2\n')
     const lines = readFileSync(summary, 'utf8')
     assert.match(lines, /### New releases\n\n- NewApp v2/)
@@ -190,7 +190,7 @@ test('update.mjs --verify holds back releases that fail the trial build or Chrom
     writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1'], wordcraft: ['v1'], newapp: ['v2'] } }))
     writeFileSync(summary, '')
     const held = await verify({ STUB_SMOKE_FAIL: 'photocraft,wordcraft' })
-    assert.equal(held.output, 'changed=false\ncommit=false\n')
+    assert.equal(held.output, 'changed=false\n')
     assert.doesNotMatch(held.stdout, /No app has a new release/)
     assert.match(readFileSync(summary, 'utf8'), /### Held back[^]*- WordCraft v2: [^\n]*; stays on v1\n\nNothing to deploy\.\n$/)
   } finally {

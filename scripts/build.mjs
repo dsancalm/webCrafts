@@ -174,6 +174,7 @@ const builtAt = new Date().toISOString()
 writeFileSync(join(out, 'index.html'), renderDashboard({ catalog, results, builtAt, siteRepo: process.env.GITHUB_REPOSITORY }))
 writeFileSync(join(out, '404.html'), renderNotFound())
 writeFileSync(join(out, '.nojekyll'), '')
+cpSync('THIRD-PARTY-NOTICES.md', join(out, 'THIRD-PARTY-NOTICES.txt')) // .txt: every browser shows it instead of downloading it
 const versions = Object.fromEntries(
   catalog.apps.map((a) => {
     const { status, reason, tag, date, asset, bytes, packed, error } = results[a.id]

@@ -10,8 +10,8 @@
 // check scripts/smoke.mjs runs for the deploy): one that fails stays on its previous version and is
 // reported as held back.
 //
-// On GitHub Actions (GITHUB_OUTPUT set) it reports `changed` (an app moved to a new release: deploy) and
-// `commit` (the file changed: commit it); --message-file gets the commit message.
+// On GitHub Actions (GITHUB_OUTPUT set) it reports `changed` (an app moved to a new release: deploy);
+// --message-file gets the commit message, when the file changed.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -170,7 +170,7 @@ const nothing = heldBack.length ? 'Nothing to deploy.' : 'No app has a new relea
 console.log(`\n${commit ? message : nothing}`)
 
 if (opts['message-file'] && commit) writeFileSync(opts['message-file'], `${message}\n`)
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\ncommit=${commit}\n`)
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`)
 if (process.env.GITHUB_STEP_SUMMARY) {
   const lines = []
   if (changed) lines.push('### New releases', '', ...updates.map((u) => `- ${u.line}`))
