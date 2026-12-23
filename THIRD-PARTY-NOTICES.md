@@ -1486,7 +1486,7 @@ Original src/avx2/fdct.rs opening notice
 ### LightCraft Classic v26.52.0
 
 - Licencia: GPL-3.0-or-later
-- Copyright: Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT).
+- Copyright: Colaboradores de LightCraft Classic y los titulares que nombra su NOTICE
 - Código fuente: https://github.com/emmertex/lightcraft-classic/tree/v26.52.0
 - Lo que incluye de otros: [Cargo.lock](https://github.com/emmertex/lightcraft-classic/blob/v26.52.0/Cargo.lock), [assets/ATTRIBUTION.md](https://github.com/emmertex/lightcraft-classic/blob/v26.52.0/assets/ATTRIBUTION.md)
 

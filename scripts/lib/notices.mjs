@@ -44,9 +44,11 @@ export async function noticeOf(app, tag) {
   const texts = has(LICENSES).filter((name) => !mit || isText(name, 'MIT') || !isText(name, 'Apache-2.0') || copyrights(files[name]).length)
   const holders = [...new Set(texts.flatMap((name) => copyrights(files[name])))]
   if (!holders.length) {
-    // A README goes on after the holders in the same line (Lemon Studio's).
-    const lines = has(['NOTICE', 'README.md']).flatMap((name) => copyrights(files[name]).slice(0, 1))
-    holders.push(lines[0]?.replace(/\. [A-Z].*$/, '.') ?? files['Cargo.toml'].match(/^authors\s*=\s*\["([^"]+)"/m)?.[1] ?? `Colaboradores de ${app.name}`)
+    // A NOTICE names its app's holders in its first paragraph; further down come those of what the app includes. A
+    // README goes on after the holders in the same line (Lemon Studio's).
+    const line = copyrights(files.NOTICE?.trim().split(/\n\s*\n/)[0])[0] ?? copyrights(files['README.md'])[0]?.replace(/\. [A-Z].*$/, '.')
+    const authors = files['Cargo.toml'].match(/^authors\s*=\s*\["([^"]+)"/m)?.[1]
+    holders.push(line ?? authors ?? `Colaboradores de ${app.name}${files.NOTICE ? ' y los titulares que nombra su NOTICE' : ''}`)
   }
   const link = (name) => `[${name}](https://github.com/${app.repo}/blob/${encodeURIComponent(tag)}/${name})`
   return `### ${app.name} ${tag}

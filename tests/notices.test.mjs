@@ -81,6 +81,22 @@ test('no holder is lost or cut, whatever license file they are in', async () => 
   assert.match(text, /- Copyright: Copyright \(C\) 2026 Two Inc\. and friends\.\n/)
 })
 
+// LightCraft Classic's NOTICE quotes the license of the icons it includes: their author isn't the app's.
+test('the holder of something an app includes does not pass for the holder of the app', async () => {
+  const gpl = (repo, notice) => ({ [`${repo}/v1/Cargo.toml`]: 'license = "GPL-3.0-only"\n', [`${repo}/v1/LICENSE`]: GPL, [`${repo}/v1/NOTICE`]: notice })
+  const { text, stderr } = await notices(
+    {
+      ...gpl('o/fork', 'Fork\n\n- Fork of X, Copyright (c) 2026 X team\n- Icons:\n\n  Copyright (c) Some Icon Author\n'),
+      ...gpl('o/own', 'Own\nCopyright 2026 Own Inc.\n\nCopyright (c) Some Icon Author\n'),
+    },
+    [app('fork', 'o/fork'), app('own', 'o/own')],
+    { fork: ['v1'], own: ['v1'] },
+  )
+  assert.ok(text, stderr)
+  assert.match(text, /- Copyright: Colaboradores de fork y los titulares que nombra su NOTICE\n/)
+  assert.match(text, /- Copyright: Copyright 2026 Own Inc\.\n/)
+})
+
 test('it fails, writing nothing, for an app whose license is not accepted or not there to read', async () => {
   const apps = [app('photo', 'o/photo')]
   const lock = { photo: ['v1'] }
