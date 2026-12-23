@@ -9,6 +9,7 @@ Suite de apps creativas y de oficina de código abierto que funcionan en el nave
 
 [![Despliegue](https://github.com/dsancalm/webCrafts/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/dsancalm/webCrafts/actions/workflows/pages.yml)
 [![Actualización diaria](https://github.com/dsancalm/webCrafts/actions/workflows/update.yml/badge.svg?branch=main)](https://github.com/dsancalm/webCrafts/actions/workflows/update.yml)
+[![Versión](https://img.shields.io/github/v/release/dsancalm/webCrafts?include_prereleases&label=versi%C3%B3n)](https://github.com/dsancalm/webCrafts/releases)
 [![Licencia](https://img.shields.io/github/license/dsancalm/webCrafts?label=licencia)](LICENSE)
 
 **Web: <https://dsancalm.github.io/webCrafts/>**
