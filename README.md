@@ -3,8 +3,6 @@
   <img src=".github/assets/banner-light.svg" alt="Banner de webCrafts: apps creativas y de oficina que funcionan en el navegador" width="100%">
 </picture>
 
-<img src=".github/assets/logo.svg" alt="Logo de webCrafts" width="72" height="72">
-
 # webCrafts
 
 Suite de apps creativas y de oficina de código abierto que funcionan en el navegador, sin servidor.
