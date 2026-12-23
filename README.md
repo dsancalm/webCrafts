@@ -61,6 +61,21 @@ el diálogo del navegador para elegir dónde guardarlo. Las copias son del domin
 así que cualquier app de esta web, o cualquier otra web de GitHub Pages de la misma cuenta, podría leerlas, y el
 botón «Borrar datos» del panel no las borra. Y Safari borra estos datos si pasas 7 días sin entrar en la web.
 
+## Versiones
+
+La versión es la de webCrafts, no la de las apps, y sale de los títulos de los PR desde la última release: `feat:` sube
+el segundo número, `fix:` el tercero y una exclamación antes de los dos puntos (`feat!:`), el primero. Los demás
+cambios y las actualizaciones diarias de las apps no sacan versión por sí solos: esperan al siguiente `feat` o `fix` y
+salen en sus notas.
+
+Tras cada despliegue con algo que publicar, `pages.yml` deja al día una única release en borrador con sus notas y la web
+ya construida (`webcrafts.tar`). Si alguna app falla la prueba en Chrome, no la toca. Publicarla es a mano, y entonces
+GitHub crea la etiqueta. Lo que edites en el borrador se pierde en el siguiente despliegue, así que edítalo justo antes
+de publicar.
+
+Para servir una release desde otro sitio, descomprime `webcrafts.tar` en una carpeta vacía y ponla en cualquier servidor
+de archivos estáticos, con HTTPS o en `localhost`: sin eso el navegador no deja usar service workers y hay apps que no cargan.
+
 ## Licencia
 
 El código de este repositorio (scripts, panel, workflows y tests) va con [licencia MIT](LICENSE).

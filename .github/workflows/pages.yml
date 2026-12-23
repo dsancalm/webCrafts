@@ -2,9 +2,11 @@ name: Build and deploy to GitHub Pages
 
 # Builds the site with the app versions in versions.lock.json and publishes it with GitHub Pages
 # (Settings → Pages → Source: "GitHub Actions"). Every push builds and smoke-tests; only the default branch
-# deploys. New app releases come in through update.yml, which runs this workflow when one lands.
+# deploys. New app releases come in through update.yml, which runs this workflow when one lands. After a deploy,
+# the release job keeps a draft release with what was merged since the last one: publishing it is up to a person.
 on:
   push:
+    branches: ['**'] # not tags: publishing a release creates one, on a commit already built here
   workflow_dispatch:
 
 permissions:
@@ -18,6 +20,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      smoke: ${{ steps.smoke.outcome }}
     steps:
       - uses: actions/checkout@v7
 
@@ -49,7 +53,8 @@ jobs:
       # Every app in headless Chrome under /<repo>/, as Pages serves it. Off the default branch a failure turns
       # the check red; on it, it's only reported (summary, screenshots), so one bad upstream release doesn't
       # hold back the deploy (update.yml --verify already checked new releases).
-      - name: Smoke test in Chrome
+      - id: smoke
+        name: Smoke test in Chrome
         continue-on-error: ${{ github.ref_name == github.event.repository.default_branch }}
         run: node scripts/smoke.mjs --screenshots smoke
 
@@ -87,3 +92,47 @@ jobs:
 
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # One draft release, brought up to date after each deploy while there is a feat or a fix to release
+  # (scripts/release.mjs says which version it is). GitHub creates its tag when the draft is published. Skipped
+  # when an app failed the smoke test, so a draft never holds a site known to be broken.
+  release:
+    needs: [build, deploy]
+    if: needs.build.outputs.smoke == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create and edit the draft
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the tags, and the commits since the last one
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # The site just deployed: artifact.tar.
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+
+      - id: next
+        name: Version and notes
+        run: |
+          mv artifact.tar webcrafts.tar
+          tar -xf webcrafts.tar ./versions.json
+          node scripts/release.mjs --built versions.json --notes notes.md
+
+      - name: Draft release
+        if: steps.next.outputs.tag != ''
+        run: |
+          draft=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq 'map(select(.draft and .author.login == "github-actions[bot]"))[0].tag_name // empty')
+          if [ -n "$draft" ]; then
+            gh release edit "$draft" --tag "$TAG" --title "$TAG" --target "$GITHUB_SHA" --notes-file notes.md
+            gh release upload "$TAG" webcrafts.tar --clobber
+          else
+            gh release create "$TAG" webcrafts.tar --draft --title "$TAG" --target "$GITHUB_SHA" --notes-file notes.md
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.next.outputs.tag }}
