@@ -1,3 +1,10 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
+  <img src=".github/assets/banner-light.svg" alt="Banner de webCrafts: apps creativas y de oficina que funcionan en el navegador" width="100%">
+</picture>
+
+<img src=".github/assets/logo.svg" alt="Logo de webCrafts" width="72" height="72">
+
 # webCrafts
 
 Suite de apps creativas y de oficina de código abierto que funcionan en el navegador, sin servidor.
@@ -132,7 +139,7 @@ cada una, y [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) recoge su versió
 `icons/` vienen de sus repositorios y mantienen la licencia de su proyecto, no la MIT de este repositorio, salvo los de
 SolidCraft y NoteCraft, que son nuestros: mira [`icons/SOURCES.md`](icons/SOURCES.md).
 
-La letra del panel es [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), con licencia
+La letra del panel y del banner es [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), con licencia
 [SIL OFL 1.1](site/fonts/OFL.txt).
 
 Esta web no tiene nada que ver con Adobe, Microsoft, Autodesk, Avid, Image-Line ni Figma. Los nombres de sus productos son marcas registradas de sus dueños y solo aparecen para decir a qué
