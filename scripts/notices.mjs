@@ -104,7 +104,9 @@ Cada app lleva compiladas cientos de librerías de Rust. Su \`Cargo.lock\`, enla
 en qué versión, y sus listas dicen con qué licencia. Algunas son MPL-2.0 o LGPL, que piden conservar sus avisos y dar
 acceso a su código: está en el código fuente enlazado de cada app. webCrafts no modifica ninguna.
 
-Los nombres, logotipos e iconos de las apps son de sus dueños y no los cubre la licencia de su código.
+Los nombres y logotipos de las apps son de sus dueños y no los cubre la licencia de su código. DesignCraft, EffectCraft,
+FilmCraft y PdfCraft llevan dentro el logotipo de ArtCraft, y NoteCraft su koala: aquí van tal como los publica cada
+proyecto en su versión oficial.
 
 Ningún paquete de npm llega a la web: los de \`package-lock.json\` solo se usan para desarrollar.
 

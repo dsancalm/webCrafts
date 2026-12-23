@@ -164,19 +164,6 @@
             "en": "Notebooks, sections and pages for your notes, kept as plain HTML and Markdown pages.",
             "es": "Blocs de notas con secciones y páginas, guardadas como páginas HTML y Markdown normales."
           }
-        },
-        {
-          "id": "mailcraft",
-          "name": "MailCraft",
-          "repo": "UCS-Care-Group/mailcraft",
-          "alternativeTo": "Outlook",
-          "accent": "#2a7cf0",
-          "description": {
-            "en": "Mail, calendar, contacts and tasks. In the browser it can't reach mail servers: mail comes in through File › Import (.eml, .ics, .vcf).",
-            "es": "Correo, calendario, contactos y tareas. En el navegador no puede conectar con servidores de correo: el correo entra con Archivo › Importar (.eml, .ics, .vcf)."
-          },
-          "asset": "-web-[^/]*\\.(zip|tar\\.gz)$",
-          "$asset": "Its web build is published as mailcraft-web-<version>.tar.gz (packaging/web/package.sh upstream); a .zip is taken too."
         }
       ]
     },

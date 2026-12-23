@@ -16,11 +16,9 @@ export const walk = (dir) =>
     return e.isDirectory() ? walk(p) : [p]
   })
 
-// A release archive: a .zip, or a .tar.gz (MailCraft's web build).
 function unzip(zip, dir) {
   mkdirSync(dir, { recursive: true })
-  if (zip.endsWith('.tar.gz')) execFileSync('tar', ['-xzf', zip, '-C', dir], { stdio: ['ignore', 'ignore', 'inherit'] })
-  else execFileSync('unzip', ['-q', '-o', zip, '-d', dir], { stdio: ['ignore', 'ignore', 'inherit'] })
+  execFileSync('unzip', ['-q', '-o', zip, '-d', dir], { stdio: ['ignore', 'ignore', 'inherit'] })
   // Most archives hold one folder (name-web-1.2.3/) with the site in it.
   const top = readdirSync(dir).filter((f) => !HOST_FILES.has(f))
   if (top.length === 1 && lstatSync(join(dir, top[0])).isDirectory()) return join(dir, top[0])
@@ -196,7 +194,7 @@ export function installZip(zip, dest, { app, iconPath, siteDir }) {
     const root = join(tmp, basename(dest))
     renameSync(unzip(zip, join(tmp, '.x')), root)
     const removed = clean(root)
-    // unzip and tar keep symbolic links: one out of the folder would serve, and publish, a file of the runner.
+    // unzip keeps symbolic links: one out of the folder would serve, and publish, a file of the runner.
     const inside = realpathSync(root) + sep
     const link = walk(root).find((f) => lstatSync(f).isSymbolicLink() && !(existsSync(f) && realpathSync(f).startsWith(inside)))
     if (link) throw new Error(`the zip has a link out of the app's folder: ${relative(root, link)}`)

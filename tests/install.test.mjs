@@ -163,18 +163,7 @@ test('installZip sets up isolation files for isolated apps and rejects zips with
   assert.ok(!existsSync(join(out, 'bad')))
 })
 
-test('installZip takes a .tar.gz too (MailCraft publishes its web build as one)', () => {
-  const src = tempDir()
-  mkdirSync(join(src, 'mail-web-1.0'))
-  writeFileSync(join(src, 'mail-web-1.0', 'index.html'), '<html><meta charset="utf-8"></html>')
-  const tgz = join(tempDir(), 'mail-web-1.0.tar.gz')
-  execFileSync('tar', ['-czf', tgz, '-C', src, 'mail-web-1.0'])
-  const out = tempDir()
-  installZip(tgz, join(out, 'mail'), { app: { id: 'mail' }, siteDir: site })
-  assert.ok(existsSync(join(out, 'mail', 'index.html')), 'the top folder is flattened as with a zip')
-})
-
-// unzip and tar keep an archive's symbolic links: one leading out of the app's folder would serve, and publish,
+// unzip keeps an archive's symbolic links: one leading out of the app's folder would serve, and publish,
 // a file of the machine that builds the site.
 test('installZip refuses an archive with a link out of its folder, and keeps the links inside it', (t) => {
   const outside = tempDir()

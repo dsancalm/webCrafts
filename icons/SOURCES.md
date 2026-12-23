@@ -24,7 +24,6 @@ icon at 256×256 (the `256x256` or `-256` file beside the one listed, or that sa
 | gridcraft.png | [storytold/gridcraft](https://github.com/storytold/gridcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.gridcraft.png` | MIT / Apache-2.0 |
 | deckcraft.png | [storytold/deckcraft](https://github.com/storytold/deckcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.deckcraft.png` | MIT / Apache-2.0 |
 | notecraft.png | webCrafts | drawn for this repository | MIT |
-| mailcraft.png | [UCS-Care-Group/mailcraft](https://github.com/UCS-Care-Group/mailcraft) | `assets/app-icon/hicolor/128x128/apps/io.github.billsecond.mailcraft.png` | MIT / Apache-2.0 |
 | cadcraft.png | [storytold/cadcraft](https://github.com/storytold/cadcraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.cadcraft.png` | MIT / Apache-2.0 |
 | solidcraft.png | webCrafts | drawn for this repository | MIT |
 | texturecraft.png | [storytold/texturecraft](https://github.com/storytold/texturecraft) | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.texturecraft.png` | MIT / Apache-2.0 |
