@@ -19,7 +19,7 @@ async function runUpdate(dir, gh, { script = 'scripts/update.mjs', args = [], en
   const { stdout, stderr } = await run(
     process.execPath,
     [script, '--catalog', join(dir, 'apps.json'), '--lock', join(dir, 'versions.lock.json'), '--message-file', join(dir, 'message.txt'), ...args],
-    { cwd: root, env: { ...process.env, GITHUB_API_URL: gh.url, GITHUB_TOKEN: '', GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: '', ...env } },
+    { cwd: root, env: { ...process.env, GITHUB_API_URL: gh.url, GITHUB_RAW_URL: `${gh.url}/raw`, GITHUB_TOKEN: '', GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: '', ...env } },
   )
   return { stdout, stderr, output: readFileSync(output, 'utf8') }
 }
@@ -77,6 +77,29 @@ test('update.mjs moves apps to their newest stable release, and only reports a c
     assert.match(stdout, /No app has a new release: nothing to deploy\./)
     assert.equal(output, 'changed=false\n')
     assert.equal(readFileSync(lock, 'utf8'), before)
+  } finally {
+    gh.close()
+  }
+})
+
+// The site can't hand out a version without its license, and one app's problem is no reason to stop the others.
+test('a release whose license the project does not accept is held back, and the other apps still move', async () => {
+  const gh = await fakeGitHub({
+    'o/photo': [{ ...webRelease('v2', '2026-10-03T00:00:00Z', 'photo-web-2.zip'), files: { 'Cargo.toml': 'license = "BUSL-1.1"\n', LICENSE: 'Business Source License' } }],
+    'o/word': [webRelease('v2', '2026-10-03T00:00:00Z', 'word-web-2.zip')],
+    'o/new': [{ ...webRelease('v1', '2026-10-03T00:00:00Z', 'new-web-1.zip'), files: { 'Cargo.toml': 'license = "MIT"\n' } }],
+  })
+  const dir = tempDir()
+  const lock = join(dir, 'versions.lock.json')
+  const summary = join(dir, 'summary.md')
+  writeCatalog(join(dir, 'apps.json'), [app('photocraft', 'o/photo', { name: 'PhotoCraft' }), app('wordcraft', 'o/word', { name: 'WordCraft' }), app('newapp', 'o/new')])
+  writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1'], wordcraft: ['v1'] } }))
+  try {
+    const { stderr, output } = await runUpdate(dir, gh, { env: { GITHUB_STEP_SUMMARY: summary } })
+    assert.deepEqual(readLock(lock).apps, { photocraft: ['v1'], wordcraft: ['v2', 'v1'] })
+    assert.equal(output, 'changed=true\n')
+    assert.match(stderr, /photocraft: v2 its license is BUSL-1\.1, not one the project accepts; staying on v1/)
+    assert.match(readFileSync(summary, 'utf8'), /- newapp v1: its repository has no text of its license, MIT; stays on nothing/)
   } finally {
     gh.close()
   }

@@ -39,8 +39,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-      # Every day, not only with new releases: a merged pull request may have left it behind. It fails, and nothing is
-      # committed, when an app's license is no longer one the project accepts.
+      # Every day, not only with new releases: a merged pull request may have left it behind.
       - id: notices
         name: Update THIRD-PARTY-NOTICES.md
         run: |

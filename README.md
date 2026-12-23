@@ -21,7 +21,7 @@ subcarpeta de GitHub Pages.
 Para usar las apps no hay que instalar nada: abre la web. Para tener tu propia copia, haz un fork, activa los workflows
 en la pestaña Actions, elige «GitHub Actions» en Settings › Pages › Source y lanza `Build and deploy to GitHub Pages`.
 
-Para trabajar en local hacen falta Node.js 20 o superior y `unzip`:
+Para trabajar en local hacen falta Node.js 20.11 o superior y `unzip`:
 
 ```sh
 git clone https://github.com/dsancalm/webCrafts.git
@@ -46,10 +46,10 @@ GitHub limita a 60 por hora las consultas sin identificar. Si te quedas sin ella
 
 ## Actualización de las apps
 
-Todos los días el workflow `update.yml` busca releases nuevas y las prueba en un build temporal y en Chrome.
-Solo si pasan actualiza `versions.lock.json` y despliega. Si una release falla, se queda atrás y el resumen de
-la ejecución dice por qué. El mismo workflow pone al día `THIRD-PARTY-NOTICES.md`, y se para sin guardar nada si una app
-cambia a una licencia que no aceptamos. Para quedarte en una versión concreta de una app, pon `"pin": "v1.2.3"` en su
+Todos los días el workflow `update.yml` busca releases nuevas, comprueba que su licencia es de las que aceptamos y las
+prueba en un build temporal y en Chrome. Solo si pasan actualiza `versions.lock.json` y `THIRD-PARTY-NOTICES.md` y
+despliega. Si una release falla, esa app se queda en la versión que tenía, las demás siguen y el resumen de la ejecución
+dice por qué. Para quedarte en una versión concreta de una app, pon `"pin": "v1.2.3"` en su
 entrada de `apps.json`. La prueba en Chrome del despliegue (`smoke.mjs`) sigue ahí como última red: si una
 app falla, sale en el resumen y en las capturas, pero no frena el despliegue de las demás.
 
