@@ -123,6 +123,8 @@ jobs:
           mv artifact.tar webcrafts.tar
           tar -xf webcrafts.tar ./versions.json
           node scripts/release.mjs --built versions.json --notes notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       # gh publishes it, and GitHub creates the tag, once the site has finished uploading.
       # GITHUB_TOKEN can't release a commit whose workflows aren't the default branch's: when a push changed them
@@ -130,7 +132,7 @@ jobs:
       - name: Publish the pre-release
         if: steps.next.outputs.tag != ''
         run: |
-          if ! gh release create "$TAG" webcrafts.tar --prerelease --title "$TAG" --target "$GITHUB_SHA" --notes-file notes.md; then
+          if ! gh release create "$TAG" webcrafts.tar versions.json --prerelease --title "$TAG" --target "$GITHUB_SHA" --notes-file notes.md; then
             git fetch -q origin "$GITHUB_REF_NAME"
             if git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- .github/workflows; then exit 1; fi
             echo "::warning::$TAG not released: a newer push changed the workflows, and its run releases it."

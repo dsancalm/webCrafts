@@ -112,10 +112,11 @@ cambios y las actualizaciones diarias de las apps no sacan versión por sí solo
 salen en sus notas. Al fusionar con squash, comprueba que GitHub propone el título del PR: si el PR tiene un solo commit,
 pone el del commit.
 
-Tras cada despliegue con algún `feat` o `fix` nuevo, `pages.yml` publica una pre-release con su etiqueta, sus notas y la
-web ya construida (`webcrafts.tar`). Las notas cuentan lo que cambia desde la release anterior, sea pre-release o final.
-Si alguna app no se instala o falla la prueba en Chrome no se publica nada, y esos cambios salen en la siguiente. Pasar
-una pre-release a final es a mano: se edita en GitHub y se marca como la última.
+Tras cada despliegue con algún `feat` o `fix` nuevo, `pages.yml` publica una pre-release con su etiqueta, sus notas, la
+web ya construida (`webcrafts.tar`) y la lista de apps que lleva (`versions.json`). Las notas cuentan lo que cambia
+desde la release anterior, sea pre-release o final. Si alguna app no se instala o falla la prueba en Chrome no se
+publica nada, y esos cambios salen en la siguiente. Pasar una pre-release a final es a mano: se edita en GitHub y se
+marca como la última.
 
 Para servir una release desde otro sitio, descomprime `webcrafts.tar` en una carpeta vacía y ponla en cualquier servidor
 de archivos estáticos, con HTTPS o en `localhost`: sin eso el navegador no deja usar service workers y hay apps que no cargan.

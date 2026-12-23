@@ -50,6 +50,17 @@ function nextVersion(tag, changes) {
   return ''
 }
 
+// The apps the site of release `tag` had: its versions.json, attached to it. The lock file can't tell, because it
+// also has the apps that didn't fit. Without it (a release deleted, but not its tag) the notes list every app.
+function releasedApps(tag) {
+  try {
+    return JSON.parse(execFileSync('gh', ['release', 'download', tag, '--pattern', 'versions.json', '--output', '-'], { encoding: 'utf8' })).apps
+  } catch (e) {
+    console.log(`::warning::${tag} has no versions.json to compare with: ${e.message.split('\n')[0]}`)
+    return {}
+  }
+}
+
 const changes = last ? changesSince(last) : []
 const next = last ? nextVersion(last, changes) : 'v1.0.0'
 const built = JSON.parse(readFileSync(opts.built, 'utf8')).apps
@@ -57,10 +68,17 @@ const broken = Object.keys(built).filter((id) => built[id].status === 'missing' 
 const tag = broken.length ? '' : next
 
 if (tag) {
-  const before = last ? JSON.parse(git('show', `${last}:versions.lock.json`)).apps : {}
-  const apps = loadCatalog(opts.catalog).apps
-    .filter((a) => built[a.id]?.status === 'ok' && built[a.id].tag !== before[a.id]?.[0])
-    .map((a) => `${a.name} ${before[a.id] ? `${before[a.id][0]} → ` : ''}${built[a.id].tag}`)
+  const before = last ? releasedApps(last) : {}
+  const names = Object.fromEntries(loadCatalog(opts.catalog).apps.map((a) => [a.id, a.name]))
+  const installed = (apps, id) => (apps[id]?.status === 'ok' ? apps[id].tag : undefined)
+  const apps = Object.keys({ ...built, ...before })
+    .map((id) => ({ name: names[id] ?? id, from: installed(before, id), to: installed(built, id) }))
+    .filter(({ from, to }) => from !== to)
+    .map(({ name, from, to }) => {
+      if (!to) return `${name} (se quita)`
+      if (from) return `${name} ${from} → ${to}`
+      return `${name} ${to}${Object.keys(before).length ? ' (se añade)' : ''}`
+    })
   const isOther = (c) => !c.breaking && !['feat', 'fix'].includes(c.type)
   const section = (title, lines) => (lines.length ? [`## ${title}`, '', ...lines.map((l) => `- ${l}`), ''] : [])
   writeFileSync(opts.notes, [
@@ -68,9 +86,9 @@ if (tag) {
     ...section('Cambios que rompen algo', changes.filter((c) => c.breaking).map((c) => c.summary)),
     ...section('Novedades', changes.filter((c) => !c.breaking && c.type === 'feat').map((c) => c.summary)),
     ...section('Arreglos', changes.filter((c) => !c.breaking && c.type === 'fix').map((c) => c.summary)),
-    ...section(last ? 'Apps actualizadas' : 'Apps incluidas', apps),
+    ...section(Object.keys(before).length ? 'Cambios en las apps' : 'Apps incluidas', apps),
     ...section('Otros cambios', changes.filter(isOther).map((c) => c.title)),
-    '`webcrafts.tar` es la web ya construida, para servirla desde otro sitio. El README explica cómo.',
+    '`webcrafts.tar` es la web ya construida, para servirla desde otro sitio: el README explica cómo. `versions.json` dice qué apps lleva.',
     '',
   ].join('\n'))
 }
