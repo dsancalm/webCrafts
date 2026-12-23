@@ -2,7 +2,7 @@ name: Daily app update
 
 # Daily at 06:17 UTC: scripts/update.mjs --verify moves versions.lock.json (see that script) and scripts/notices.mjs
 # rewrites THIRD-PARTY-NOTICES.md for it; it commits them when they changed, and starts the deploy when an app moved to
-# a new release. With nothing new it stays green.
+# a new release or the notices changed. With nothing new it stays green.
 #
 # GitHub pauses scheduled workflows of a public repository after 60 days without activity: re-enable it
 # from the Actions tab when that happens.
@@ -41,8 +41,11 @@ jobs:
 
       # Every day, not only with new releases: a merged pull request may have left it behind. It fails, and nothing is
       # committed, when an app's license is no longer one the project accepts.
-      - name: Update THIRD-PARTY-NOTICES.md
-        run: node scripts/notices.mjs
+      - id: notices
+        name: Update THIRD-PARTY-NOTICES.md
+        run: |
+          node scripts/notices.mjs
+          git diff --quiet THIRD-PARTY-NOTICES.md || echo 'changed=true' >> "$GITHUB_OUTPUT"
 
       - name: Commit what changed
         run: |
@@ -57,7 +60,7 @@ jobs:
 
       # A push made with the workflow's token starts no other workflow, so the deploy is started here.
       - name: Deploy
-        if: steps.check.outputs.changed == 'true'
+        if: steps.check.outputs.changed == 'true' || steps.notices.outputs.changed == 'true'
         run: gh workflow run pages.yml --ref "$GITHUB_REF_NAME"
         env:
           GH_TOKEN: ${{ github.token }}

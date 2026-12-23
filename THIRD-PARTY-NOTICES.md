@@ -7,6 +7,12 @@ Cada app es la versión web oficial de su proyecto, con cambios de webCrafts en 
 que empiezan por `webcrafts-`. Algunas llevan además sus propios avisos en su carpeta. El origen y la licencia de
 cada icono están en `icons/SOURCES.md`, en el repositorio.
 
+Cada app lleva compiladas cientos de librerías de Rust. Su `Cargo.lock`, enlazado en cada una, dice cuáles y
+en qué versión, y sus listas dicen con qué licencia. Algunas son MPL-2.0 o LGPL, que piden conservar sus avisos y dar
+acceso a su código: está en el código fuente enlazado de cada app. webCrafts no modifica ninguna.
+
+Los nombres, logotipos e iconos de las apps son de sus dueños y no los cubre la licencia de su código.
+
 Ningún paquete de npm llega a la web: los de `package-lock.json` solo se usan para desarrollar.
 
 ## Apps
@@ -16,7 +22,7 @@ Ningún paquete de npm llega a la web: los de `package-lock.json` solo se usan p
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the PhotoCraft contributors
 - Código fuente: https://github.com/storytold/photocraft/tree/v0.24.6
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/storytold/photocraft/blob/v0.24.6/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/photocraft/blob/v0.24.6/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/photocraft/blob/v0.24.6/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/storytold/photocraft/blob/v0.24.6/NOTICE):
 
@@ -274,7 +280,7 @@ Original src/avx2/fdct.rs opening notice
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the VectorCraft contributors
 - Código fuente: https://github.com/storytold/vectorcraft/tree/v0.27.0
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/storytold/vectorcraft/blob/v0.27.0/ATTRIBUTION.md), [ASSETS.md](https://github.com/storytold/vectorcraft/blob/v0.27.0/ASSETS.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/vectorcraft/blob/v0.27.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/vectorcraft/blob/v0.27.0/ATTRIBUTION.md), [ASSETS.md](https://github.com/storytold/vectorcraft/blob/v0.27.0/ASSETS.md)
 
 [NOTICE](https://github.com/storytold/vectorcraft/blob/v0.27.0/NOTICE):
 
@@ -584,7 +590,7 @@ DEALINGS IN THE SOFTWARE.
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the DesignCraft contributors
 - Código fuente: https://github.com/storytold/designcraft/tree/v0.23.0
-- Lo que incluye de otros: [ASSETS.md](https://github.com/storytold/designcraft/blob/v0.23.0/ASSETS.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/designcraft/blob/v0.23.0/Cargo.lock), [ASSETS.md](https://github.com/storytold/designcraft/blob/v0.23.0/ASSETS.md)
 
 [NOTICE](https://github.com/storytold/designcraft/blob/v0.23.0/NOTICE):
 
@@ -889,7 +895,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the LightCraft contributors
 - Código fuente: https://github.com/storytold/lightcraft/tree/v0.23.0
-- Lo que incluye de otros: [assets/ATTRIBUTION.md](https://github.com/storytold/lightcraft/blob/v0.23.0/assets/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/lightcraft/blob/v0.23.0/Cargo.lock), [assets/ATTRIBUTION.md](https://github.com/storytold/lightcraft/blob/v0.23.0/assets/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/storytold/lightcraft/blob/v0.23.0/NOTICE):
 
@@ -1368,7 +1374,7 @@ Original src/avx2/fdct.rs opening notice
 - Licencia: GPL-3.0-or-later
 - Copyright: Colaboradores de LightCraft Classic
 - Código fuente: https://github.com/emmertex/lightcraft-classic/tree/v26.52.0
-- Lo que incluye de otros: [assets/ATTRIBUTION.md](https://github.com/emmertex/lightcraft-classic/blob/v26.52.0/assets/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/emmertex/lightcraft-classic/blob/v26.52.0/Cargo.lock), [assets/ATTRIBUTION.md](https://github.com/emmertex/lightcraft-classic/blob/v26.52.0/assets/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/emmertex/lightcraft-classic/blob/v26.52.0/NOTICE):
 
@@ -1483,6 +1489,7 @@ Per-file asset list: `assets/ATTRIBUTION.md`.
 - Licencia: Apache-2.0
 - Copyright: FireCraft contributors
 - Código fuente: https://github.com/aliasfoxkde/FireCraft/tree/v0.4.7
+- Lo que incluye de otros: [Cargo.lock](https://github.com/aliasfoxkde/FireCraft/blob/v0.4.7/Cargo.lock), [docs/ATTRIBUTION.md](https://github.com/aliasfoxkde/FireCraft/blob/v0.4.7/docs/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/aliasfoxkde/FireCraft/blob/v0.4.7/NOTICE):
 
@@ -1502,7 +1509,7 @@ and source distribution for the associated conditions.
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the FilmCraft contributors
 - Código fuente: https://github.com/storytold/filmcraft/tree/v0.21.1
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/storytold/filmcraft/blob/v0.21.1/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/filmcraft/blob/v0.21.1/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/filmcraft/blob/v0.21.1/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/storytold/filmcraft/blob/v0.21.1/NOTICE):
 
@@ -1800,7 +1807,7 @@ Except as contained in this notice, the names of Gnome, the Gnome Foundation, an
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the EffectCraft contributors
 - Código fuente: https://github.com/storytold/effectcraft/tree/v0.27.0
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/storytold/effectcraft/blob/v0.27.0/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/effectcraft/blob/v0.27.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/effectcraft/blob/v0.27.0/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/storytold/effectcraft/blob/v0.27.0/NOTICE):
 
@@ -2573,7 +2580,7 @@ assumed by the product vendor.
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the PdfCraft contributors
 - Código fuente: https://github.com/storytold/pdfcraft/tree/v0.23.2
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/storytold/pdfcraft/blob/v0.23.2/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/pdfcraft/blob/v0.23.2/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/pdfcraft/blob/v0.23.2/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/storytold/pdfcraft/blob/v0.23.2/NOTICE):
 
@@ -2695,7 +2702,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the WordCraft contributors
 - Código fuente: https://github.com/storytold/wordcraft/tree/v0.21.0
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/storytold/wordcraft/blob/v0.21.0/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/wordcraft/blob/v0.21.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/wordcraft/blob/v0.21.0/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/storytold/wordcraft/blob/v0.21.0/NOTICE):
 
@@ -2928,7 +2935,7 @@ SOFTWARE.
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the GridCraft contributors
 - Código fuente: https://github.com/storytold/gridcraft/tree/v0.20.0
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/storytold/gridcraft/blob/v0.20.0/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/gridcraft/blob/v0.20.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/gridcraft/blob/v0.20.0/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/storytold/gridcraft/blob/v0.20.0/NOTICE):
 
@@ -3296,7 +3303,7 @@ SOFTWARE.
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the DeckCraft contributors
 - Código fuente: https://github.com/storytold/deckcraft/tree/v0.20.0
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/storytold/deckcraft/blob/v0.20.0/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/deckcraft/blob/v0.20.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/deckcraft/blob/v0.20.0/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/storytold/deckcraft/blob/v0.20.0/NOTICE):
 
@@ -3414,7 +3421,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 AlienTech Software and the NoteCraft contributors
 - Código fuente: https://github.com/AlienTechSoftware/notecraft/tree/v0.0.42
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.42/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.42/Cargo.lock), [ATTRIBUTION.md](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.42/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.42/NOTICE):
 
@@ -3589,7 +3596,7 @@ DEALINGS IN THE FONT SOFTWARE.
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 the MailCraft contributors
 - Código fuente: https://github.com/UCS-Care-Group/mailcraft/tree/v0.18.0
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/UCS-Care-Group/mailcraft/blob/v0.18.0/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/UCS-Care-Group/mailcraft/blob/v0.18.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/UCS-Care-Group/mailcraft/blob/v0.18.0/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/UCS-Care-Group/mailcraft/blob/v0.18.0/NOTICE):
 
@@ -3755,12 +3762,30 @@ Affix file Copyright:
   SUCH DAMAGE.
 ~~~~
 
+[TRADEMARKS.md](https://github.com/UCS-Care-Group/mailcraft/blob/v0.18.0/TRADEMARKS.md):
+
+~~~~text
+# Trademarks
+
+"MailCraft", the UCS Labs name and the UCS Labs logos are trademarks of UCS Care Group Limited, trading as UCS Labs.
+
+The files in [`assets/trademarks/`](assets/trademarks/) are © UCS Care Group Limited, all rights reserved. They are **not** covered by the MIT or Apache-2.0 licence that covers MailCraft's own code and files (bundled fonts keep their own open licences, see [NOTICE](NOTICE)).
+
+If you fork or redistribute a version of MailCraft that you have changed:
+
+- give it a name of its own: do not call it "MailCraft", or any name likely to be confused with it, in the program, its packages, its store listings or its website,
+- delete the `assets/trademarks/` folder, and the code that shows it (`labs_mark` and its `include_bytes!` calls in `crates/ui-egui/src/dialogs.rs`, with the "Made by UCS Labs" row in About), so the program still builds, and
+- do not present your version as made by, or endorsed by, UCS Labs or UCS Care Group Limited.
+
+You may still say, accurately, that your version is based on MailCraft.
+~~~~
+
 ### CADCraft v0.22.1
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the CADCraft contributors
 - Código fuente: https://github.com/storytold/cadcraft/tree/v0.22.1
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/storytold/cadcraft/blob/v0.22.1/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/cadcraft/blob/v0.22.1/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/cadcraft/blob/v0.22.1/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/storytold/cadcraft/blob/v0.22.1/NOTICE):
 
@@ -4559,7 +4584,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 SolidCraft contributors
 - Código fuente: https://github.com/bherbruck/solvecraft/tree/v0.70.0
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/bherbruck/solvecraft/blob/v0.70.0/ATTRIBUTION.md), [THIRD-PARTY-LICENSES.txt](https://github.com/bherbruck/solvecraft/blob/v0.70.0/THIRD-PARTY-LICENSES.txt)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/bherbruck/solvecraft/blob/v0.70.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/bherbruck/solvecraft/blob/v0.70.0/ATTRIBUTION.md), [THIRD-PARTY-LICENSES.txt](https://github.com/bherbruck/solvecraft/blob/v0.70.0/THIRD-PARTY-LICENSES.txt)
 
 [NOTICE](https://github.com/bherbruck/solvecraft/blob/v0.70.0/NOTICE):
 
@@ -4611,12 +4636,80 @@ of the Blender Foundation. Product names appear only to describe compatibility, 
 navigation presets in Preferences › Navigation and file formats from public specifications.
 ~~~~
 
+[LICENSE-BRAND](https://github.com/bherbruck/solvecraft/blob/v0.70.0/LICENSE-BRAND):
+
+~~~~text
+SolidCraft Brand Licence
+
+Copyright (c) 2026 the SolidCraft maintainers.
+
+SolidCraft's code, including its user interface code, is open source under the MIT License or the
+Apache License 2.0 (LICENSE-MIT, LICENSE-APACHE). This licence covers something different:
+SolidCraft's branding and its artwork. Its SPDX identifier in this repository is
+LicenseRef-SolidCraft-Brand.
+
+1. What this licence covers ("the Brand Material")
+
+   a. The SolidCraft name, logo, app icon and brand kit (`assets/branding`, `assets/icons/app`).
+   b. The interface icon artwork: the SVG icon masters in `crates/look/icons/design/svg` whose
+      row in ATTRIBUTION.md names this licence.
+
+   Everything else is not Brand Material: the code that draws, compiles and installs the icons,
+   the code-drawn glyphs, the built-in themes, the UI kit and the theme's design tokens are under
+   MIT OR Apache-2.0 like the rest of SolidCraft. A file whose row in ATTRIBUTION.md names
+   another licence is under that licence. Third-party material keeps its own licence, listed in
+   ATTRIBUTION.md; in particular the IBM Plex fonts are under the SIL Open Font License 1.1, and
+   nothing here limits what that licence allows.
+
+   The MIT and Apache licences grant no right to use the SolidCraft name, logo or app icon as a
+   mark (Apache License 2.0, section 6), whatever form they are reproduced in.
+
+2. What you may do without asking
+
+   a. Read, build, run and modify the Brand Material as part of SolidCraft itself, including
+      your own builds and forks of SolidCraft used for development, testing, learning or
+      contributing back.
+   b. Contribute changes to the Brand Material through the SolidCraft repository.
+   c. Show SolidCraft, with its name, logo and icons, in reviews, tutorials, articles, videos
+      and teaching, and use the name to refer to SolidCraft.
+
+3. What needs the maintainers' written permission first
+
+   a. Using the interface icon artwork in another program, product, service or library.
+   b. Distributing the Brand Material, or a modified version of it, other than as part of
+      SolidCraft.
+   c. Distributing a fork or modified build of SolidCraft to others under the SolidCraft name,
+      logo or app icon.
+   d. Using the SolidCraft name, logo or app icon to name, promote or endorse anything else.
+
+   To ask, open an issue at https://github.com/tangency-labs/solidcraft or contact the
+   maintainers there. Permission is given in writing and may come with conditions.
+
+4. Contributions
+
+   By contributing to the Brand Material you agree that the maintainers may license your
+   contribution under this licence, and under the MIT License or the Apache License 2.0, at
+   their choice.
+
+5. Earlier versions
+
+   Versions of SolidCraft published before this licence took effect stay under the licences
+   they were published with.
+
+6. No warranty
+
+   The Brand Material is provided "as is", without warranty of any kind, express or implied,
+   including the warranties of merchantability, fitness for a particular purpose and
+   non-infringement. In no event shall the maintainers or contributors be liable for any
+   claim, damages or other liability arising from the Brand Material or its use.
+~~~~
+
 ### TextureCraft v0.7.4
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the TextureCraft contributors; Copyright (c) 2026 ArtCraft Team and the PhotoCraft contributors (adapted Linux pen and display probing code)
 - Código fuente: https://github.com/storytold/texturecraft/tree/v0.7.4
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/storytold/texturecraft/blob/v0.7.4/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/texturecraft/blob/v0.7.4/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/texturecraft/blob/v0.7.4/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/storytold/texturecraft/blob/v0.7.4/NOTICE):
 
@@ -4690,7 +4783,7 @@ with the package as OFL-<family>.txt.
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the MaterialCraft contributors
 - Código fuente: https://github.com/storytold/materialcraft/tree/v0.5.0
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/storytold/materialcraft/blob/v0.5.0/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/materialcraft/blob/v0.5.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/materialcraft/blob/v0.5.0/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/storytold/materialcraft/blob/v0.5.0/NOTICE):
 
@@ -4835,7 +4928,7 @@ DEALINGS IN THE FONT SOFTWARE.
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the SoundCraft contributors
 - Código fuente: https://github.com/storytold/soundcraft/tree/v0.21.0
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/storytold/soundcraft/blob/v0.21.0/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/soundcraft/blob/v0.21.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/soundcraft/blob/v0.21.0/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/storytold/soundcraft/blob/v0.21.0/NOTICE):
 
@@ -5164,16 +5257,16 @@ SOFTWARE.
 ### Lemon Studio v0.0.1-web.26
 
 - Licencia: GPL-3.0-or-later
-- Copyright: Copyright (C) 2026 ItsAlphaNeon and the Lemon Studio contributors. Each source file names its copyright holders in its
+- Copyright: Copyright (C) 2026 ItsAlphaNeon and the Lemon Studio contributors.
 - Código fuente: https://github.com/daijro/Lemon-Studio-web/tree/v0.0.1-web.26
-- Lo que incluye de otros: [THIRD-PARTY-NOTICES.txt](https://github.com/daijro/Lemon-Studio-web/blob/v0.0.1-web.26/THIRD-PARTY-NOTICES.txt)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/daijro/Lemon-Studio-web/blob/v0.0.1-web.26/Cargo.lock), [THIRD-PARTY-NOTICES.txt](https://github.com/daijro/Lemon-Studio-web/blob/v0.0.1-web.26/THIRD-PARTY-NOTICES.txt)
 
 ### FigCraft v0.21.0
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the FigCraft contributors
 - Código fuente: https://github.com/storytold/figcraft/tree/v0.21.0
-- Lo que incluye de otros: [ATTRIBUTION.md](https://github.com/storytold/figcraft/blob/v0.21.0/ATTRIBUTION.md)
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/figcraft/blob/v0.21.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/figcraft/blob/v0.21.0/ATTRIBUTION.md)
 
 [NOTICE](https://github.com/storytold/figcraft/blob/v0.21.0/NOTICE):
 

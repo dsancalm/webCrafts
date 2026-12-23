@@ -39,6 +39,7 @@ npm ci
 | `npm test` | Tests unitarios (necesitan `zip`) |
 | `npm run test:browser` | Tests en Chrome |
 | `npm run smoke` | Abre en Chrome cada app de `dist/` y comprueba que carga |
+| `node scripts/update.mjs` | Pone en `versions.lock.json` la última release de cada app, también la de una recién añadida a `apps.json` |
 | `node scripts/notices.mjs` | Regenera `THIRD-PARTY-NOTICES.md` tras cambiar `apps.json` o `versions.lock.json` |
 
 GitHub limita a 60 por hora las consultas sin identificar. Si te quedas sin ellas, pon un token en `GITHUB_TOKEN`.

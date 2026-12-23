@@ -11,7 +11,7 @@ const headers = (auth) => ({
   ...(auth && process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
 })
 
-// fetch, retried on network errors and 5xx answers.
+// fetch, retried on network errors, 5xx answers and 429 (too many requests).
 async function request(url, init = {}, { auth = true } = {}) {
   for (let attempt = 1; ; attempt++) {
     let res
@@ -20,7 +20,7 @@ async function request(url, init = {}, { auth = true } = {}) {
     } catch (e) {
       if (attempt >= 4) throw e
     }
-    if (res && (res.status < 500 || attempt >= 4)) return res
+    if (res && ((res.status < 500 && res.status !== 429) || attempt >= 4)) return res
     await sleep(attempt * 2000)
   }
 }

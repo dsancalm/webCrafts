@@ -59,11 +59,29 @@ test('each app goes in at its deployed version, with its own copyright and notic
   assert.match(text, /Bricolage Grotesque/)
 })
 
+// MIT asks for the holder's name to stay, wherever the repo keeps its license.
+test('the holder is found in a lone LICENSE, and what the README says after the name is cut', async () => {
+  const { text, stderr } = await notices(
+    {
+      'o/one/v1/Cargo.toml': 'license = "MIT"\n',
+      'o/one/v1/LICENSE': MIT('Jane Doe'),
+      'o/two/v1/Cargo.toml': 'license = "(MIT OR Apache-2.0) AND ISC"\n',
+      'o/two/v1/LICENSE': GPL,
+      'o/two/v1/README.md': '# Two\n\nCopyright (C) 2026 Two Inc. and friends. Each file says\nwhose it is.',
+    },
+    [app('one', 'o/one'), app('two', 'o/two')],
+    { one: ['v1'], two: ['v1'] },
+  )
+  assert.ok(text, stderr)
+  assert.match(text, /- Copyright: Copyright \(c\) 2026 Jane Doe\n/)
+  assert.match(text, /- Copyright: Copyright \(C\) 2026 Two Inc\. and friends\.\n/)
+})
+
 test('an app whose license the project does not accept, or is not there to read, stops it', async () => {
   const apps = [app('photo', 'o/photo')]
   const lock = { photo: ['v1'] }
   const files = (license) => ({ 'o/photo/v1/Cargo.toml': license && `license = "${license}"\n`, 'o/photo/v1/LICENSE': MIT('x') })
-  for (const license of ['BUSL-1.1', 'AGPL-3.0-only', 'MIT AND CC-BY-NC-4.0', undefined]) {
+  for (const license of ['BUSL-1.1', 'AGPL-3.0-only', 'MIT AND CC-BY-NC-4.0', '(Zlib OR MIT) AND CC-BY-NC-4.0', '', undefined]) {
     const { text, stderr } = await notices(files(license), apps, lock)
     assert.equal(text, null, `${license}`)
     assert.match(stderr, /photo v1: license .*, not one the project accepts/)
@@ -80,6 +98,6 @@ test('THIRD-PARTY-NOTICES.md has every app of the catalog', () => {
   const root = join(import.meta.dirname, '..')
   const text = readFileSync(join(root, 'THIRD-PARTY-NOTICES.md'), 'utf8')
   for (const g of JSON.parse(readFileSync(join(root, 'apps.json'), 'utf8')).groups) {
-    for (const a of g.apps) assert.ok(text.includes(`\n### ${a.name} `), `${a.name}: run node scripts/notices.mjs`)
+    for (const a of g.apps) assert.ok(text.includes(`\n### ${a.name} `), `${a.name}: run node scripts/update.mjs, if it's new, and node scripts/notices.mjs`)
   }
 })
