@@ -1483,14 +1483,14 @@ Original src/avx2/fdct.rs opening notice
 ~~~~
 
 <!-- app: lightcraft-classic -->
-### LightCraft Classic v26.52.0
+### LightCraft Classic v26.52.1
 
 - Licencia: GPL-3.0-or-later
 - Copyright: Colaboradores de LightCraft Classic y los titulares que nombra su NOTICE
-- Código fuente: https://github.com/emmertex/lightcraft-classic/tree/v26.52.0
-- Lo que incluye de otros: [Cargo.lock](https://github.com/emmertex/lightcraft-classic/blob/v26.52.0/Cargo.lock), [assets/ATTRIBUTION.md](https://github.com/emmertex/lightcraft-classic/blob/v26.52.0/assets/ATTRIBUTION.md)
+- Código fuente: https://github.com/emmertex/lightcraft-classic/tree/v26.52.1
+- Lo que incluye de otros: [Cargo.lock](https://github.com/emmertex/lightcraft-classic/blob/v26.52.1/Cargo.lock), [assets/ATTRIBUTION.md](https://github.com/emmertex/lightcraft-classic/blob/v26.52.1/assets/ATTRIBUTION.md)
 
-[LICENSE](https://github.com/emmertex/lightcraft-classic/blob/v26.52.0/LICENSE):
+[LICENSE](https://github.com/emmertex/lightcraft-classic/blob/v26.52.1/LICENSE):
 
 ~~~~text
                     GNU GENERAL PUBLIC LICENSE
@@ -2169,7 +2169,7 @@ Public License instead of this License.  But first, please read
 <https://www.gnu.org/licenses/why-not-lgpl.html>.
 ~~~~
 
-[NOTICE](https://github.com/emmertex/lightcraft-classic/blob/v26.52.0/NOTICE):
+[NOTICE](https://github.com/emmertex/lightcraft-classic/blob/v26.52.1/NOTICE):
 
 ~~~~text
 Core `lcc` crates and application: `GPL-3.0-or-later` (`LICENSE-GPL-3.0.txt`; maintainer decisions 2026-11-10, 2026-11-30).
@@ -2236,6 +2236,7 @@ Per-file asset list: `assets/ATTRIBUTION.md`.
   - `dino.rs`, `depth.rs`, `grid.rs` (ported OneSlips, 2026): Transformers `dinov2`/`depth_anything`/`dpt`, Copyright HuggingFace Team, Meta Platforms, Inc. & authors (`Apache-2.0`). Weights (`depth-anything/Depth-Anything-V2-Small-hf`, `Apache-2.0`) downloaded on request.
   - `scene.rs` (ported OneSlips, 2026): Transformers `eomt` (Kerssies et al., CVPR 2025), Copyright HuggingFace Team & EoMT authors (`Apache-2.0`). Weights (`tue-mps/coco_panoptic_eomt_small_640_2x`, `MIT`, trained on COCO `CC BY 4.0`) downloaded on request.
 - `crates/fetch`: `GPL-3.0-or-later OR Apache-2.0` (`crates/fetch/LICENSE-APACHE`).
+- `crates/video/src/decode.rs`, `demux.rs` (codec and container mapping): written following `filmcraft-codecs` as of storytold/filmcraft commit `156086dc87282026aeec33f8a220e4629bccbe31` (https://github.com/storytold/filmcraft, Copyright (c) 2026 ArtCraft Team and the FilmCraft contributors, `MIT OR Apache-2.0`; used under `MIT`, `crates/video/LICENSE-FilmCraft-MIT.txt`): the per-codec picture-to-frame conversions (`decode.rs`) and the Matroska and TS/MXF video mapping (`demux.rs`). `filmcraft-codecs` itself is not a dependency (it pulls symphonia, MPL-2.0). How much of those two files is literal was not recorded when they were written, so they are treated as adapted code, not as original. The FilmCraft crates `lcc-video`, `lcc-video-export`, `lcc-codecs` and the tests depend on (`filmcraft-*`, one pin in the root `Cargo.toml`) are used unmodified (`MIT OR Apache-2.0`).
 - Lensfun DB (https://github.com/lensfun/lensfun `data/db`): not bundled; downloaded on first run/user request under `CC-BY-SA-3.0`. No lensfun code used.
 - AI denoise/upscale weights (not bundled, downloaded on user request):
   - `own-model`: Bayer U-Net 0.1.0 trained by OneSlips on `raw.pixls.us` CC0 samples (`MIT OR Apache-2.0`, served by `radfilms.com.au`).
@@ -3831,14 +3832,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ~~~~
 
 <!-- app: wordcraft -->
-### WordCraft v0.21.0
+### WordCraft v0.22.0
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the WordCraft contributors
-- Código fuente: https://github.com/storytold/wordcraft/tree/v0.21.0
-- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/wordcraft/blob/v0.21.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/wordcraft/blob/v0.21.0/ATTRIBUTION.md)
+- Código fuente: https://github.com/storytold/wordcraft/tree/v0.22.0
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/wordcraft/blob/v0.22.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/wordcraft/blob/v0.22.0/ATTRIBUTION.md)
 
-[LICENSE-MIT](https://github.com/storytold/wordcraft/blob/v0.21.0/LICENSE-MIT):
+[LICENSE-MIT](https://github.com/storytold/wordcraft/blob/v0.22.0/LICENSE-MIT):
 
 ~~~~text
 MIT License
@@ -3864,7 +3865,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-[NOTICE](https://github.com/storytold/wordcraft/blob/v0.21.0/NOTICE):
+[NOTICE](https://github.com/storytold/wordcraft/blob/v0.22.0/NOTICE):
 
 ~~~~text
 WordCraft
@@ -5659,14 +5660,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
 <!-- app: solidcraft -->
-### SolidCraft v0.70.0
+### SolidCraft v0.71.0
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 SolidCraft contributors
-- Código fuente: https://github.com/bherbruck/solvecraft/tree/v0.70.0
-- Lo que incluye de otros: [Cargo.lock](https://github.com/bherbruck/solvecraft/blob/v0.70.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/bherbruck/solvecraft/blob/v0.70.0/ATTRIBUTION.md), [THIRD-PARTY-LICENSES.txt](https://github.com/bherbruck/solvecraft/blob/v0.70.0/THIRD-PARTY-LICENSES.txt)
+- Código fuente: https://github.com/bherbruck/solvecraft/tree/v0.71.0
+- Lo que incluye de otros: [Cargo.lock](https://github.com/bherbruck/solvecraft/blob/v0.71.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/bherbruck/solvecraft/blob/v0.71.0/ATTRIBUTION.md), [THIRD-PARTY-LICENSES.txt](https://github.com/bherbruck/solvecraft/blob/v0.71.0/THIRD-PARTY-LICENSES.txt)
 
-[LICENSE-MIT](https://github.com/bherbruck/solvecraft/blob/v0.70.0/LICENSE-MIT):
+[LICENSE-MIT](https://github.com/bherbruck/solvecraft/blob/v0.71.0/LICENSE-MIT):
 
 ~~~~text
 MIT License
@@ -5692,7 +5693,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-[NOTICE](https://github.com/bherbruck/solvecraft/blob/v0.70.0/NOTICE):
+[NOTICE](https://github.com/bherbruck/solvecraft/blob/v0.71.0/NOTICE):
 
 ~~~~text
 SolidCraft
@@ -5742,7 +5743,7 @@ of the Blender Foundation. Product names appear only to describe compatibility, 
 navigation presets in Preferences › Navigation and file formats from public specifications.
 ~~~~
 
-[LICENSE-BRAND](https://github.com/bherbruck/solvecraft/blob/v0.70.0/LICENSE-BRAND):
+[LICENSE-BRAND](https://github.com/bherbruck/solvecraft/blob/v0.71.0/LICENSE-BRAND):
 
 ~~~~text
 SolidCraft Brand Licence
