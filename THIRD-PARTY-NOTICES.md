@@ -977,14 +977,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ~~~~
 
 <!-- app: lightcraft -->
-### LightCraft v0.23.0
+### LightCraft v0.24.0
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the LightCraft contributors
-- Código fuente: https://github.com/storytold/lightcraft/tree/v0.23.0
-- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/lightcraft/blob/v0.23.0/Cargo.lock), [assets/ATTRIBUTION.md](https://github.com/storytold/lightcraft/blob/v0.23.0/assets/ATTRIBUTION.md)
+- Código fuente: https://github.com/storytold/lightcraft/tree/v0.24.0
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/lightcraft/blob/v0.24.0/Cargo.lock), [assets/ATTRIBUTION.md](https://github.com/storytold/lightcraft/blob/v0.24.0/assets/ATTRIBUTION.md)
 
-[LICENSE-MIT](https://github.com/storytold/lightcraft/blob/v0.23.0/LICENSE-MIT):
+[LICENSE-MIT](https://github.com/storytold/lightcraft/blob/v0.24.0/LICENSE-MIT):
 
 ~~~~text
 MIT License
@@ -1010,7 +1010,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-[NOTICE](https://github.com/storytold/lightcraft/blob/v0.23.0/NOTICE):
+[NOTICE](https://github.com/storytold/lightcraft/blob/v0.24.0/NOTICE):
 
 ~~~~text
 LightCraft
@@ -1058,13 +1058,15 @@ License (https://github.com/facebookresearch/sam3/blob/main/LICENSE), a separate
 licence. See docs/ai-masks.md.
 
 AI denoise weights are not part of LightCraft and are never distributed with it.
-The default build offers user-supplied models only. The optional rawnind-model
-feature offers a separately downloaded RawNIND UtNet2 Bayer checkpoint under
-GPL-3.0 (https://www.gnu.org/licenses/gpl-3.0.html), after the user accepts its terms.
-Commercial use is subject to those terms, including applicable source, licence and
-notice obligations on redistribution. Enabling that offer in releases remains a
-maintainer decision. The ONNX reader and CPU/GPU executor are our Rust implementation;
-no darktable, RawSpeed, LibRaw or other GPL decoder/runtime code is included.
+Besides user-supplied models, the desktop app and the CLI offer (their default
+rawnind-model feature) a separately downloaded RawNIND UtNet2 Bayer checkpoint
+("RawNIND" by Benoit Brummer), after the user accepts its terms. Its author
+dual-licenses the weights under GPL-3.0 and CC BY 4.0
+(https://github.com/trougnouf/rawnind_jddc); LightCraft uses them under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/), which allows any use, commercial use
+included, with credit to the author. The ONNX reader and CPU/GPU executor are our Rust
+implementation; no darktable, RawSpeed, LibRaw or other GPL decoder/runtime code is
+included.
 
 Builds made with craft-fonts (the optional CRAFT_FONTS_DIR build input; all official releases)
 also embed the default fonts listed in
@@ -5660,14 +5662,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
 <!-- app: solidcraft -->
-### SolidCraft v0.71.0
+### SolidCraft v0.72.0
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 SolidCraft contributors
-- Código fuente: https://github.com/bherbruck/solvecraft/tree/v0.71.0
-- Lo que incluye de otros: [Cargo.lock](https://github.com/bherbruck/solvecraft/blob/v0.71.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/bherbruck/solvecraft/blob/v0.71.0/ATTRIBUTION.md), [THIRD-PARTY-LICENSES.txt](https://github.com/bherbruck/solvecraft/blob/v0.71.0/THIRD-PARTY-LICENSES.txt)
+- Código fuente: https://github.com/bherbruck/solvecraft/tree/v0.72.0
+- Lo que incluye de otros: [Cargo.lock](https://github.com/bherbruck/solvecraft/blob/v0.72.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/bherbruck/solvecraft/blob/v0.72.0/ATTRIBUTION.md), [THIRD-PARTY-LICENSES.txt](https://github.com/bherbruck/solvecraft/blob/v0.72.0/THIRD-PARTY-LICENSES.txt)
 
-[LICENSE-MIT](https://github.com/bherbruck/solvecraft/blob/v0.71.0/LICENSE-MIT):
+[LICENSE-MIT](https://github.com/bherbruck/solvecraft/blob/v0.72.0/LICENSE-MIT):
 
 ~~~~text
 MIT License
@@ -5693,7 +5695,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-[NOTICE](https://github.com/bherbruck/solvecraft/blob/v0.71.0/NOTICE):
+[NOTICE](https://github.com/bherbruck/solvecraft/blob/v0.72.0/NOTICE):
 
 ~~~~text
 SolidCraft
@@ -5743,7 +5745,7 @@ of the Blender Foundation. Product names appear only to describe compatibility, 
 navigation presets in Preferences › Navigation and file formats from public specifications.
 ~~~~
 
-[LICENSE-BRAND](https://github.com/bherbruck/solvecraft/blob/v0.71.0/LICENSE-BRAND):
+[LICENSE-BRAND](https://github.com/bherbruck/solvecraft/blob/v0.72.0/LICENSE-BRAND):
 
 ~~~~text
 SolidCraft Brand Licence
