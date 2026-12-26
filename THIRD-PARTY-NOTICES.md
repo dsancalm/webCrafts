@@ -4489,14 +4489,14 @@ SOFTWARE.
 ~~~~
 
 <!-- app: deckcraft -->
-### DeckCraft v0.20.0
+### DeckCraft v0.21.0
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the DeckCraft contributors
-- Código fuente: https://github.com/storytold/deckcraft/tree/v0.20.0
-- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/deckcraft/blob/v0.20.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/deckcraft/blob/v0.20.0/ATTRIBUTION.md)
+- Código fuente: https://github.com/storytold/deckcraft/tree/v0.21.0
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/deckcraft/blob/v0.21.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/deckcraft/blob/v0.21.0/ATTRIBUTION.md)
 
-[LICENSE-MIT](https://github.com/storytold/deckcraft/blob/v0.20.0/LICENSE-MIT):
+[LICENSE-MIT](https://github.com/storytold/deckcraft/blob/v0.21.0/LICENSE-MIT):
 
 ~~~~text
 MIT License
@@ -4522,7 +4522,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-[NOTICE](https://github.com/storytold/deckcraft/blob/v0.20.0/NOTICE):
+[NOTICE](https://github.com/storytold/deckcraft/blob/v0.21.0/NOTICE):
 
 ~~~~text
 DeckCraft
@@ -4631,17 +4631,28 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+FreeBSD audio uses CPAL 0.18.2 (Apache-2.0), adapted by Storytold from RustAudio/cpal,
+and pulseaudio 0.3.2 (MIT), https://github.com/colinmarc/pulseaudio-rs.
+
+Copyright 2023 Colin Marc <hi@colinmarc.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
 <!-- app: notecraft -->
-### NoteCraft v0.0.42
+### NoteCraft v0.0.43
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 AlienTech Software and the NoteCraft contributors
-- Código fuente: https://github.com/AlienTechSoftware/notecraft/tree/v0.0.42
-- Lo que incluye de otros: [Cargo.lock](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.42/Cargo.lock), [ATTRIBUTION.md](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.42/ATTRIBUTION.md)
+- Código fuente: https://github.com/AlienTechSoftware/notecraft/tree/v0.0.43
+- Lo que incluye de otros: [Cargo.lock](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.43/Cargo.lock), [ATTRIBUTION.md](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.43/ATTRIBUTION.md)
 
-[LICENSE-MIT](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.42/LICENSE-MIT):
+[LICENSE-MIT](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.43/LICENSE-MIT):
 
 ~~~~text
 MIT License
@@ -4667,7 +4678,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-[NOTICE](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.42/NOTICE):
+[NOTICE](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.43/NOTICE):
 
 ~~~~text
 NoteCraft
@@ -5662,14 +5673,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
 <!-- app: solidcraft -->
-### SolidCraft v0.72.0
+### SolidCraft v0.73.0
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 SolidCraft contributors
-- Código fuente: https://github.com/bherbruck/solvecraft/tree/v0.72.0
-- Lo que incluye de otros: [Cargo.lock](https://github.com/bherbruck/solvecraft/blob/v0.72.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/bherbruck/solvecraft/blob/v0.72.0/ATTRIBUTION.md), [THIRD-PARTY-LICENSES.txt](https://github.com/bherbruck/solvecraft/blob/v0.72.0/THIRD-PARTY-LICENSES.txt)
+- Código fuente: https://github.com/bherbruck/solvecraft/tree/v0.73.0
+- Lo que incluye de otros: [Cargo.lock](https://github.com/bherbruck/solvecraft/blob/v0.73.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/bherbruck/solvecraft/blob/v0.73.0/ATTRIBUTION.md), [THIRD-PARTY-LICENSES.txt](https://github.com/bherbruck/solvecraft/blob/v0.73.0/THIRD-PARTY-LICENSES.txt)
 
-[LICENSE-MIT](https://github.com/bherbruck/solvecraft/blob/v0.72.0/LICENSE-MIT):
+[LICENSE-MIT](https://github.com/bherbruck/solvecraft/blob/v0.73.0/LICENSE-MIT):
 
 ~~~~text
 MIT License
@@ -5695,7 +5706,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-[NOTICE](https://github.com/bherbruck/solvecraft/blob/v0.72.0/NOTICE):
+[NOTICE](https://github.com/bherbruck/solvecraft/blob/v0.73.0/NOTICE):
 
 ~~~~text
 SolidCraft
@@ -5745,7 +5756,7 @@ of the Blender Foundation. Product names appear only to describe compatibility, 
 navigation presets in Preferences › Navigation and file formats from public specifications.
 ~~~~
 
-[LICENSE-BRAND](https://github.com/bherbruck/solvecraft/blob/v0.72.0/LICENSE-BRAND):
+[LICENSE-BRAND](https://github.com/bherbruck/solvecraft/blob/v0.73.0/LICENSE-BRAND):
 
 ~~~~text
 SolidCraft Brand Licence
