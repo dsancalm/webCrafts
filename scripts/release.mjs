@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Works out the version and the notes of the next webCrafts release. The "release" job of .github/workflows/pages.yml
-// runs it.
+// Works out the version and the notes of the next webCrafts release. .github/workflows/pages.yml runs it twice: before
+// the build, without options, to build the site with its version, and in the "release" job to write the notes.
 //
-//   node scripts/release.mjs --built versions.json --notes notes.md [--catalog apps.json]
+//   node scripts/release.mjs [--built versions.json --notes notes.md] [--catalog apps.json]
 //
 // The version is semantic. It comes from the titles of the changes merged since the last v* tag, which are written as
 // "type: summary": `feat` increases the minor number, `fix` the patch number, and a `!` before the colon the major
@@ -12,6 +12,7 @@
 // Writes `tag` to GITHUB_OUTPUT, empty when there is nothing to release. --built is the versions.json of the built
 // site, so the notes only name the apps it contains. build.mjs carries on when an app can't be downloaded or
 // installed, or when its release no longer exists. A site that lacks an app for one of those reasons isn't released.
+// A site built with another version is an error.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
@@ -67,11 +68,12 @@ function releasedApps(tag) {
 
 const changes = last ? changesSince(last) : []
 const next = last ? nextVersion(last, changes) : 'v1.0.0'
-const built = JSON.parse(readFileSync(opts.built, 'utf8')).apps
+const { version, apps: built } = opts.built ? JSON.parse(readFileSync(opts.built, 'utf8')) : { version: next, apps: {} }
+if (next && version !== next) throw new Error(`The site was built as ${version ?? 'no version'}, but the next release is ${next}`)
 const broken = Object.keys(built).filter((id) => built[id].status === 'missing' || (built[id].error && built[id].reason !== 'size'))
 const tag = broken.length ? '' : next
 
-if (tag) {
+if (tag && opts.notes) {
   const before = last ? releasedApps(last) : {}
   const names = Object.fromEntries(loadCatalog(opts.catalog).apps.map((a) => [a.id, a.name]))
   const installed = (apps, id) => (apps[id]?.status === 'ok' ? apps[id].tag : undefined)

@@ -22,7 +22,7 @@ Después de cada despliegue que incluya algún `feat` o `fix` nuevo, el workflow
 etiqueta, sus notas y los siguientes archivos:
 
 * `webcrafts.tar`: la web ya construida. El [README](../README.es.md#copia-propia-en-otro-servidor) indica cómo servirla.
-* `versions.json`: la lista de apps que contiene.
+* `versions.json`: la versión y la lista de apps que contiene. También está dentro de `webcrafts.tar`.
 
 Las notas describen los cambios desde la release anterior, sea pre-release o final.
 

@@ -29,9 +29,11 @@ test('build.mjs installs releases and renders the dashboard', async () => {
   }
   const dir = tempDir()
   const out = join(dir, 'dist')
-  const { stdout, versions } = await buildSite(dir, site)
+  const { stdout, versions } = await buildSite(dir, { ...site, args: ['--version=v1.2.3'] })
   assert.match(stdout, /photocraft: installed v2\.0\.0/)
 
+  // release.mjs compares it with the tag before publishing the site.
+  assert.equal(JSON.parse(readFileSync(join(out, 'versions.json'), 'utf8')).version, 'v1.2.3')
   assert.equal(versions.photocraft.status, 'ok')
   assert.equal(versions.photocraft.tag, 'v2.0.0')
   assert.equal(versions['lemon-studio'].tag, 'v0.0.1-web.8')
