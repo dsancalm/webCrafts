@@ -1,5 +1,5 @@
 {
-  "$comment": "Catalog of the apps on the dashboard. Each app is served at <site>/<id>/ from the web zip of the GitHub release versions.lock.json (or its `pin`) names. Fields: id (URL folder), name, repo (owner/name), alternativeTo (the commercial app it replaces, shown as text only), description (en/es), asset (optional regex for the release asset; default matches '-web.zip' / '-web-<version>.zip'), isolated (needs COOP/COEP, added with a service worker), external (a hosted copy to link to when the releases have no web zip, or when the app doesn't fit the site's size budget), skipTags (releases whose web build is broken, passed over for the previous one), pin (stay on this release tag: the daily update never moves it), prerelease (follow pre-releases too; by default only stable releases count), experimental (shows a badge), drafts (keep copies of unsaved work in the browser and offer them back after a crash, and the files opened and saved to open them again: apps that site/drafts.js knows how to copy, in the host mode of their web build), recents (only the files opened and saved: apps that site/drafts.js knows but can't copy without saving). The version each app is on lives in versions.lock.json.",
+  "$comment": "Catalog of the apps on the dashboard. Each app is served at <site>/<id>/ from the web zip of the GitHub release named in versions.lock.json (or in its `pin`). Fields: id (URL folder), name, repo (owner/name), alternativeTo (the commercial app it replaces, shown as text only), description (en/es), asset (optional regex for the release asset; default matches '-web.zip' / '-web-<version>.zip'), isolated (needs COOP/COEP, added with a service worker), external (a hosted copy to link to when the releases have no web zip, or when the app doesn't fit the site's size budget), skipTags (releases whose web build is broken; the previous one is used instead), pin (release tag to stay on; the daily update never moves it), prerelease (follow pre-releases too; by default only stable releases count), experimental (shows a badge), drafts (keeps copies of unsaved work in the browser and offers them after a crash, and keeps the files opened and saved so they can be opened again; only for apps that site/drafts.js can copy, using the host mode of their web build), recents (keeps only the files opened and saved; for apps that site/drafts.js knows but can't copy without saving). The current version of each app is in versions.lock.json.",
   "groups": [
     {
       "id": "creative",
@@ -146,7 +146,7 @@
           "repo": "storytold/deckcraft",
           "alternativeTo": "PowerPoint",
           "skipTags": ["v0.8.0"],
-          "$skipTags": "v0.8.0's web build panics at start (std::process::id, which wasm32 lacks: 'no pids on this platform'). Remove once a release fixes it.",
+          "$skipTags": "v0.8.0's web build panics at start (std::process::id, which wasm32 lacks: 'no pids on this platform'). Remove this entry once a release fixes it.",
           "accent": "#f36b1c",
           "drafts": true,
           "description": {
@@ -162,7 +162,7 @@
           "accent": "#8749ca",
           "description": {
             "en": "Notebooks, sections and pages for your notes, kept as plain HTML and Markdown pages.",
-            "es": "Blocs de notas con secciones y páginas, guardadas como páginas HTML y Markdown normales."
+            "es": "Blocs de notas con secciones y páginas, que se guardan como páginas HTML y Markdown normales."
           }
         }
       ]
@@ -203,7 +203,7 @@
           "recents": true,
           "description": {
             "en": "Paint PBR materials onto 3D models in layers with masks, bake mesh maps and export textures.",
-            "es": "Pinta materiales PBR sobre modelos 3D por capas y con máscaras, hornea mapas de la malla y exporta texturas."
+            "es": "Pintura de materiales PBR sobre modelos 3D por capas y con máscaras, horneado de mapas de la malla y exportación de texturas."
           }
         },
         {

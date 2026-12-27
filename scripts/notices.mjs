@@ -56,25 +56,26 @@ for (const app of catalog.apps) {
 
 writeFileSync(opts.out, `# Avisos de terceros
 
-Lo que reparte la web y no es de webCrafts. Este fichero lo genera \`scripts/notices.mjs\` a partir de \`apps.json\` y
-\`versions.lock.json\`: no lo edites a mano.
+Este fichero recoge los componentes de terceros que distribuye la web. Se genera mediante \`scripts/notices.mjs\` a partir
+de \`apps.json\` y \`versions.lock.json\`, por lo que no se debe editar a mano.
 
 Cada app es la versión web oficial de su proyecto, con cambios de webCrafts en su página de inicio y archivos añadidos
-que empiezan por \`webcrafts-\`. Algunas llevan además sus propios avisos en su carpeta. El origen y la licencia de
-cada icono están en \`icons/SOURCES.md\`, en el repositorio. Si una app deja elegir entre MIT y Apache-2.0, usamos MIT.
+cuyo nombre empieza por \`webcrafts-\`. Algunas incluyen además sus propios avisos en su carpeta. El origen y la
+licencia de cada icono se indican en \`icons/SOURCES.md\`, en el repositorio. Cuando una app permite elegir entre MIT y
+Apache-2.0, webCrafts usa MIT.
 
-Cada app lleva compiladas cientos de librerías de Rust. Su \`Cargo.lock\`, enlazado en cada una, dice el nombre, la
-versión y el origen de todas, también de las que solo usa su versión de escritorio. La licencia y el código de cada
-librería están en ese origen: [crates.io](https://crates.io) o el repositorio que indique. Algunos proyectos publican
-además una lista con las licencias, también enlazada. Hay librerías con MPL-2.0, como Symphonia (audio), y alguna con
-LGPL en LightCraft Classic y Lemon Studio, que piden dar acceso a su código: es el de ese origen, y webCrafts no lo
-modifica.
+Cada app incluye cientos de librerías de Rust compiladas. En su \`Cargo.lock\`, enlazado en cada entrada, figuran el
+nombre, la versión y el origen de todas, incluidas las que solo usa su versión de escritorio. La licencia y el código de
+cada librería se encuentran en ese origen: [crates.io](https://crates.io) o el repositorio que se indique. Algunos
+proyectos publican además una lista con las licencias, también enlazada. Hay librerías con licencia MPL-2.0, como
+Symphonia (audio), y alguna con LGPL en LightCraft Classic y Lemon Studio. Ambas licencias exigen dar acceso al código,
+que es el de ese origen y que webCrafts no modifica.
 
-Los nombres y logotipos de las apps son de sus dueños y no los cubre la licencia de su código. DesignCraft, EffectCraft,
-FilmCraft y PdfCraft llevan dentro el logotipo de ArtCraft, y NoteCraft su koala: aquí van tal como los publica cada
-proyecto en su versión oficial.
+Los nombres y logotipos de las apps pertenecen a sus propietarios y no están cubiertos por la licencia de su código.
+DesignCraft, EffectCraft, FilmCraft y PdfCraft incluyen el logotipo de ArtCraft, y NoteCraft incluye su koala. Se
+distribuyen tal como los publica cada proyecto en su versión oficial.
 
-Ningún paquete de npm llega a la web: los de \`package-lock.json\` solo se usan para desarrollar.
+La web no incluye ningún paquete de npm. Los de \`package-lock.json\` solo se usan durante el desarrollo.
 
 ## Apps
 

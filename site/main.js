@@ -13,7 +13,7 @@ const TEXT = {
     workers: (n) => `${n} service worker${n === 1 ? '' : 's'}`,
     caches: (n, size) => `${n} cache${n === 1 ? '' : 's'} (${size})`,
     cookies: (n) => `${n} cookie${n === 1 ? '' : 's'}`,
-    failed: 'Some data could not be deleted (the browser console says why).',
+    failed: 'Some data could not be deleted. The browser console shows the reason.',
   },
   es: {
     search: 'Buscar apps',
@@ -25,7 +25,7 @@ const TEXT = {
     workers: (n) => `${n} service worker${n === 1 ? '' : 's'}`,
     caches: (n, size) => `${n} caché${n === 1 ? '' : 's'} (${size})`,
     cookies: (n) => `${n} cookie${n === 1 ? '' : 's'}`,
-    failed: 'No se pudieron borrar algunos datos (la consola del navegador dice por qué).',
+    failed: 'No se han podido borrar algunos datos. La consola del navegador indica el motivo.',
   },
 }
 const text = () => TEXT[root.dataset.lang]

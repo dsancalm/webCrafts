@@ -90,7 +90,7 @@ if (tag) {
     ...section('Arreglos', changes.filter((c) => !c.breaking && c.type === 'fix').map((c) => c.summary)),
     ...section(Object.keys(before).length ? 'Cambios en las apps' : 'Apps incluidas', apps),
     ...section('Otros cambios', changes.filter(isOther).map((c) => c.title)),
-    '`webcrafts.tar` es la web ya construida, para servirla desde otro sitio: el README explica cómo. `versions.json` dice qué apps lleva.',
+    '`webcrafts.tar` contiene la web ya construida. El README indica cómo servirla desde otro servidor. `versions.json` contiene la lista de apps incluidas.',
     '',
   ].join('\n'))
 }

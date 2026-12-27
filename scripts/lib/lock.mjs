@@ -20,6 +20,6 @@ export function promote(lock, id, tag) {
 export function writeLock(file, lock, order) {
   const ids = order.filter((id) => lock.apps[id])
   const lines = ids.map((id) => `    ${JSON.stringify(id)}: ${JSON.stringify(lock.apps[id])}`)
-  const comment = `Release tag of each app, newest (the deployed one) first, at most ${KEEP}. Updated daily by .github/workflows/update.yml, which puts a pinned app (pin in apps.json) on its pin; to stay on an older version of any app, set pin in apps.json.`
+  const comment = `Release tag of each app, newest (the deployed one) first, at most ${KEEP}. Updated daily by .github/workflows/update.yml. To keep an app on a given version, set its pin in apps.json: the update then writes that tag here.`
   writeFileSync(file, `{\n  "$comment": ${JSON.stringify(comment)},\n  "apps": {\n${lines.join(',\n')}\n  }\n}\n`)
 }
