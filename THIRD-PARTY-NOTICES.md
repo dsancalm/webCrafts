@@ -4645,14 +4645,14 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 ~~~~
 
 <!-- app: notecraft -->
-### NoteCraft v0.0.43
+### NoteCraft v0.0.44
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 AlienTech Software and the NoteCraft contributors
-- Código fuente: https://github.com/AlienTechSoftware/notecraft/tree/v0.0.43
-- Lo que incluye de otros: [Cargo.lock](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.43/Cargo.lock), [ATTRIBUTION.md](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.43/ATTRIBUTION.md)
+- Código fuente: https://github.com/AlienTechSoftware/notecraft/tree/v0.0.44
+- Lo que incluye de otros: [Cargo.lock](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.44/Cargo.lock), [ATTRIBUTION.md](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.44/ATTRIBUTION.md)
 
-[LICENSE-MIT](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.43/LICENSE-MIT):
+[LICENSE-MIT](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.44/LICENSE-MIT):
 
 ~~~~text
 MIT License
@@ -4678,7 +4678,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-[NOTICE](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.43/NOTICE):
+[NOTICE](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.44/NOTICE):
 
 ~~~~text
 NoteCraft
@@ -5673,14 +5673,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
 <!-- app: solidcraft -->
-### SolidCraft v0.73.0
+### SolidCraft v0.74.0
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 SolidCraft contributors
-- Código fuente: https://github.com/bherbruck/solvecraft/tree/v0.73.0
-- Lo que incluye de otros: [Cargo.lock](https://github.com/bherbruck/solvecraft/blob/v0.73.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/bherbruck/solvecraft/blob/v0.73.0/ATTRIBUTION.md), [THIRD-PARTY-LICENSES.txt](https://github.com/bherbruck/solvecraft/blob/v0.73.0/THIRD-PARTY-LICENSES.txt)
+- Código fuente: https://github.com/bherbruck/solvecraft/tree/v0.74.0
+- Lo que incluye de otros: [Cargo.lock](https://github.com/bherbruck/solvecraft/blob/v0.74.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/bherbruck/solvecraft/blob/v0.74.0/ATTRIBUTION.md), [THIRD-PARTY-LICENSES.txt](https://github.com/bherbruck/solvecraft/blob/v0.74.0/THIRD-PARTY-LICENSES.txt)
 
-[LICENSE-MIT](https://github.com/bherbruck/solvecraft/blob/v0.73.0/LICENSE-MIT):
+[LICENSE-MIT](https://github.com/bherbruck/solvecraft/blob/v0.74.0/LICENSE-MIT):
 
 ~~~~text
 MIT License
@@ -5706,7 +5706,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-[NOTICE](https://github.com/bherbruck/solvecraft/blob/v0.73.0/NOTICE):
+[NOTICE](https://github.com/bherbruck/solvecraft/blob/v0.74.0/NOTICE):
 
 ~~~~text
 SolidCraft
@@ -5756,7 +5756,7 @@ of the Blender Foundation. Product names appear only to describe compatibility, 
 navigation presets in Preferences › Navigation and file formats from public specifications.
 ~~~~
 
-[LICENSE-BRAND](https://github.com/bherbruck/solvecraft/blob/v0.73.0/LICENSE-BRAND):
+[LICENSE-BRAND](https://github.com/bherbruck/solvecraft/blob/v0.74.0/LICENSE-BRAND):
 
 ~~~~text
 SolidCraft Brand Licence
