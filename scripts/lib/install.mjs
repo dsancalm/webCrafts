@@ -69,7 +69,7 @@ export function injectEarly(html, snippet) {
 // Root-absolute references ("/app.js") to files of the build only work at the root of a domain. Those that name
 // one of the build's own top-level files or folders are made relative ("./app.js"), so the app works in its folder.
 export function relativize(html, names) {
-  return html.replace(/(["'`])\/([^"'`\/?#\s][^"'`?#\s]*)/g, (m, quote, path) => (names.has(path.split('/')[0]) ? `${quote}./${path}` : m))
+  return html.replace(/(["'`])\/([^"'`/?#\s][^"'`?#\s]*)/g, (m, quote, path) => (names.has(path.split('/')[0]) ? `${quote}./${path}` : m))
 }
 
 // Apps that need cross-origin isolation (SharedArrayBuffer) get it from a service worker, as Pages can't

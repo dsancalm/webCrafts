@@ -10,7 +10,6 @@
 // With --verify, the releases about to be promoted are first built and opened in headless Chrome (the same
 // check scripts/smoke.mjs runs for the deploy): one that fails is held back too.
 //
-// On GitHub Actions (GITHUB_OUTPUT set) it reports `changed` (an app moved to a new release: deploy);
 // --message-file gets the commit message, when the file changed.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -96,9 +95,8 @@ function verifyUpdates() {
     const dist = join(tmp, 'dist')
     const node = process.execPath
     const script = (name) => join(import.meta.dirname, name)
-    // The children's output goes to this run's log, but not to its summary or outputs: this run reports on
-    // its own.
-    const { GITHUB_STEP_SUMMARY, GITHUB_OUTPUT, ...env } = process.env
+    // The children's output goes to this run's log, but not to its summary: this run reports on its own.
+    const env = { ...process.env, GITHUB_STEP_SUMMARY: undefined }
     console.log(`\nVerifying ${ids.join(', ')} in Chrome...`)
     try {
       execFileSync(
@@ -163,7 +161,7 @@ if (opts.verify && updates.length) {
   })
 }
 
-// Apps no longer in the catalog leave the file too. That alone needs no deploy: their removal shipped with it.
+// Apps no longer in the catalog leave the file too.
 const dropped = Object.keys(lock.apps).filter((id) => !order.includes(id))
 
 const changed = updates.length > 0
@@ -174,11 +172,10 @@ const message = [
   pins.length ? `Pin ${pins.map((p) => `${p.app.name} ${p.to}`).join(', ')}` : null,
   !changed && !pins.length ? `Drop ${dropped.join(', ')} from versions.lock.json` : null,
 ].filter(Boolean).join('; ')
-const nothing = heldBack.length ? 'Nothing to deploy.' : 'No app has a new release: nothing to deploy.'
+const nothing = heldBack.length ? 'Nothing to update.' : 'No app has a new release: nothing to update.'
 console.log(`\n${commit ? message : nothing}`)
 
 if (opts['message-file'] && commit) writeFileSync(opts['message-file'], `${message}\n`)
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`)
 if (process.env.GITHUB_STEP_SUMMARY) {
   const lines = []
   if (changed) lines.push('### New releases', '', ...updates.map((u) => `- ${u.line}`))

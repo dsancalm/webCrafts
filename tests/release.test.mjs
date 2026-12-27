@@ -7,7 +7,7 @@ import { app, tempDir, writeCatalog } from './helpers.mjs'
 
 const script = join(import.meta.dirname, '..', 'scripts', 'release.mjs')
 
-// A repository whose apps are WordCraft and SolidCraft, with one commit. `update` commits as update.yml does. `release`
+// A repository whose apps are WordCraft and SolidCraft, with one commit. `update` commits as update.yml does, and a squash of its pull request too. `release`
 // runs release.mjs on a site with those `apps`, and `published` are the ones of the site the last release holds: gh,
 // replaced by a script, gives them.
 function repo() {
@@ -50,7 +50,7 @@ test('app updates and housekeeping make no release by themselves: they wait for 
   git('tag', 'v1.0.0')
   assert.equal(release().tag, '')
   update('Update WordCraft v0.1.0 → v0.2.0')
-  update('Update WordCraft v0.2.0 → v0.3.0')
+  commit('Merge pull request #19 from dsancalm/apps-update', 'chore: actualiza las apps')
   commit('docs: explica las releases (#20)')
   assert.deepEqual(release(), { tag: '', notes: null })
   commit('fix: el buscador pierde el foco (#21)')
@@ -60,7 +60,7 @@ test('app updates and housekeeping make no release by themselves: they wait for 
   // One line per app from the last release to this one, however many daily updates there were.
   assert.match(notes, /## Cambios en las apps\n\n- WordCraft v0\.1\.0 → v0\.3\.0\n\n/)
   assert.match(notes, /## Otros cambios\n\n- docs: explica las releases \(#20\)\n/)
-  assert.doesNotMatch(notes, /Update WordCraft/)
+  assert.doesNotMatch(notes, /Update WordCraft|actualiza las apps/)
 })
 
 test('the biggest change decides the version, with merge commits read by their pull request title', () => {

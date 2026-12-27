@@ -1,11 +1,14 @@
 name: Build and deploy to GitHub Pages
 
 # Builds the site with the app versions in versions.lock.json and publishes it with GitHub Pages
-# (Settings → Pages → Source: "GitHub Actions"). Every push builds and smoke-tests; only the default branch
-# deploys. New app releases come in through update.yml, which runs this workflow when one lands. After a deploy,
-# the release job publishes what was merged since the last release as a pre-release: making it final is up to a person.
+# (Settings → Pages → Source: "GitHub Actions"). Every pull request, from a fork too, is linted, tested, built and
+# smoke-tested, with no path filter: `build` is the check the default branch requires. Only the default branch deploys.
+# New app releases come in through update.yml's pull request. After a deploy, the release job publishes what was merged
+# since the last release as a pre-release: making it final is up to a person.
 on:
   push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -37,6 +40,8 @@ jobs:
           restore-keys: release-zips-
 
       - run: npm ci
+
+      - run: npm run lint
 
       - name: Unit tests
         run: npm test

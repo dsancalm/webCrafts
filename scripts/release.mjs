@@ -5,7 +5,7 @@
 //
 // The version is semantic and comes from the titles of what was merged since the last v* tag, written as
 // "type: summary": `feat` moves the minor, `fix` the patch and a `!` before the colon the major. Anything else
-// makes no release by itself: the daily app updates (update.yml's commits) and the other types wait for the next
+// makes no release by itself: the app updates (update.yml's pull request) and the other types wait for the next
 // feat or fix, and are listed in its notes. With no tag yet, the release is v1.0.0.
 //
 // Writes `tag` to GITHUB_OUTPUT, empty when there is nothing to release. --built is the versions.json of the site
@@ -28,12 +28,13 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 
 const last = git('tag', '--list', 'v*', '--sort=-v:refname').split('\n').find((t) => /^v\d+\.\d+\.\d+$/.test(t))
 
-// What each merge brought: the pull request's title is the subject of a squash, and the body of a merge commit.
+// What each merge brought: the pull request's title is the subject of a squash, and the body of a merge commit. The app
+// updates are left out, however they were merged: the notes list the apps by their versions.
 function changesSince(tag) {
   const log = git('log', '--first-parent', '--format=%an%x1f%s%x1f%b%x1e', `${tag}..HEAD`)
   return log.split('\x1e').map((entry) => entry.trim()).filter(Boolean)
     .map((entry) => entry.split('\x1f'))
-    .filter(([author]) => author !== 'github-actions[bot]')
+    .filter(([author, subject]) => author !== 'github-actions[bot]' && !/^Merge pull request #\d+ from \S+\/apps-update$/.test(subject))
     .map(([, subject, body]) => {
       const merge = subject.match(/^Merge pull request (#\d+) /)
       const title = merge && body ? `${body.split('\n')[0]} (${merge[1]})` : subject
@@ -90,7 +91,7 @@ if (tag) {
     ...section('Arreglos', changes.filter((c) => !c.breaking && c.type === 'fix').map((c) => c.summary)),
     ...section(Object.keys(before).length ? 'Cambios en las apps' : 'Apps incluidas', apps),
     ...section('Otros cambios', changes.filter(isOther).map((c) => c.title)),
-    '`webcrafts.tar` es la web ya construida, para servirla desde otro sitio: el README explica cómo. `versions.json` dice qué apps lleva.',
+    '`webcrafts.tar` es la web ya construida, para servirla desde otro sitio: `docs/versiones.md` explica cómo. `versions.json` dice qué apps lleva.',
     '',
   ].join('\n'))
 }
