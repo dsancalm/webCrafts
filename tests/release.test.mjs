@@ -8,8 +8,8 @@ import { app, tempDir, writeCatalog } from './helpers.mjs'
 const script = join(import.meta.dirname, '..', 'scripts', 'release.mjs')
 
 // Creates a repository with one commit, whose apps are WordCraft and SolidCraft. `update` commits as update.yml does.
-// `release` runs release.mjs on a site with those `apps`. `published` has the apps in the site of the last release,
-// which a script that replaces gh returns.
+// `release` runs release.mjs as pages.yml does: first to know the version of the site and then on that site, with those
+// `apps`. `published` has the apps in the site of the last release, which a script that replaces gh returns.
 function repo() {
   const dir = tempDir()
   const git = (...args) => execFileSync('git', ['-c', 'user.name=Dev', '-c', 'user.email=dev@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, encoding: 'utf8' })
@@ -19,16 +19,19 @@ function repo() {
   writeCatalog(join(dir, 'apps.json'), [app('wordcraft', 'o/word', { name: 'WordCraft' }), app('solidcraft', 'o/solid', { name: 'SolidCraft' })])
   git('add', '.')
   commit('Panel')
-  const release = ({ apps = site, published, ghError = 'release not found' } = {}) => {
+  const release = ({ apps = site, version, published, ghError = 'release not found' } = {}) => {
     const tmp = tempDir()
     const [built, notes, output, last] = ['built.json', 'notes.md', 'output', 'last.json'].map((f) => join(tmp, f))
-    writeFileSync(built, JSON.stringify({ apps }))
-    writeFileSync(output, '')
     if (published) writeFileSync(last, JSON.stringify({ apps: published }))
     writeFileSync(join(tmp, 'gh'), `#!/bin/sh\n[ "$1 $2 $5" = "release download versions.json" ] && cat '${last}' 2> /dev/null || { echo '${ghError}' >&2; exit 1; }\n`, { mode: 0o755 })
     const env = { ...process.env, GITHUB_OUTPUT: output, PATH: `${tmp}:${process.env.PATH}` }
-    execFileSync(process.execPath, [script, '--built', built, '--notes', notes], { cwd: dir, env, stdio: 'pipe' })
-    return { tag: readFileSync(output, 'utf8').match(/^tag=(.*)$/m)[1], notes: existsSync(notes) ? readFileSync(notes, 'utf8') : null }
+    const run = (...args) => {
+      writeFileSync(output, '')
+      execFileSync(process.execPath, [script, ...args], { cwd: dir, env, stdio: 'pipe' })
+      return readFileSync(output, 'utf8').match(/^tag=(.*)$/m)[1]
+    }
+    writeFileSync(built, JSON.stringify({ version: version ?? (run() || undefined), apps }))
+    return { tag: run('--built', built, '--notes', notes), notes: existsSync(notes) ? readFileSync(notes, 'utf8') : null }
   }
   return { git, commit, update, release }
 }
@@ -120,4 +123,11 @@ test('an error reading the last release stops this one, instead of publishing no
   git('tag', 'v1.0.0')
   commit('fix: uno')
   assert.throws(() => release({ ghError: 'HTTP 502: Bad Gateway' }), /HTTP 502/)
+})
+
+test('a site built with another version is not released, so that the published site always matches its tag', () => {
+  const { git, commit, release } = repo()
+  git('tag', 'v1.0.0')
+  commit('fix: uno')
+  assert.throws(() => release({ version: 'v1.0.0' }), /built as v1\.0\.0, but the next release is v1\.0\.1/)
 })
