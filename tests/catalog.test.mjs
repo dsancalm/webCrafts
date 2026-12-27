@@ -19,10 +19,11 @@ test('apps.json is valid and every app has an icon and both descriptions', () =>
 })
 
 // An app without a version has none to stay on when its release fails, so it would block the daily pull request, and with
-// it the updates of the others. node scripts/update.mjs adds the version.
-test('every app has a version in versions.lock.json', () => {
+// it the updates of the others. node scripts/update.mjs adds the version. An app with a hosted copy (`external`) may have
+// no web release, and therefore no version.
+test('every app without a hosted copy has a version in versions.lock.json', () => {
   const lock = readLock(join(root, 'versions.lock.json'))
-  assert.deepEqual(loadCatalog(join(root, 'apps.json')).apps.filter((app) => !lockedTag(lock, app.id)).map((app) => app.id), [])
+  assert.deepEqual(loadCatalog(join(root, 'apps.json')).apps.filter((app) => !app.external && !lockedTag(lock, app.id)).map((app) => app.id), [])
 })
 
 test('rejects duplicate ids, bad ids, bad repos and bad pins', () => {
