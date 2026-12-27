@@ -42,12 +42,13 @@ jobs:
       # playwright-core is smoke.mjs's driver; the runner's preinstalled Chrome is the browser it opens.
       - run: npm ci
 
-      - id: pr
-        name: Find the open pull request
+      - name: Get what the open pull request already proposes
         run: |
           number=$(gh pr list --head apps-update --state open --json number,isCrossRepository --jq '.[] | select(.isCrossRepository | not) | .number')
-          echo "number=$number" >> "$GITHUB_OUTPUT"
-          if [ -n "$number" ]; then git show origin/apps-update:versions.lock.json > "$RUNNER_TEMP/pending.json"; fi
+          if [ -n "$number" ]; then
+            git show origin/apps-update:versions.lock.json > "$RUNNER_TEMP/pending.json"
+            git show origin/apps-update:THIRD-PARTY-NOTICES.md > "$RUNNER_TEMP/pending.md"
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -58,15 +59,18 @@ jobs:
 
       # Every day, not only with new releases: a merged pull request may have left it behind.
       - name: Update THIRD-PARTY-NOTICES.md
-        run: node scripts/notices.mjs
+        run: node scripts/notices.mjs --pending "$RUNNER_TEMP/pending.md"
 
       # The branch is made anew from the default one every day. The old one is merged with `-s ours`, which keeps none of
       # its content, only so the push needs no force. tests/update-pr.test.mjs runs this step.
       - name: Open or renew the pull request
         run: |
+          # Asked again, with the branches as they are now: someone may have merged it since this run started.
+          number=$(gh pr list --head apps-update --state open --json number,isCrossRepository --jq '.[] | select(.isCrossRepository | not) | .number')
+          git fetch -q origin
           git add versions.lock.json THIRD-PARTY-NOTICES.md
-          if git diff --cached --quiet; then
-            if [ -n "$NUMBER" ]; then gh pr close "$NUMBER" --comment 'Hoy no hay nada que actualizar respecto a la rama principal.'; fi
+          if git diff --cached --quiet || git diff --cached --quiet "origin/$GITHUB_REF_NAME" -- versions.lock.json THIRD-PARTY-NOTICES.md; then
+            if [ -n "$number" ]; then gh pr close "$number" --comment 'Hoy no hay nada que actualizar respecto a la rama principal.'; fi
             exit 0
           fi
           [ -f "$RUNNER_TEMP/message.txt" ] || echo 'Update THIRD-PARTY-NOTICES.md' > "$RUNNER_TEMP/message.txt"
@@ -75,7 +79,7 @@ jobs:
           git commit -q -F "$RUNNER_TEMP/message.txt"
           if git rev-parse -q --verify origin/apps-update > /dev/null; then
             # Nothing new since yesterday: a push would only throw away the checks it may already have passed.
-            if [ -n "$NUMBER" ] && git diff --quiet origin/apps-update HEAD; then exit 0; fi
+            if [ -n "$number" ] && git diff --quiet origin/apps-update HEAD; then exit 0; fi
             git merge -q -s ours -m 'Merge the previous apps-update' origin/apps-update
           fi
           git push -q origin HEAD:refs/heads/apps-update
@@ -86,11 +90,10 @@ jobs:
             echo
             echo 'Este PR se renueva cada día hasta que se fusiona. Para fusionarlo, hay que pulsar «Approve workflows to run» y esperar a que la CI termine en verde.'
           } > "$RUNNER_TEMP/body.md"
-          if [ -n "$NUMBER" ]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" -F body=@"$RUNNER_TEMP/body.md" --silent
+          if [ -n "$number" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$number" -F body=@"$RUNNER_TEMP/body.md" --silent
           else
             gh pr create --base "$GITHUB_REF_NAME" --head apps-update --title 'chore: actualiza las apps' --body-file "$RUNNER_TEMP/body.md"
           fi
         env:
           GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ steps.pr.outputs.number }}

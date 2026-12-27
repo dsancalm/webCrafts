@@ -21,7 +21,7 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { loadCatalog } from './lib/catalog.mjs'
 import { listReleases } from './lib/github.mjs'
-import { lockedTag, promote, readLock, writeLock } from './lib/lock.mjs'
+import { lockedTag, promote, readLock, stayOn, writeLock } from './lib/lock.mjs'
 import { noticeOf } from './lib/notices.mjs'
 import { pickRelease } from './lib/releases.mjs'
 import { rejectedUpdates } from './lib/verify.mjs'
@@ -52,13 +52,6 @@ const pins = [] // pinned apps whose lock entry moves: { app, from, to }
 const heldBack = [] // new releases that failed the license check or --verify: { app, from, to, reason }
 const lookupFailures = []
 
-// The version an app stays on when it can't move to its newest release: the pending one, if it comes from the one it has.
-function stayOn(app) {
-  const [tag, ...older] = pending[app.id] ?? []
-  const current = before[app.id]?.[0]
-  return older.includes(current) ? tag : current
-}
-
 const lineOf = (app, from, to) => `${app.name} ${from ? `${from} → ` : ''}${to}`
 function moveTo(app, from, to) {
   promote(lock, app.id, to)
@@ -67,7 +60,7 @@ function moveTo(app, from, to) {
 
 for (const app of catalog.apps) {
   const current = lockedTag(lock, app.id)
-  const stay = stayOn(app)
+  const stay = stayOn(app, before[app.id], pending[app.id])
   if (app.pin) {
     if (current !== app.pin) {
       promote(lock, app.id, app.pin)
@@ -169,12 +162,12 @@ if (opts.verify && updates.length) {
   updates = updates.filter((u) => {
     const reason = rejected.get(u.app.id)
     if (!reason) return true
-    if (!before[u.app.id]) {
+    const stay = stayOn(u.app, before[u.app.id], pending[u.app.id])
+    if (!stay) {
       // No earlier version to fall back to: it gets installed anyway when the site is built.
       warn(`${u.app.id}: ${u.to} ${reason} and there is no earlier version to stay on; add pin or skipTags in apps.json`)
       return true
     }
-    const stay = stayOn(u.app)
     lock.apps[u.app.id] = before[u.app.id]
     heldBack.push({ app: u.app, from: stay, to: u.to, reason })
     warn(`${u.app.id}: ${u.to} ${reason}; staying on ${stay}`)

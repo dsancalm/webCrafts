@@ -10,8 +10,8 @@ const workflow = readFileSync(join(import.meta.dirname, '..', '.github', 'workfl
 const step = workflow.match(/name: Open or renew the pull request\n +run: \|\n([^]*?)\n {8}env:/)[1].replace(/^ {10}/gm, '')
 
 // A GitHub repository, and a gh that keeps the number of its open pull request in a file and logs what it's asked.
-// `day` is a run of the workflow that finds the lock file `lock`: it resolves to what gh was asked to do. `merge`
-// merges the pull request with a merge commit, as someone would from its page.
+// `day` is a run of the workflow that finds the lock file `lock`, with `meanwhile` happening before its last step: it
+// returns what gh was asked to do. `merge` merges the pull request with a merge commit, as someone would from its page.
 function repo() {
   const dir = tempDir()
   const [remote, dev, bin, open, log] = ['remote', 'dev', 'bin', 'open', 'log'].map((name) => join(dir, name))
@@ -30,18 +30,20 @@ function repo() {
   mkdirSync(bin)
   writeFileSync(join(bin, 'gh'), `#!/bin/sh
 case "$1 $2" in
+  'pr list') cat '${open}' 2> /dev/null; exit 0 ;;
   'pr create') echo 7 > '${open}' ;;
   'pr close') rm '${open}' ;;
 esac
 echo "$1 $2" >> '${log}'
 `, { mode: 0o755 })
-  const day = (lock) => {
+  const day = (lock, meanwhile) => {
     const run = tempDir()
     git(run, 'clone', '-q', remote, 'site')
     writeFileSync(join(run, 'site', 'versions.lock.json'), lock)
     writeFileSync(join(run, 'message.txt'), `Update WordCraft v1 → ${lock}\n`)
+    meanwhile?.()
     rmSync(log, { force: true })
-    const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, RUNNER_TEMP: run, NUMBER: existsSync(open) ? readFileSync(open, 'utf8').trim() : '', GITHUB_REF_NAME: 'main', GITHUB_REPOSITORY: 'o/site' }
+    const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, RUNNER_TEMP: run, GITHUB_REF_NAME: 'main', GITHUB_REPOSITORY: 'o/site' }
     execFileSync('bash', ['-e', '-c', step], { cwd: join(run, 'site'), env, stdio: 'pipe' })
     return existsSync(log) ? readFileSync(log, 'utf8').trim() : ''
   }
@@ -89,6 +91,18 @@ test('after a merge the next update gets a new pull request with only its change
   assert.equal(day('v3'), 'pr create')
   assert.equal(changed(), 'versions.lock.json')
   assert.equal(show('main:versions.lock.json'), 'v2')
+})
+
+// The trial build and Chrome take a while: what the run found by then still has to be proposed, and only that.
+test('a merge while the update runs does not leave its changes without a pull request', () => {
+  const { day, merge, changed, show } = repo()
+  day('v2')
+  assert.equal(day('v2', merge), '')
+  assert.equal(show('main:versions.lock.json'), 'v2')
+  day('v3')
+  assert.equal(day('v4', merge), 'pr create')
+  assert.equal(show('apps-update:versions.lock.json'), 'v4')
+  assert.equal(changed(), 'versions.lock.json')
 })
 
 // For example, when apps.json skips a release that turned out bad: merging the old pull request would bring it in.

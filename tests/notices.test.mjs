@@ -10,12 +10,13 @@ import { app, MIT, tempDir, writeCatalog } from './helpers.mjs'
 const root = join(import.meta.dirname, '..')
 
 // Runs scripts/notices.mjs on `apps` and `lock` against a stand-in for raw.githubusercontent.com that has `files`
-// ({ 'owner/repo/tag/path': text }), over the file of an earlier run (`before`). Resolves to the file it left, or null,
-// its exit code and its stderr.
-async function notices(files, apps, lock, before) {
+// ({ 'owner/repo/tag/path': text }), over the file of an earlier run (`before`), with the one waiting to be merged in
+// `pending`. Resolves to the file it left, or null, its exit code and its stderr.
+async function notices(files, apps, lock, before, pending) {
   const dir = tempDir()
   const out = join(dir, 'out.md')
   if (before) writeFileSync(out, before)
+  if (pending) writeFileSync(join(dir, 'pending.md'), pending)
   writeCatalog(join(dir, 'apps.json'), apps)
   writeFileSync(join(dir, 'lock.json'), JSON.stringify({ apps: lock }))
   const server = createServer((req, res) => {
@@ -25,7 +26,7 @@ async function notices(files, apps, lock, before) {
   })
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
   try {
-    const args = ['scripts/notices.mjs', '--catalog', join(dir, 'apps.json'), '--lock', join(dir, 'lock.json'), '--out', out]
+    const args = ['scripts/notices.mjs', '--catalog', join(dir, 'apps.json'), '--lock', join(dir, 'lock.json'), '--out', out, '--pending', join(dir, 'pending.md')]
     const env = { ...process.env, GITHUB_RAW_URL: `http://127.0.0.1:${server.address().port}` }
     const { stderr, code = 0 } = await promisify(execFile)(process.execPath, args, { cwd: root, env }).catch((e) => e)
     return { text: existsSync(out) ? readFileSync(out, 'utf8') : null, stderr, code }
@@ -131,6 +132,11 @@ test('an app that can no longer be read keeps its entry, and does not stop the o
   const moved = await notices(project('o/word', 'v2'), apps, { gone: ['v2'], word: ['v2'] }, first.text)
   assert.notEqual(moved.code, 0)
   assert.equal(moved.text, first.text)
+  // update.mjs keeps an app like that on the version waiting to be merged: its entry is in the file waiting with it.
+  const waiting = await notices({ ...project('o/gone', 'v2'), ...project('o/word', 'v1') }, apps, { gone: ['v2'], word: ['v1'] })
+  const kept = await notices(project('o/word', 'v2'), apps, { gone: ['v2'], word: ['v2'] }, first.text, waiting.text)
+  assert.equal(kept.code, 0, kept.stderr)
+  assert.equal(entry(kept.text, 'gone'), entry(waiting.text, 'gone'))
 })
 
 test('THIRD-PARTY-NOTICES.md has every app of the catalog, at its version', () => {

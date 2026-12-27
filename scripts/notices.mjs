@@ -4,9 +4,10 @@
 // .github/workflows/update.yml runs it every day; run it by hand after changing apps.json or versions.lock.json.
 //
 //   node scripts/notices.mjs [--catalog apps.json] [--lock versions.lock.json] [--out THIRD-PARTY-NOTICES.md]
+//                            [--pending notices.md]
 //
 // An app whose repository can't be read now keeps the entry it had for that same version, with a warning, so it doesn't
-// stop the others. With none, it fails and writes nothing: no version goes out without its license (update.mjs already
+// stop the others. --pending is the file of the update that waits to be merged, which may have that entry too. With none, it fails and writes nothing: no version goes out without its license (update.mjs already
 // leaves out the releases that lack it).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
@@ -19,6 +20,7 @@ const { values: opts } = parseArgs({
     catalog: { type: 'string', default: 'apps.json' },
     lock: { type: 'string', default: 'versions.lock.json' },
     out: { type: 'string', default: 'THIRD-PARTY-NOTICES.md' },
+    pending: { type: 'string' },
   },
 })
 
@@ -30,10 +32,10 @@ if (shipped.length) throw new Error(`not only for development, so it needs its n
 
 // The entries of the last run, by app: each one goes from its mark to the next.
 const mark = (id) => `<!-- app: ${id} -->\n`
-const before = existsSync(opts.out) ? readFileSync(opts.out, 'utf8') : ''
+const before = [opts.out, opts.pending].filter((file) => file && existsSync(file)).map((file) => readFileSync(file, 'utf8')).join('')
 function previous(app, tag) {
-  const entry = before.split(mark(app.id))[1]?.split('\n<!-- app: ')[0]
-  return entry?.startsWith(`### ${app.name} ${tag}\n`) ? entry : null
+  const entries = before.split(mark(app.id)).slice(1).map((entry) => entry.split('\n<!-- app: ')[0])
+  return entries.find((entry) => entry.startsWith(`### ${app.name} ${tag}\n`))
 }
 
 const entries = []

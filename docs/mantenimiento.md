@@ -21,6 +21,11 @@ Settings › Actions › General.
 
 Al fusionarlo, la web se despliega con esa versión.
 
+## Descartar una versión que falla
+
+Añade su etiqueta a `skipTags` en la entrada de la app en `apps.json`, por ejemplo `"skipTags": ["v1.2.3"]`, y sube el
+cambio en un PR. La siguiente actualización diaria propone la última versión que no esté descartada.
+
 ## Publicar una versión de webCrafts
 
 Las pre-releases salen solas, como se explica en [Versiones](versiones.md). Para pasar una a final:

@@ -3,7 +3,7 @@
 Guías prácticas:
 
 * [Publicar una copia propia](copia-propia.md): en GitHub Pages con un fork, o en otro servidor con una release.
-* [Mantenimiento](mantenimiento.md): fusionar la actualización diaria, fijar la versión de una app y publicar una versión.
+* [Mantenimiento](mantenimiento.md): fusionar la actualización diaria, fijar o descartar la versión de una app y publicar una versión.
 
 Referencia:
 

@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process'
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { promote, readLock, writeLock } from '../scripts/lib/lock.mjs'
+import { promote, readLock, stayOn, writeLock } from '../scripts/lib/lock.mjs'
 import { app, fakeGitHub, tempDir, writeCatalog } from './helpers.mjs'
 
 const root = join(import.meta.dirname, '..')
@@ -29,6 +29,17 @@ test('promote puts the new tag first, keeps 3 and never repeats one', () => {
   assert.deepEqual(lock.apps.a, ['v2', 'v4', 'v3'])
   promote(lock, 'b', 'v1')
   assert.deepEqual(lock.apps.b, ['v1'])
+})
+
+test('an app that cannot move stays on the pending version only while that is still a step forward', () => {
+  assert.equal(stayOn({}, ['v1', 'v0'], ['v2', 'v1', 'v0']), 'v2')
+  assert.equal(stayOn({}, undefined, ['v1']), 'v1') // new in the catalog
+  assert.equal(stayOn({}, ['v1'], undefined), 'v1')
+  assert.equal(stayOn({}, undefined, undefined), undefined)
+  assert.equal(stayOn({}, ['v3', 'v1'], ['v2', 'v1']), 'v3') // the default branch moved on without it
+  assert.equal(stayOn({ skipTags: ['v2'] }, ['v1'], ['v2', 'v1']), 'v1') // no longer wanted
+  assert.equal(stayOn({}, ['v2', 'v1'], ['v1', 'v2']), 'v2') // from a pin that was taken out
+  assert.equal(stayOn({ skipTags: ['v2'] }, ['v2', 'v1'], ['v1', 'v2']), 'v1') // back from a release that turned out bad
 })
 
 test('writeLock writes one app per line in catalog order, and readLock reads it back', () => {

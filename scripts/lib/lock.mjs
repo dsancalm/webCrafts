@@ -16,6 +16,15 @@ export function promote(lock, id, tag) {
   lock.apps[id] = [tag, ...(lock.apps[id] ?? []).filter((t) => t !== tag)].slice(0, KEEP)
 }
 
+// The version `app` stays on when it can't move to its newest release. `locked` is its entry in the lock file, and
+// `pending` the one in the update that waits to be merged. The pending version counts when it was made from the locked
+// one, unless apps.json skips it now or it's a step back (a pin that was taken out), which is only right when the locked
+// one is skipped.
+export function stayOn({ skipTags = [] }, [current, ...old] = [], [tag, ...from] = []) {
+  const stepBack = old.includes(tag) && !skipTags.includes(current)
+  return (!current || from.includes(current)) && !skipTags.includes(tag) && !stepBack ? tag : current
+}
+
 // One app per line, in catalog order, so the file reads well and diffs show one line per update.
 export function writeLock(file, lock, order) {
   const ids = order.filter((id) => lock.apps[id])
