@@ -11,8 +11,7 @@
 // With --verify, the new releases are first built and opened in headless Chrome, with the same check that
 // scripts/smoke.mjs runs for the deploy. A release that fails is held back too.
 //
-// On GitHub Actions (when GITHUB_OUTPUT is set) it writes `changed`, which is true when an app moved to a new release
-// and the site has to be deployed. When versions.lock.json changed, the commit message is written to --message-file.
+// When versions.lock.json changed, the commit message is written to --message-file.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -97,9 +96,9 @@ function verifyUpdates() {
     const dist = join(tmp, 'dist')
     const node = process.execPath
     const script = (name) => join(import.meta.dirname, name)
-    // The output of the child processes goes to the log of this run, but not to its summary or outputs, which this
-    // script writes itself.
-    const { GITHUB_STEP_SUMMARY, GITHUB_OUTPUT, ...env } = process.env
+    // The output of the child processes goes to the log of this run, but not to its summary, which this script writes
+    // itself.
+    const env = { ...process.env, GITHUB_STEP_SUMMARY: undefined }
     console.log(`\nVerifying ${ids.join(', ')} in Chrome...`)
     try {
       execFileSync(
@@ -164,8 +163,7 @@ if (opts.verify && updates.length) {
   })
 }
 
-// Apps that are no longer in the catalog are removed from the file too. This doesn't need a deploy by itself, because
-// the commit that removed them from the catalog was already deployed.
+// Apps that are no longer in the catalog are removed from the file too.
 const dropped = Object.keys(lock.apps).filter((id) => !order.includes(id))
 
 const changed = updates.length > 0
@@ -176,11 +174,10 @@ const message = [
   pins.length ? `Pin ${pins.map((p) => `${p.app.name} ${p.to}`).join(', ')}` : null,
   !changed && !pins.length ? `Drop ${dropped.join(', ')} from versions.lock.json` : null,
 ].filter(Boolean).join('; ')
-const nothing = heldBack.length ? 'Nothing to deploy.' : 'No app has a new release: nothing to deploy.'
+const nothing = heldBack.length ? 'Nothing to update.' : 'No app has a new release: nothing to update.'
 console.log(`\n${commit ? message : nothing}`)
 
 if (opts['message-file'] && commit) writeFileSync(opts['message-file'], `${message}\n`)
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`)
 if (process.env.GITHUB_STEP_SUMMARY) {
   const lines = []
   if (changed) lines.push('### New releases', '', ...updates.map((u) => `- ${u.line}`))

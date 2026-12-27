@@ -53,7 +53,7 @@ workers and some apps don't load.
 
 ### Local environment
 
-Working locally requires Node.js 20.11 or later and `unzip`:
+Working locally requires Node.js 20.19, 22.12 or later and `unzip`:
 
 ```sh
 git clone https://github.com/dsancalm/webCrafts.git

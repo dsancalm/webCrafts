@@ -50,7 +50,7 @@ test('app updates and housekeeping make no release by themselves: they wait for 
   git('tag', 'v1.0.0')
   assert.equal(release().tag, '')
   update('Update WordCraft v0.1.0 → v0.2.0')
-  update('Update WordCraft v0.2.0 → v0.3.0')
+  commit('Merge pull request #19 from dsancalm/apps-update', 'chore: actualizar las apps')
   commit('docs: explica las releases (#20)')
   assert.deepEqual(release(), { tag: '', notes: null })
   commit('fix: el buscador pierde el foco (#21)')
@@ -60,7 +60,7 @@ test('app updates and housekeeping make no release by themselves: they wait for 
   // There is one line per app from the last release to this one, regardless of the number of daily updates.
   assert.match(notes, /## Cambios en las apps\n\n- WordCraft v0\.1\.0 → v0\.3\.0\n\n/)
   assert.match(notes, /## Otros cambios\n\n- docs: explica las releases \(#20\)\n/)
-  assert.doesNotMatch(notes, /Update WordCraft/)
+  assert.doesNotMatch(notes, /Update WordCraft|actualizar las apps/)
 })
 
 test('the biggest change decides the version, with merge commits read by their pull request title', () => {

@@ -1,12 +1,14 @@
 name: Build and deploy to GitHub Pages
 
 # Builds the site with the app versions in versions.lock.json and publishes it with GitHub Pages
-# (Settings → Pages → Source: "GitHub Actions"). Every push builds the site and runs the smoke test, but only the
-# default branch is deployed. update.yml adds the new releases of the apps and then starts this workflow. After a
-# deploy, the release job publishes a pre-release with the changes merged since the last release. A person has to make
-# it final.
+# (Settings → Pages → Source: "GitHub Actions"). Every pull request, also from a fork, runs the lint and the tests,
+# builds the site and runs the smoke test, but only the default branch is deployed. The new releases of the apps arrive
+# in the pull request of update.yml. After a deploy, the release job publishes a pre-release with the changes merged
+# since the last release. A person has to make it final.
 on:
   push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -40,6 +42,8 @@ jobs:
 
       - run: npm ci
 
+      - run: npm run lint
+
       - name: Unit tests
         run: npm test
 
@@ -47,8 +51,10 @@ jobs:
       - name: Browser tests
         run: npm run test:browser
 
+      # On the default branch, an app that doesn't install doesn't stop the deploy of the others. On other branches it
+      # makes the check fail.
       - name: Build the site from versions.lock.json
-        run: node scripts/build.mjs
+        run: node scripts/build.mjs ${{ github.ref_name != github.event.repository.default_branch && '--strict' || '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
 

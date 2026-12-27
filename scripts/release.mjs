@@ -6,7 +6,7 @@
 //
 // The version is semantic. It comes from the titles of the changes merged since the last v* tag, which are written as
 // "type: summary": `feat` increases the minor number, `fix` the patch number, and a `!` before the colon the major
-// number. The other types and the daily app updates (the commits of update.yml) don't make a release by themselves.
+// number. The other types and the app updates (the pull request of update.yml) don't make a release by themselves.
 // They wait for the next feat or fix and are listed in its notes. If there is no tag yet, the release is v1.0.0.
 //
 // Writes `tag` to GITHUB_OUTPUT, empty when there is nothing to release. --built is the versions.json of the built
@@ -30,12 +30,12 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 const last = git('tag', '--list', 'v*', '--sort=-v:refname').split('\n').find((t) => /^v\d+\.\d+\.\d+$/.test(t))
 
 // Returns the change of each merge. The title of the pull request is the subject of a squash commit and the body of a
-// merge commit.
+// merge commit. The app updates are left out, because the notes already list the apps with their versions.
 function changesSince(tag) {
   const log = git('log', '--first-parent', '--format=%an%x1f%s%x1f%b%x1e', `${tag}..HEAD`)
   return log.split('\x1e').map((entry) => entry.trim()).filter(Boolean)
     .map((entry) => entry.split('\x1f'))
-    .filter(([author]) => author !== 'github-actions[bot]')
+    .filter(([author, subject]) => author !== 'github-actions[bot]' && !/^Merge pull request #\d+ from [^/]+\/apps-update$/.test(subject))
     .map(([, subject, body]) => {
       const merge = subject.match(/^Merge pull request (#\d+) /)
       const title = merge && body ? `${body.split('\n')[0]} (${merge[1]})` : subject

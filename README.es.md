@@ -53,7 +53,7 @@ el navegador no permite usar service workers y algunas apps no cargan.
 
 ### Entorno local
 
-Para trabajar en local se necesita Node.js 20.11 o superior y `unzip`:
+Para trabajar en local se necesita Node.js 20.19, 22.12 o superior y `unzip`:
 
 ```sh
 git clone https://github.com/dsancalm/webCrafts.git

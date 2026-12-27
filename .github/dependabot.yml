@@ -1,8 +1,8 @@
-# Dependabot opens a pull request every week when there is a new version of the npm development dependency
-# (playwright-core, which smoke.mjs uses to control the browser) or of an action used in .github/workflows. Every pull
-# request runs pages.yml (unit tests, browser tests, build and smoke test), so a failed check means that the update has
-# to be reviewed before merging. Minor and patch updates are grouped in one pull request per ecosystem. Each major
-# version has its own. The releases of the apps are not npm packages. update.yml updates them every day.
+# Dependabot opens a pull request every week when there is a new version of an npm development dependency
+# (playwright-core, which smoke.mjs uses to control the browser, and oxlint) or of an action used in .github/workflows.
+# Every pull request runs pages.yml (lint, unit tests, browser tests, build and smoke test), so a failed check means that
+# the update has to be reviewed before merging. Minor and patch updates are grouped in one pull request per ecosystem.
+# Each major version has its own. The releases of the apps are not npm packages. update.yml looks for them every day.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -21,7 +21,7 @@ updates:
         update-types:
           - minor
           - patch
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 20
 
   - package-ecosystem: github-actions
     directory: /
@@ -39,3 +39,4 @@ updates:
         update-types:
           - minor
           - patch
+    open-pull-requests-limit: 20
