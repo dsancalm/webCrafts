@@ -26,7 +26,8 @@ una web estática que se despliega gratis en GitHub Pages.
 * Cada app es el zip web oficial de una release de su repositorio en GitHub, con los ajustes justos para que funcione
   desde una subcarpeta de GitHub Pages. La release la marca `versions.lock.json`.
 * Todos los días se buscan versiones nuevas y se prueban en Chrome antes de proponerlas.
-* Las apps sin autoguardado en la web guardan borradores en el navegador, y varias muestran los archivos recientes.
+* WordCraft, GridCraft, DeckCraft, CADCraft y FigCraft guardan borradores en el navegador, y varias apps muestran los
+  archivos recientes. El resto se explica en [Borradores y archivos recientes](docs/borradores-y-recientes.md).
 
 La idea sale de [playground.daijro.dev](https://playground.daijro.dev/)
 ([daijro/openplayground](https://github.com/daijro/openplayground)), pero el código está hecho desde cero.

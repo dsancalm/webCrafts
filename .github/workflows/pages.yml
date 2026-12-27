@@ -50,8 +50,9 @@ jobs:
       - name: Browser tests
         run: npm run test:browser
 
+      # Off the default branch, an app that doesn't install turns the check red, like one that fails the smoke test.
       - name: Build the site from versions.lock.json
-        run: node scripts/build.mjs
+        run: node scripts/build.mjs ${{ github.ref_name != github.event.repository.default_branch && '--strict' || '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
 

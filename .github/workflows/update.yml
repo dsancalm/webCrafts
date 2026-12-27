@@ -42,10 +42,11 @@ jobs:
       # playwright-core is smoke.mjs's driver; the runner's preinstalled Chrome is the browser it opens.
       - run: npm ci
 
+      # Not when apps.json has changed since: a pin or a skipTags may rule out what it proposes.
       - name: Get what the open pull request already proposes
         run: |
           number=$(gh pr list --head apps-update --state open --json number,isCrossRepository --jq '.[] | select(.isCrossRepository | not) | .number')
-          if [ -n "$number" ]; then
+          if [ -n "$number" ] && git diff --quiet origin/apps-update HEAD -- apps.json; then
             git show origin/apps-update:versions.lock.json > "$RUNNER_TEMP/pending.json"
             git show origin/apps-update:THIRD-PARTY-NOTICES.md > "$RUNNER_TEMP/pending.md"
           fi
@@ -78,8 +79,9 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -q -F "$RUNNER_TEMP/message.txt"
           if git rev-parse -q --verify origin/apps-update > /dev/null; then
-            # Nothing new since yesterday: a push would only throw away the checks it may already have passed.
-            if [ -n "$number" ] && git diff --quiet origin/apps-update HEAD; then exit 0; fi
+            # Nothing new since yesterday: a push would only throw away the checks it may already have passed. Unless the
+            # branch lacks a commit of the default one: a squash of its pull request leaves the next one in conflict.
+            if [ -n "$number" ] && git diff --quiet origin/apps-update HEAD && git merge-base --is-ancestor "origin/$GITHUB_REF_NAME" origin/apps-update; then exit 0; fi
             git merge -q -s ours -m 'Merge the previous apps-update' origin/apps-update
           fi
           git push -q origin HEAD:refs/heads/apps-update

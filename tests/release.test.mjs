@@ -68,7 +68,7 @@ test('the biggest change decides the version, with merge commits read by their p
   git('tag', 'v1.9.3')
   git('tag', 'v1.10.0') // newer than v1.9.3, though not alphabetically
   commit('fix: uno')
-  commit('Merge pull request #30 from dsancalm/rama', 'feat(panel): favoritos')
+  commit('Merge pull request #30 from dsancalm/feat/apps-update', 'feat(panel): favoritos')
   const minor = release()
   assert.equal(minor.tag, 'v1.11.0')
   assert.match(minor.notes, /## Novedades\n\n- favoritos \(#30\)\n/)

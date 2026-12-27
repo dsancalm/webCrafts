@@ -5,13 +5,14 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path'
 import { tempDir } from './helpers.mjs'
 
-// The last step of update.yml, as it is there.
+// A step of update.yml, as it is there.
 const workflow = readFileSync(join(import.meta.dirname, '..', '.github', 'workflows', 'update.yml'), 'utf8')
-const step = workflow.match(/name: Open or renew the pull request\n +run: \|\n([^]*?)\n {8}env:/)[1].replace(/^ {10}/gm, '')
+const step = (name) => workflow.split(`name: ${name}\n        run: |\n`)[1].split('\n        env:')[0].replace(/^ {10}/gm, '')
 
 // A GitHub repository, and a gh that keeps the number of its open pull request in a file and logs what it's asked.
 // `day` is a run of the workflow that finds the lock file `lock`, with `meanwhile` happening before its last step: it
-// returns what gh was asked to do. `merge` merges the pull request with a merge commit, as someone would from its page.
+// returns what gh was asked to do. `pending` is the lock file the last run took as waiting to be merged, if any. `merge`
+// and `squash` merge the pull request, as someone would from its page.
 function repo() {
   const dir = tempDir()
   const [remote, dev, bin, open, log] = ['remote', 'dev', 'bin', 'open', 'log'].map((name) => join(dir, name))
@@ -36,25 +37,33 @@ case "$1 $2" in
 esac
 echo "$1 $2" >> '${log}'
 `, { mode: 0o755 })
+  let taken
   const day = (lock, meanwhile) => {
     const run = tempDir()
+    const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, RUNNER_TEMP: run, GITHUB_REF_NAME: 'main', GITHUB_REPOSITORY: 'o/site' }
+    const bash = (name) => execFileSync('bash', ['-e', '-c', step(name)], { cwd: join(run, 'site'), env, stdio: 'pipe' })
     git(run, 'clone', '-q', remote, 'site')
+    bash('Get what the open pull request already proposes')
+    taken = existsSync(join(run, 'pending.json')) ? readFileSync(join(run, 'pending.json'), 'utf8') : null
     writeFileSync(join(run, 'site', 'versions.lock.json'), lock)
     writeFileSync(join(run, 'message.txt'), `Update WordCraft v1 → ${lock}\n`)
     meanwhile?.()
     rmSync(log, { force: true })
-    const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, RUNNER_TEMP: run, GITHUB_REF_NAME: 'main', GITHUB_REPOSITORY: 'o/site' }
-    execFileSync('bash', ['-e', '-c', step], { cwd: join(run, 'site'), env, stdio: 'pipe' })
+    bash('Open or renew the pull request')
     return existsSync(log) ? readFileSync(log, 'utf8').trim() : ''
   }
-  const merge = () => {
+  const mergeWith = (...how) => {
     git(dev, 'pull', '-q', 'origin', 'main')
     git(dev, 'fetch', '-q', 'origin')
-    git(dev, 'merge', '-q', '--no-ff', '-m', 'Merge pull request #7', 'origin/apps-update')
+    git(dev, 'merge', '-q', ...how, 'origin/apps-update')
+    if (how.includes('--squash')) git(dev, 'commit', '-q', '-m', 'Squash')
     git(dev, 'push', '-q', 'origin', 'HEAD:main')
     rmSync(open)
   }
-  return { commit, day, merge, at: (rev) => git(remote, 'rev-parse', rev), show: (file) => git(remote, 'show', file), changed: () => git(remote, 'diff', '--name-only', 'main...apps-update') }
+  const merge = () => mergeWith('--no-ff', '-m', 'Merge pull request #7')
+  const squash = () => mergeWith('--squash')
+  const conflicts = () => { try { git(remote, 'merge-tree', '--write-tree', 'main', 'apps-update'); return false } catch { return true } }
+  return { commit, day, merge, squash, conflicts, pending: () => taken, at: (rev) => git(remote, 'rev-parse', rev), show: (file) => git(remote, 'show', file), changed: () => git(remote, 'diff', '--name-only', 'main...apps-update') }
 }
 
 // The default branch is protected: a push to it would turn every daily run red.
@@ -103,6 +112,34 @@ test('a merge while the update runs does not leave its changes without a pull re
   assert.equal(day('v4', merge), 'pr create')
   assert.equal(show('apps-update:versions.lock.json'), 'v4')
   assert.equal(changed(), 'versions.lock.json')
+})
+
+test('a squash while the update runs leaves the next pull request in conflict for a day at most', () => {
+  const { day, squash, conflicts, changed } = repo()
+  day('v2')
+  assert.equal(day('v3', squash), 'pr create')
+  assert.equal(conflicts(), true) // what the next run has to put right
+  assert.equal(day('v3'), 'api -X')
+  assert.equal(conflicts(), false)
+  assert.equal(changed(), 'versions.lock.json')
+  assert.equal(day('v3'), '')
+})
+
+// update.mjs keeps apps on what is pending when they fail: a version that apps.json rules out now can't come back that way.
+test('what the open pull request proposes counts as pending until apps.json changes', () => {
+  const { commit, day, pending, merge } = repo()
+  day('v2')
+  assert.equal(pending(), null)
+  day('v3')
+  assert.equal(pending(), 'v2')
+  commit({ 'apps.json': 'b' })
+  day('v3')
+  assert.equal(pending(), null)
+  day('v3')
+  assert.equal(pending(), 'v3')
+  merge()
+  day('v4')
+  assert.equal(pending(), null)
 })
 
 // For example, when apps.json skips a release that turned out bad: merging the old pull request would bring it in.

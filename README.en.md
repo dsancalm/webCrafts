@@ -26,7 +26,8 @@ is a static website, deployed for free on GitHub Pages.
 * Each app is the official web zip of a release from its GitHub repository, with only the changes it needs to run from a
   subfolder of GitHub Pages. `versions.lock.json` says which release.
 * New versions are looked for every day and tested in Chrome before they are proposed.
-* The apps with no autosave on the web keep drafts in the browser, and several of them list recent files.
+* WordCraft, GridCraft, DeckCraft, CADCraft and FigCraft keep drafts in the browser, and several apps list recent files.
+  The rest is explained in [Borradores y archivos recientes](docs/borradores-y-recientes.md) (in Spanish).
 
 The idea comes from [playground.daijro.dev](https://playground.daijro.dev/)
 ([daijro/openplayground](https://github.com/daijro/openplayground)), but the code is written from scratch.

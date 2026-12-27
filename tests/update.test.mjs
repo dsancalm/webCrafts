@@ -31,15 +31,12 @@ test('promote puts the new tag first, keeps 3 and never repeats one', () => {
   assert.deepEqual(lock.apps.b, ['v1'])
 })
 
-test('an app that cannot move stays on the pending version only while that is still a step forward', () => {
-  assert.equal(stayOn({}, ['v1', 'v0'], ['v2', 'v1', 'v0']), 'v2')
-  assert.equal(stayOn({}, undefined, ['v1']), 'v1') // new in the catalog
-  assert.equal(stayOn({}, ['v1'], undefined), 'v1')
-  assert.equal(stayOn({}, undefined, undefined), undefined)
-  assert.equal(stayOn({}, ['v3', 'v1'], ['v2', 'v1']), 'v3') // the default branch moved on without it
-  assert.equal(stayOn({ skipTags: ['v2'] }, ['v1'], ['v2', 'v1']), 'v1') // no longer wanted
-  assert.equal(stayOn({}, ['v2', 'v1'], ['v1', 'v2']), 'v2') // from a pin that was taken out
-  assert.equal(stayOn({ skipTags: ['v2'] }, ['v2', 'v1'], ['v1', 'v2']), 'v1') // back from a release that turned out bad
+test('an app that cannot move stays on the pending version only when that comes from the one it has', () => {
+  assert.equal(stayOn(['v1', 'v0'], ['v2', 'v1', 'v0']), 'v2')
+  assert.equal(stayOn(undefined, ['v1']), 'v1') // new in the catalog
+  assert.equal(stayOn(['v1'], undefined), 'v1')
+  assert.equal(stayOn(undefined, undefined), undefined)
+  assert.equal(stayOn(['v3', 'v1'], ['v2', 'v1']), 'v3') // the default branch moved on without it
 })
 
 test('writeLock writes one app per line in catalog order, and readLock reads it back', () => {
@@ -142,7 +139,7 @@ function stubScripts() {
   cpSync(join(root, 'scripts'), dir, { recursive: true })
   writeFileSync(
     join(dir, 'build.mjs'),
-    `import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
+    `import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 // Like the real build: it reports to the run it's in.
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### webCrafts build\\n')
@@ -153,20 +150,25 @@ const ids = arg('--only').split(',')
 if (!args.includes('--pack-all')) throw new Error('the trial build must pack every app it can (--pack-all)')
 const fail = new Set((process.env.STUB_BUILD_FAIL ?? '').split(',').filter(Boolean))
 mkdirSync(arg('--out'), { recursive: true })
-const apps = Object.fromEntries(ids.map((id) => [id, fail.has(id) ? { status: 'failed', error: 'the zip has no index.html' } : { status: 'ok' }]))
+const lock = JSON.parse(readFileSync(arg('--lock'), 'utf8')).apps
+const apps = Object.fromEntries(ids.map((id) => [id, fail.has(id) ? { status: 'failed', error: 'the zip has no index.html' } : { status: 'ok', tag: lock[id][0] }]))
 writeFileSync(join(arg('--out'), 'versions.json'), JSON.stringify({ apps }))
 process.exitCode = fail.size ? 1 : 0
 `,
   )
   writeFileSync(
     join(dir, 'smoke.mjs'),
-    `import { writeFileSync } from 'node:fs'
+    `import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 const args = process.argv.slice(2)
 const arg = (n) => args[args.indexOf(n) + 1]
 if (!args.includes('--catalog')) throw new Error('smoke.mjs needs --catalog to know which apps are isolated')
 const ids = arg('--only').split(',')
-const fail = new Set((process.env.STUB_SMOKE_FAIL ?? '').split(',').filter(Boolean))
-const apps = Object.fromEntries(ids.map((id) => [id, fail.has(id) ? { ok: false, problems: [id + ': panicked at src/lib.rs:1'] } : { ok: true, problems: [] }]))
+// STUB_SMOKE_FAIL has ids (any release) or id@tag, and STUB_SMOKE_FAIL_ONCE ids that only fail the first time.
+const { apps: built } = JSON.parse(readFileSync(arg('--dir') + '/versions.json', 'utf8'))
+const first = !existsSync(import.meta.filename + '.ran')
+writeFileSync(import.meta.filename + '.ran', '')
+const fail = new Set([process.env.STUB_SMOKE_FAIL, first && process.env.STUB_SMOKE_FAIL_ONCE].filter(Boolean).join(',').split(','))
+const apps = Object.fromEntries(ids.map((id) => [id, fail.has(id) || fail.has(id + '@' + built[id].tag) ? { ok: false, problems: [id + ': panicked at src/lib.rs:1'] } : { ok: true, problems: [] }]))
 writeFileSync(arg('--report'), JSON.stringify({ apps }))
 process.exitCode = fail.size ? 1 : 0
 `,
@@ -225,33 +227,30 @@ test('update.mjs --verify holds back releases that fail the trial build or Chrom
 })
 
 // The daily pull request is made anew from the default branch: without this, a bad day would close it or take apps out.
-test('an app whose lookup or check fails today stays on the version that waits to be merged', async () => {
-  const newer = (repo) => [webRelease('v3', '2026-10-05T00:00:00Z', `${repo}-web-3.zip`), webRelease('v2', '2026-10-03T00:00:00Z', `${repo}-web-2.zip`)]
-  const gh = await fakeGitHub({ 'o/photo': newer('photo'), 'o/word': newer('word').slice(1), 'o/grid': [newer('grid')[1], webRelease('v1', '2026-10-01T00:00:00Z', 'grid-web-1.zip')], 'o/other': newer('other') }) // o/gone isn't there: its lookup fails
+// And one release that no longer works would keep its checks red, holding back all the others.
+test('an app whose lookup or check fails today stays on the pending version, if that one still works', async () => {
+  const release = (tag) => webRelease(tag, `2026-10-0${tag.slice(1)}T00:00:00Z`, `x-web-${tag}.zip`)
+  const gh = await fakeGitHub({ 'o/bad': [release('v3'), release('v2')], 'o/flaky': [release('v2')], 'o/broken': [release('v2')], 'o/none': [release('v3')] }) // o/gone isn't there: its lookup fails
   const dir = tempDir()
   const lock = join(dir, 'versions.lock.json')
   const pending = join(dir, 'pending.json')
-  writeCatalog(join(dir, 'apps.json'), [
-    app('photocraft', 'o/photo', { name: 'PhotoCraft' }),
-    app('wordcraft', 'o/word', { name: 'WordCraft' }),
-    app('gone', 'o/gone', { name: 'Gone' }),
-    app('ahead', 'o/gone', { name: 'Ahead' }),
-    app('gridcraft', 'o/grid', { name: 'GridCraft', skipTags: ['v2'] }),
-    app('other', 'o/other', { name: 'Other' }),
-  ])
-  writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1'], wordcraft: ['v1'], gone: ['v1'], ahead: ['v3', 'v1'], gridcraft: ['v1'], other: ['v1'] } }))
-  writeFileSync(pending, JSON.stringify({ apps: { photocraft: ['v2', 'v1'], wordcraft: ['v2', 'v1'], gone: ['v2', 'v1'], ahead: ['v2', 'v1'], gridcraft: ['v2', 'v1'], other: ['v1'] } }))
+  const names = { bad: 'Bad', flaky: 'Flaky', broken: 'Broken', none: 'None', gone: 'Gone' }
+  writeCatalog(join(dir, 'apps.json'), Object.entries(names).map(([id, name]) => app(id, `o/${id}`, { name })))
+  writeFileSync(lock, JSON.stringify({ apps: Object.fromEntries(Object.keys(names).map((id) => [id, ['v1']])) }))
+  writeFileSync(pending, JSON.stringify({ apps: { bad: ['v2', 'v1'], flaky: ['v2', 'v1'], broken: ['v2', 'v1'], none: ['v1'], gone: ['v2', 'v1'] } }))
   try {
-    await runUpdate(dir, gh, { script: stubScripts(), args: ['--verify', '--pending', pending], env: { STUB_BUILD_FAIL: '', STUB_SMOKE_FAIL: 'photocraft,wordcraft,other' } })
+    const env = { STUB_BUILD_FAIL: 'gone', STUB_SMOKE_FAIL: 'bad@v3,broken@v2,none@v3', STUB_SMOKE_FAIL_ONCE: 'flaky' }
+    const { stderr } = await runUpdate(dir, gh, { script: stubScripts(), args: ['--verify', '--pending', pending], env })
     assert.deepEqual(readLock(lock).apps, {
-      photocraft: ['v2', 'v1'], // v3 fails: the pending v2 stays
-      wordcraft: ['v2', 'v1'], // the pending release itself fails today
-      gone: ['v2', 'v1'],
-      ahead: ['v3', 'v1'], // the default branch went past the pending version meanwhile
-      gridcraft: ['v1'], // the pending release is no longer wanted
-      other: ['v1'], // nothing pending
+      bad: ['v2', 'v1'], // v3 fails, v2 passes
+      flaky: ['v2', 'v1'], // fails, and passes the second time
+      broken: ['v1'], // fails twice
+      none: ['v1'], // nothing pending
+      gone: ['v2', 'v1'], // not checked: a build can't read its repository either
     })
-    assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update PhotoCraft v1 → v2, WordCraft v1 → v2, Gone v1 → v2\n')
+    assert.match(stderr, /flaky: v2 fails in Chrome.*; trying it again/)
+    assert.match(stderr, /broken: v2 fails in Chrome.*; staying on v1/)
+    assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update Flaky v1 → v2, Gone v1 → v2, Bad v1 → v2\n')
   } finally {
     gh.close()
   }

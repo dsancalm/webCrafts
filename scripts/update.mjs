@@ -11,7 +11,7 @@
 // check scripts/smoke.mjs runs for the deploy): one that fails is held back too.
 //
 // --pending is the lock file of the update that waits to be merged. An app whose newest release can't be looked up, or is
-// held back, stays on the version it has there, so a bad day takes nothing out of that update.
+// held back, stays on the version it has there, if that one still passes: a bad day takes nothing out of that update.
 //
 // --message-file gets the commit message, when the file changed.
 import { execFileSync } from 'node:child_process'
@@ -52,15 +52,18 @@ const pins = [] // pinned apps whose lock entry moves: { app, from, to }
 const heldBack = [] // new releases that failed the license check or --verify: { app, from, to, reason }
 const lookupFailures = []
 
-const lineOf = (app, from, to) => `${app.name} ${from ? `${from} → ` : ''}${to}`
+const unread = new Set() // apps whose lookup failed
+
 function moveTo(app, from, to) {
   promote(lock, app.id, to)
-  updates.push({ app, from, to, line: lineOf(app, from, to) })
+  const update = { app, from, to, line: `${app.name} ${from ? `${from} → ` : ''}${to}` }
+  updates.push(update)
+  return update
 }
 
 for (const app of catalog.apps) {
   const current = lockedTag(lock, app.id)
-  const stay = stayOn(app, before[app.id], pending[app.id])
+  const stay = stayOn(before[app.id], pending[app.id])
   if (app.pin) {
     if (current !== app.pin) {
       promote(lock, app.id, app.pin)
@@ -93,18 +96,19 @@ for (const app of catalog.apps) {
   } catch (e) {
     const text = `${app.id}: ${e.message}; stays on ${stay ?? 'nothing'}`
     lookupFailures.push(text)
+    unread.add(app.id)
     warn(text)
     if (stay !== current) moveTo(app, current, stay)
   }
 }
 
-// The --verify check (see the header). Returns the ids that shouldn't be promoted, with the reason.
-function verifyUpdates() {
+// The --verify check (see the header) of `list`. Returns the ids that shouldn't be promoted, with the reason.
+function verifyUpdates(list) {
   const tmp = mkdtempSync(join(tmpdir(), 'webcrafts-verify-'))
   try {
     const tempLock = join(tmp, 'versions.lock.json')
     writeLock(tempLock, lock, order)
-    const ids = updates.map((u) => u.app.id)
+    const ids = list.map((u) => u.app.id)
     const dist = join(tmp, 'dist')
     const node = process.execPath
     const script = (name) => join(import.meta.dirname, name)
@@ -157,26 +161,34 @@ function verifyUpdates() {
   }
 }
 
-if (opts.verify && updates.length) {
-  const rejected = verifyUpdates()
-  updates = updates.filter((u) => {
+// What fails gets one more try, on the pending version if there is one: neither a bad release nor a bad run takes out of
+// the pending update a version that works today, and one that no longer works doesn't hold back the others. An app whose
+// lookup failed isn't checked: with its repository out of reach, the trial build would fail too.
+let checking = opts.verify ? updates.filter((u) => !unread.has(u.app.id)) : []
+for (let retry = false; checking.length; retry = true) {
+  const rejected = verifyUpdates(checking)
+  const again = []
+  for (const u of checking) {
     const reason = rejected.get(u.app.id)
-    if (!reason) return true
-    const stay = stayOn(u.app, before[u.app.id], pending[u.app.id])
+    if (!reason) continue
+    const stay = retry ? u.from : stayOn(before[u.app.id], pending[u.app.id])
     if (!stay) {
       // No earlier version to fall back to: it gets installed anyway when the site is built.
       warn(`${u.app.id}: ${u.to} ${reason} and there is no earlier version to stay on; add pin or skipTags in apps.json`)
-      return true
+      continue
     }
+    if (stay === u.to) {
+      warn(`${u.app.id}: ${u.to} ${reason}; trying it again`)
+      again.push(u)
+      continue
+    }
+    updates = updates.filter((other) => other !== u)
     lock.apps[u.app.id] = before[u.app.id]
     heldBack.push({ app: u.app, from: stay, to: u.to, reason })
     warn(`${u.app.id}: ${u.to} ${reason}; staying on ${stay}`)
-    if (stay === u.from) return false
-    // The pending version passed this check the day it came in, and its pull request checks it again.
-    promote(lock, u.app.id, stay)
-    u.line = lineOf(u.app, u.from, stay)
-    return true
-  })
+    if (stay !== u.from) again.push(moveTo(u.app, u.from, stay))
+  }
+  checking = again
 }
 
 // Apps no longer in the catalog leave the file too.

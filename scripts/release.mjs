@@ -34,7 +34,7 @@ function changesSince(tag) {
   const log = git('log', '--first-parent', '--format=%an%x1f%s%x1f%b%x1e', `${tag}..HEAD`)
   return log.split('\x1e').map((entry) => entry.trim()).filter(Boolean)
     .map((entry) => entry.split('\x1f'))
-    .filter(([author, subject]) => author !== 'github-actions[bot]' && !/^Merge pull request #\d+ from \S+\/apps-update$/.test(subject))
+    .filter(([author, subject]) => author !== 'github-actions[bot]' && !/^Merge pull request #\d+ from [^\s/]+\/apps-update$/.test(subject))
     .map(([, subject, body]) => {
       const merge = subject.match(/^Merge pull request (#\d+) /)
       const title = merge && body ? `${body.split('\n')[0]} (${merge[1]})` : subject

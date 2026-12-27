@@ -61,8 +61,9 @@ test('build.mjs installs releases and renders the dashboard', async () => {
   assert.match(again.stdout, /photocraft: app-web-v2\.0\.0\.zip \(cached\)/)
   assert.ok(!existsSync(join(dir, 'cache', 'photocraft-99.zip.part')))
 
-  // --strict turns the failed app into an error.
-  await assert.rejects(buildSite(dir, { ...site, args: ['--strict'] }))
+  // --strict, which every pull request builds with, turns a failed or missing app into an error.
+  for (const id of ['figcraft', 'gridcraft']) await assert.rejects(buildSite(dir, { ...site, args: ['--strict', '--only', id] }))
+  await buildSite(dir, { ...site, args: ['--strict', '--only', 'photocraft,soundcraft'] })
 })
 
 // Over the size budget, with files packing can't shrink, the biggest app with a hosted copy is linked to it;

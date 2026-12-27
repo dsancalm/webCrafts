@@ -7,8 +7,9 @@
 //                            [--pending notices.md]
 //
 // An app whose repository can't be read now keeps the entry it had for that same version, with a warning, so it doesn't
-// stop the others. --pending is the file of the update that waits to be merged, which may have that entry too. With none, it fails and writes nothing: no version goes out without its license (update.mjs already
-// leaves out the releases that lack it).
+// stop the others. --pending is the file of the update that waits to be merged, which may have that entry too. With no
+// entry in either, it fails and writes nothing: no version goes out without its license (update.mjs already leaves out
+// the releases that lack it).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { loadCatalog } from './lib/catalog.mjs'
