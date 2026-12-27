@@ -26,8 +26,9 @@ Cada app es el zip web oficial de una release de su repositorio en GitHub, la qu
 ajustes necesarios para que funcione desde una subcarpeta de GitHub Pages. Sobre esa base, webCrafts:
 
 * Comprueba a diario si hay releases nuevas y solo instala las que superan las pruebas.
-* Guarda en el navegador copias del trabajo sin guardar de las apps que no tienen autoguardado.
-* Ofrece una lista de archivos recientes en las apps que no la tienen en su versión web.
+* Guarda en el navegador copias del trabajo sin guardar de WordCraft, GridCraft, DeckCraft, CADCraft y FigCraft.
+* Permite volver a abrir los archivos recientes en las apps que se indican en
+  [Borradores y archivos recientes](docs/borradores-y-recientes.md).
 * Permite borrar desde el panel los datos que las apps dejan en el navegador (service workers, caché y cookies).
 
 La idea procede de [playground.daijro.dev](https://playground.daijro.dev/)

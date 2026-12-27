@@ -10,7 +10,7 @@ los archivos recientes.
 | GridCraft, DeckCraft, CADCraft, FigCraft | Sí | Sí |
 | VectorCraft | No, guarda sus propias copias | Sí |
 | PhotoCraft, DesignCraft, PdfCraft, SoundCraft, TextureCraft, MaterialCraft, Lemon Studio | No, no dan una copia del documento sin guardarlo | Sí |
-| LightCraft, LightCraft Classic, FilmCraft, EffectCraft, FireCraft | No, ya guardan su trabajo en el navegador | No |
+| LightCraft, LightCraft Classic, FilmCraft, EffectCraft, FireCraft, SolidCraft | No, ya guardan su trabajo en el navegador | No |
 | NoteCraft | No | No, no pide los archivos al navegador de una forma que permita guardarlos |
 
 VectorCraft guarda sus copias cada 2 minutos y las ofrece al volver a abrir la app cuando han pasado unos 6 minutos

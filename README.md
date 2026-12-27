@@ -26,8 +26,9 @@ Each app is the official web zip of a release from its GitHub repository, the on
 the changes it needs to run from a subfolder of GitHub Pages. On top of that, webCrafts:
 
 * Checks for new releases every day and only installs the ones that pass the tests.
-* Keeps copies of unsaved work in the browser for the apps that have no autosave.
-* Offers a list of recent files in the apps that have none in their web version.
+* Keeps copies of unsaved work in the browser for WordCraft, GridCraft, DeckCraft, CADCraft and FigCraft.
+* Lets users reopen recent files in the apps listed in
+  [Drafts and recent files](docs/borradores-y-recientes.md).
 * Lets users delete, from the dashboard, the data the apps leave in the browser (service workers, cache and cookies).
 
 The idea comes from [playground.daijro.dev](https://playground.daijro.dev/)
