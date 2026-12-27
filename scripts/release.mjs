@@ -69,9 +69,9 @@ function releasedApps(tag) {
 const changes = last ? changesSince(last) : []
 const next = last ? nextVersion(last, changes) : 'v1.0.0'
 const { version, apps: built } = opts.built ? JSON.parse(readFileSync(opts.built, 'utf8')) : { version: next, apps: {} }
-if (next && version !== next) throw new Error(`The site was built as ${version ?? 'no version'}, but the next release is ${next}`)
 const broken = Object.keys(built).filter((id) => built[id].status === 'missing' || (built[id].error && built[id].reason !== 'size'))
 const tag = broken.length ? '' : next
+if (tag && version !== tag) throw new Error(`The site was built as ${version ?? 'no version'}, but the next release is ${tag}`)
 
 if (tag && opts.notes) {
   const before = last ? releasedApps(last) : {}
@@ -94,7 +94,7 @@ if (tag && opts.notes) {
     ...section('Arreglos', changes.filter((c) => !c.breaking && c.type === 'fix').map((c) => c.summary)),
     ...section(Object.keys(before).length ? 'Cambios en las apps' : 'Apps incluidas', apps),
     ...section('Otros cambios', changes.filter(isOther).map((c) => c.title)),
-    '`webcrafts.tar` contiene la web ya construida. El README indica cómo servirla desde otro servidor. `versions.json` contiene la lista de apps incluidas.',
+    '`webcrafts.tar` contiene la web ya construida. El README indica cómo servirla desde otro servidor. `versions.json` contiene la versión y la lista de apps incluidas.',
     '',
   ].join('\n'))
 }

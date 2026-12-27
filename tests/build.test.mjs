@@ -32,8 +32,8 @@ test('build.mjs installs releases and renders the dashboard', async () => {
   const { stdout, versions } = await buildSite(dir, { ...site, args: ['--version=v1.2.3'] })
   assert.match(stdout, /photocraft: installed v2\.0\.0/)
 
-  // release.mjs compares it with the tag before publishing the site.
-  assert.equal(JSON.parse(readFileSync(join(out, 'versions.json'), 'utf8')).version, 'v1.2.3')
+  // Two apps failed, so this site is deployed but not released: it can't say that it is v1.2.3.
+  assert.equal(JSON.parse(readFileSync(join(out, 'versions.json'), 'utf8')).version, undefined)
   assert.equal(versions.photocraft.status, 'ok')
   assert.equal(versions.photocraft.tag, 'v2.0.0')
   assert.equal(versions['lemon-studio'].tag, 'v0.0.1-web.8')
@@ -168,7 +168,10 @@ test('build.mjs installs the release an app is pinned to', async () => {
   const { versions } = await buildSite(dir, {
     releases: { 'o/pinned': [titled('v3', '2026-10-03T00:00:00Z'), titled('v2', '2026-10-02T00:00:00Z')] },
     apps: [app('photocraft', 'o/pinned', { pin: 'v2' })],
+    args: ['--version=v1.2.3'],
   })
   assert.equal(versions.photocraft.tag, 'v2')
+  // Every app was installed, so the site has its version, which release.mjs compares with the tag.
+  assert.equal(JSON.parse(readFileSync(join(dir, 'dist', 'versions.json'), 'utf8')).version, 'v1.2.3')
   assert.match(readFileSync(join(dir, 'dist', 'photocraft', 'index.html'), 'utf8'), /<title>v2<\/title>/)
 })

@@ -14,7 +14,8 @@
 //                (`external` in apps.json) is replaced by a link to it, or else the biggest app is left out
 //   --pack-all   pack every app that can be packed, whatever the budget. update.mjs --verify uses it to check a
 //                new release the way the deployed site may serve it
-//   --version    version of webCrafts to record in versions.json, as worked out by scripts/release.mjs
+//   --version    version of webCrafts to record in versions.json, as worked out by scripts/release.mjs. A site that
+//                lacks an app because of an error isn't released, so it gets none
 //
 // Set GITHUB_TOKEN to go over GitHub's limit for anonymous API requests (60 an hour).
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -185,7 +186,7 @@ const versions = Object.fromEntries(
     return [a.id, { status, reason, repo: a.repo, tag, date, asset, bytes, packed, error }]
   }),
 )
-writeFileSync(join(out, 'versions.json'), JSON.stringify({ version: opts.version || undefined, builtAt, apps: versions }, null, 2) + '\n')
+writeFileSync(join(out, 'versions.json'), JSON.stringify({ version: (!failures && opts.version) || undefined, builtAt, apps: versions }, null, 2) + '\n')
 
 // Zips of old releases and failed downloads only take up cache space. The .tar.gz files come from MailCraft, which is
 // no longer in the catalog.

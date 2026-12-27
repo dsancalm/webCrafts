@@ -74,6 +74,11 @@ jobs:
         continue-on-error: ${{ github.ref_name == github.event.repository.default_branch }}
         run: node scripts/smoke.mjs --screenshots smoke
 
+      # On the default branch the site is deployed anyway, but it isn't released, so it can't carry the version.
+      - name: Remove the version of a site that failed the smoke test
+        if: steps.smoke.outcome == 'failure'
+        run: sed -i '/^  "version":/d' dist/versions.json
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
