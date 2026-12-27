@@ -1,9 +1,12 @@
 name: Daily app update
 
 # Runs every day at 06:17 UTC. scripts/update.mjs --verify updates versions.lock.json (see that script) and
-# scripts/notices.mjs rewrites THIRD-PARTY-NOTICES.md to match. The workflow commits both files if they changed, and
-# starts the deploy if an app moved to a new release or the notices changed. If there is nothing new, the run ends
-# without errors.
+# scripts/notices.mjs rewrites THIRD-PARTY-NOTICES.md to match. scripts/update-pr.mjs puts both files in a pull request
+# from the apps-update branch, the same one every day until a person merges it. The push of that merge starts the deploy.
+#
+# To open the pull request, "Allow GitHub Actions to create and approve pull requests" has to be on in Settings →
+# Actions → General. GitHub doesn't run the checks of a pull request opened with the workflow's token until a person
+# presses "Approve workflows to run".
 #
 # GitHub disables the scheduled workflows of a public repository after 60 days without activity. In that case the
 # workflow has to be enabled again from the Actions tab.
@@ -13,8 +16,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # commit versions.lock.json and THIRD-PARTY-NOTICES.md
-  actions: write # start the deploy workflow
+  contents: write # push the apps-update branch
+  pull-requests: write # open and edit its pull request
 
 concurrency:
   group: update
@@ -25,6 +28,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # update-pr.mjs needs the history that main and apps-update share
 
       - uses: actions/setup-node@v7
         with:
@@ -34,34 +39,17 @@ jobs:
       # smoke.mjs uses playwright-core to control the Chrome that is preinstalled in the runner.
       - run: npm ci
 
-      - id: check
-        name: Look for new releases
+      - name: Look for new releases
         run: node scripts/update.mjs --verify --message-file "$RUNNER_TEMP/message.txt"
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
       # This runs every day, even without new releases, because a merged pull request may have left the file out of
       # date.
-      - id: notices
-        name: Update THIRD-PARTY-NOTICES.md
-        run: |
-          node scripts/notices.mjs
-          git diff --quiet THIRD-PARTY-NOTICES.md || echo 'changed=true' >> "$GITHUB_OUTPUT"
+      - name: Update THIRD-PARTY-NOTICES.md
+        run: node scripts/notices.mjs
 
-      - name: Commit what changed
-        run: |
-          git add versions.lock.json THIRD-PARTY-NOTICES.md
-          if git diff --cached --quiet; then exit 0; fi
-          [ -f "$RUNNER_TEMP/message.txt" ] || echo 'Update THIRD-PARTY-NOTICES.md' > "$RUNNER_TEMP/message.txt"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -q -F "$RUNNER_TEMP/message.txt"
-          git pull -q --rebase
-          git push -q
-
-      # A push made with the workflow's token doesn't start other workflows, so the deploy is started here.
-      - name: Deploy
-        if: steps.check.outputs.changed == 'true' || steps.notices.outputs.changed == 'true'
-        run: gh workflow run pages.yml --ref "$GITHUB_REF_NAME"
+      - name: Open or renew the pull request
+        run: node scripts/update-pr.mjs "$RUNNER_TEMP/message.txt"
         env:
           GH_TOKEN: ${{ github.token }}

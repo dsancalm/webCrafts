@@ -55,7 +55,7 @@ export async function fakeGitHub(releases) {
   let id = 1
   const strip = (r) => ({
     ...r,
-    assets: r.assets.map(({ zip, ...rest }) => rest),
+    assets: r.assets.map((asset) => ({ ...asset, zip: undefined })),
   })
   for (const list of Object.values(releases)) {
     for (const r of list) {

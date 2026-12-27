@@ -44,6 +44,8 @@ The apps need no installation: open the website to use them.
 2. Enable the workflows in the Actions tab.
 3. Choose "GitHub Actions" in Settings › Pages › Source.
 4. Run the `Build and deploy to GitHub Pages` workflow.
+5. To receive app updates, allow the workflows to open pull requests. [App updates](docs/actualizacion-de-apps.md)
+   (in Spanish) names the setting and explains how to merge the daily one.
 
 ### Your own copy on another server
 
@@ -53,7 +55,7 @@ workers and some apps don't load.
 
 ### Local environment
 
-Working locally requires Node.js 20.11 or later and `unzip`:
+Working locally requires Node.js 20.19, 22.12 or later and `unzip`:
 
 ```sh
 git clone https://github.com/dsancalm/webCrafts.git

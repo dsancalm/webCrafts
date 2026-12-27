@@ -5,10 +5,11 @@
   "type": "module",
   "description": "Static dashboard of open-source desktop-class web apps, built from the GitHub releases in versions.lock.json, for GitHub Pages.",
   "engines": {
-    "node": ">=20.11"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "lint": "oxlint --deny-warnings",
     "list": "node scripts/build.mjs --list",
     "serve": "node scripts/serve.mjs",
     "smoke": "node scripts/smoke.mjs",
@@ -16,6 +17,7 @@
     "test:browser": "node --test tests/browser/*.test.mjs"
   },
   "devDependencies": {
+    "oxlint": "1.99.0",
     "playwright-core": "1.66.1"
   }
 }

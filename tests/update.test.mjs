@@ -12,16 +12,13 @@ const run = promisify(execFile)
 const webRelease = (tag, date, name) => ({ tag_name: tag, published_at: date, prerelease: false, assets: [{ name, state: 'uploaded' }] })
 
 // Runs `script` with <dir>/apps.json and <dir>/versions.lock.json against the fake GitHub `gh`. The commit message is
-// written to <dir>/message.txt. Resolves to { stdout, stderr } and what the script wrote to GITHUB_OUTPUT.
-async function runUpdate(dir, gh, { script = 'scripts/update.mjs', args = [], env = {} } = {}) {
-  const output = join(dir, 'output')
-  writeFileSync(output, '')
-  const { stdout, stderr } = await run(
+// written to <dir>/message.txt. Resolves to { stdout, stderr }.
+function runUpdate(dir, gh, { script = 'scripts/update.mjs', args = [], env = {} } = {}) {
+  return run(
     process.execPath,
     [script, '--catalog', join(dir, 'apps.json'), '--lock', join(dir, 'versions.lock.json'), '--message-file', join(dir, 'message.txt'), ...args],
-    { cwd: root, env: { ...process.env, GITHUB_API_URL: gh.url, GITHUB_RAW_URL: `${gh.url}/raw`, GITHUB_TOKEN: '', GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: '', ...env } },
+    { cwd: root, env: { ...process.env, GITHUB_API_URL: gh.url, GITHUB_RAW_URL: `${gh.url}/raw`, GITHUB_TOKEN: '', GITHUB_STEP_SUMMARY: '', ...env } },
   )
-  return { stdout, stderr, output: readFileSync(output, 'utf8') }
 }
 
 test('promote puts the new tag first, keeps 3 and never repeats one', () => {
@@ -61,21 +58,19 @@ test('update.mjs moves apps to their newest stable release, and only reports a c
   ])
   writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v2', 'v1', 'v0'], wordcraft: ['v1'], 'lemon-studio': ['web.8'], gridcraft: ['v1'], removed: ['v1'] } }))
   try {
-    const first = await runUpdate(dir, gh)
+    await runUpdate(dir, gh)
     assert.deepEqual(readLock(lock).apps, {
       photocraft: ['v3', 'v2', 'v1'], // the stable one, not the newer pre-release; 3 kept
       wordcraft: ['v1'], // up to date
       'lemon-studio': ['web.9', 'web.8'], // follows pre-releases
       gridcraft: ['v1'], // no stable release: untouched
     })
-    assert.equal(first.output, 'changed=true\n')
     assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update PhotoCraft v2 → v3, Lemon Studio web.8 → web.9\n')
 
     // There are no new releases, so there is no change and no commit, and the file isn't modified.
     const before = readFileSync(lock, 'utf8')
-    const { stdout, output } = await runUpdate(dir, gh)
-    assert.match(stdout, /No app has a new release: nothing to deploy\./)
-    assert.equal(output, 'changed=false\n')
+    const { stdout } = await runUpdate(dir, gh)
+    assert.match(stdout, /No app has a new release: nothing to update\./)
     assert.equal(readFileSync(lock, 'utf8'), before)
   } finally {
     gh.close()
@@ -95,9 +90,8 @@ test('a release whose license the project does not accept is held back, and the 
   writeCatalog(join(dir, 'apps.json'), [app('photocraft', 'o/photo', { name: 'PhotoCraft' }), app('wordcraft', 'o/word', { name: 'WordCraft' }), app('newapp', 'o/new')])
   writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1'], wordcraft: ['v1'] } }))
   try {
-    const { stderr, output } = await runUpdate(dir, gh, { env: { GITHUB_STEP_SUMMARY: summary } })
+    const { stderr } = await runUpdate(dir, gh, { env: { GITHUB_STEP_SUMMARY: summary } })
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v1'], wordcraft: ['v2', 'v1'] })
-    assert.equal(output, 'changed=true\n')
     assert.match(stderr, /photocraft: v2 its license is BUSL-1\.1, not one the project accepts; staying on v1/)
     assert.match(readFileSync(summary, 'utf8'), /- newapp v1: its repository has no text of its license, MIT; stays on nothing/)
   } finally {
@@ -114,15 +108,13 @@ test('pin keeps an app on its tag, whatever its newest release is', async () => 
   writeCatalog(join(dir, 'apps.json'), [app('photocraft', 'o/photo', { name: 'PhotoCraft', pin: 'v1' })])
   writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1', 'v0'] } }))
   try {
-    const { stdout, output } = await runUpdate(dir, gh)
+    const { stdout } = await runUpdate(dir, gh)
     assert.match(stdout, /photocraft: pinned at v1/)
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v1', 'v0'] })
-    assert.equal(output, 'changed=false\n')
 
-    // When the pin changes, the lock changes and there is a commit. There is no deploy, because the commit that changed
-    // the pin was already deployed.
+    // When the pin changes, the lock changes and there is a commit.
     writeCatalog(join(dir, 'apps.json'), [app('photocraft', 'o/photo', { name: 'PhotoCraft', pin: 'v2' })])
-    assert.equal((await runUpdate(dir, gh)).output, 'changed=false\n')
+    await runUpdate(dir, gh)
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v2', 'v1', 'v0'] })
     assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Pin PhotoCraft v2\n')
   } finally {
@@ -139,9 +131,8 @@ function stubScripts() {
     join(dir, 'build.mjs'),
     `import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-// Like the real build, it writes to the summary and the outputs of the run it is in.
+// Like the real build, it writes to the summary of the run it is in.
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### webCrafts build\\n')
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'changed=stub\\n')
 const args = process.argv.slice(2)
 const arg = (n) => args[args.indexOf(n) + 1]
 const ids = arg('--only').split(',')
@@ -189,14 +180,13 @@ test('update.mjs --verify holds back releases that fail the trial build or Chrom
   const verify = (fails) =>
     runUpdate(dir, gh, { script, args: ['--verify'], env: { GITHUB_STEP_SUMMARY: summary, STUB_BUILD_FAIL: '', STUB_SMOKE_FAIL: '', ...fails } })
   try {
-    const { stderr, output } = await verify({ STUB_BUILD_FAIL: 'wordcraft', STUB_SMOKE_FAIL: 'photocraft,newapp' })
+    const { stderr } = await verify({ STUB_BUILD_FAIL: 'wordcraft', STUB_SMOKE_FAIL: 'photocraft,newapp' })
     // WordCraft's new release doesn't install and PhotoCraft's panics in Chrome, so both stay on v1.
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v1'], wordcraft: ['v1'], newapp: ['v2'] })
     assert.match(stderr, /wordcraft: v2 doesn't install: the zip has no index\.html; staying on v1/)
     assert.match(stderr, /photocraft: v2 fails in Chrome: panicked at src\/lib\.rs:1; staying on v1/)
     // NewApp has no earlier version to stay on, so it is added with a warning.
     assert.match(stderr, /newapp: v2 fails in Chrome: panicked at src\/lib\.rs:1 and there is no earlier version/)
-    assert.equal(output, 'changed=true\n')
     assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update NewApp v2\n')
     const lines = readFileSync(summary, 'utf8')
     assert.match(lines, /### New releases\n\n- NewApp v2/)
@@ -210,13 +200,12 @@ test('update.mjs --verify holds back releases that fail the trial build or Chrom
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v2', 'v1'], wordcraft: ['v2', 'v1'], newapp: ['v2'] })
     assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update PhotoCraft v1 → v2, WordCraft v1 → v2, NewApp v2\n')
 
-    // All the new releases are held back, so there is nothing to deploy. The summary has to mention them anyway.
+    // All the new releases are held back, so there is nothing to update. The summary has to mention them anyway.
     writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1'], wordcraft: ['v1'], newapp: ['v2'] } }))
     writeFileSync(summary, '')
     const held = await verify({ STUB_SMOKE_FAIL: 'photocraft,wordcraft' })
-    assert.equal(held.output, 'changed=false\n')
     assert.doesNotMatch(held.stdout, /No app has a new release/)
-    assert.match(readFileSync(summary, 'utf8'), /### Held back[^]*- WordCraft v2: [^\n]*; stays on v1\n\nNothing to deploy\.\n$/)
+    assert.match(readFileSync(summary, 'utf8'), /### Held back[^]*- WordCraft v2: [^\n]*; stays on v1\n\nNothing to update\.\n$/)
   } finally {
     gh.close()
   }

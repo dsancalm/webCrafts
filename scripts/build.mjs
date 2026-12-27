@@ -8,7 +8,7 @@
 //
 //   --only       build just these apps (the others show as unavailable)
 //   --list       only print the release each app would be installed from
-//   --strict     exit with an error when an app's release can't be looked up or installed
+//   --strict     exit with an error when an app has no web release, or it can't be looked up or installed
 //   --budget-mb  maximum size of the site. Over it, apps are packed (their big files are stored gzipped and
 //                served by a service worker). If that isn't enough, the biggest app with a hosted copy
 //                (`external` in apps.json) is replaced by a link to it, or else the biggest app is left out
@@ -98,6 +98,7 @@ await pool(catalog.apps, 3, async (app) => {
   try {
     const picked = await resolve(app)
     if (!picked) {
+      if (!app.external) failures++
       results[app.id] = { status: app.external ? 'external' : 'missing' }
       return console.log(`${app.id}: no web release${app.external ? `; linking to ${app.external}` : ''}`)
     }
