@@ -5674,14 +5674,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
 <!-- app: solidcraft -->
-### SolidCraft v0.74.0
+### SolidCraft v0.75.0
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 SolidCraft contributors
-- Código fuente: https://github.com/bherbruck/solvecraft/tree/v0.74.0
-- Lo que incluye de otros: [Cargo.lock](https://github.com/bherbruck/solvecraft/blob/v0.74.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/bherbruck/solvecraft/blob/v0.74.0/ATTRIBUTION.md), [THIRD-PARTY-LICENSES.txt](https://github.com/bherbruck/solvecraft/blob/v0.74.0/THIRD-PARTY-LICENSES.txt)
+- Código fuente: https://github.com/bherbruck/solvecraft/tree/v0.75.0
+- Lo que incluye de otros: [Cargo.lock](https://github.com/bherbruck/solvecraft/blob/v0.75.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/bherbruck/solvecraft/blob/v0.75.0/ATTRIBUTION.md), [THIRD-PARTY-LICENSES.txt](https://github.com/bherbruck/solvecraft/blob/v0.75.0/THIRD-PARTY-LICENSES.txt)
 
-[LICENSE-MIT](https://github.com/bherbruck/solvecraft/blob/v0.74.0/LICENSE-MIT):
+[LICENSE-MIT](https://github.com/bherbruck/solvecraft/blob/v0.75.0/LICENSE-MIT):
 
 ~~~~text
 MIT License
@@ -5707,7 +5707,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-[NOTICE](https://github.com/bherbruck/solvecraft/blob/v0.74.0/NOTICE):
+[NOTICE](https://github.com/bherbruck/solvecraft/blob/v0.75.0/NOTICE):
 
 ~~~~text
 SolidCraft
@@ -5757,7 +5757,7 @@ of the Blender Foundation. Product names appear only to describe compatibility, 
 navigation presets in Preferences › Navigation and file formats from public specifications.
 ~~~~
 
-[LICENSE-BRAND](https://github.com/bherbruck/solvecraft/blob/v0.74.0/LICENSE-BRAND):
+[LICENSE-BRAND](https://github.com/bherbruck/solvecraft/blob/v0.75.0/LICENSE-BRAND):
 
 ~~~~text
 SolidCraft Brand Licence
