@@ -1,13 +1,19 @@
 # Icon sources
 
-Each icon is the app's own icon, taken from its repository and scaled to 128×128 where needed. They
-belong to their projects and are used under those projects' licenses. SolidCraft's and NoteCraft's are ours, drawn for
-webCrafts and under its MIT license: their projects keep their own icons out of their open-source license
+Each icon is the app's own icon, taken from its repository and scaled to 128×128 where needed. The icons belong to
+their projects and are used under those projects' licenses.
+
+The icons of SolidCraft and NoteCraft are the exception. They were drawn for webCrafts and are under its MIT license,
+because their projects exclude their own icons from their open-source license
 ([LICENSE-BRAND](https://github.com/bherbruck/solvecraft/blob/v0.70.0/LICENSE-BRAND),
 [ATTRIBUTION.md](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.42/ATTRIBUTION.md)).
 
-`icons/<id>.png` goes into the app's own folder. `icons/256/<id>.webp` is the one the dashboard shows: the same
-icon at 256×256 (the `256x256` or `-256` file beside the one listed, or that same file when it's bigger). PdfCraft's is newer than its PNG: the project changed its background color.
+There are two files for each app:
+
+* `icons/<id>.png` is copied into the app's own folder.
+* `icons/256/<id>.webp` is the one the dashboard shows. It is the same icon at 256×256, taken from the `256x256` or
+  `-256` file next to the one listed, or from the listed file when it is bigger. PdfCraft's is newer than its PNG because
+  the project changed the background color.
 
 | Icon | Repository | File | License |
 |---|---|---|---|

@@ -1,16 +1,19 @@
 #!/usr/bin/env node
-// Opens the built site in headless Chromium, served like GitHub Pages serves it (scripts/serve.mjs), and
-// checks that the dashboard links work and that each installed app's page loads its own files: any
-// same-origin request answered with an error fails the check (a path problem), so does a Rust panic, and an
-// app that needs cross-origin isolation must get it. Other console errors are reported but don't fail it:
-// headless Chromium has no GPU, and several apps say so.
+// Opens the built site in headless Chromium, served the way GitHub Pages does it (scripts/serve.mjs), and checks that
+// the dashboard links work and that the page of each installed app loads its own files. The check of an app also fails
+// in these cases:
+// - a same-origin request is answered with an error, which means there is a problem with a path;
+// - the app panics (Rust);
+// - an app that needs cross-origin isolation doesn't get it.
+// Other console errors are reported but don't fail the check, because headless Chromium has no GPU and several apps
+// log an error about it.
 //
 //   node scripts/smoke.mjs [--dir dist] [--wait 8000] [--only id,id] [--screenshots dir] [--report file]
 //                          [--catalog apps.json]
 //
-// --report writes the outcome of each app as JSON ({ "apps": { <id>: { "ok": bool, "problems": [...] } } }),
-// which scripts/update.mjs --verify reads. --catalog says which apps need cross-origin isolation; the browser
-// is found as lib/browser.mjs says.
+// --report writes the result of each app as JSON ({ "apps": { <id>: { "ok": bool, "problems": [...] } } }), which
+// scripts/update.mjs --verify reads. --catalog is the file that says which apps need cross-origin isolation.
+// lib/browser.mjs finds the browser.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -30,8 +33,9 @@ const { values: opts } = parseArgs({
   },
 })
 
-// Files apps ask for that their release doesn't ship, and do fine without: PhotoCraft's optional fonts/ folder,
-// the CJK fonts LightCraft loads on demand and EffectCraft's optional startup config (its HOSTING.md).
+// Files that apps request, that their release doesn't include and that they can work without: PhotoCraft's optional
+// fonts/ folder, the CJK fonts that LightCraft loads on demand and EffectCraft's optional startup config (described in
+// its HOSTING.md).
 const OPTIONAL = [/\/fonts\/manifest\.txt$/, /_zh_han[st]\.otf$/, /\/effectcraft-config\.json$/]
 
 const { apps } = JSON.parse(readFileSync(join(opts.dir, 'versions.json'), 'utf8'))
@@ -53,7 +57,7 @@ if (opts.screenshots) mkdirSync(opts.screenshots, { recursive: true })
 const problems = []
 const report = []
 
-// The dashboard: every app link must answer 200.
+// On the dashboard, every app link must answer 200.
 {
   const page = await browser.newPage()
   await page.goto(site)
@@ -63,7 +67,7 @@ const report = []
     if (status !== 200) problems.push(`dashboard: ${href} answered ${status}`)
   }
   if (hrefs.length !== installed.length && !only) problems.push(`dashboard: ${hrefs.length} app links for ${installed.length} installed apps`)
-  // Lazy images below the fold haven't loaded yet: ask for each one.
+  // Lazy images outside the screen haven't loaded yet, so each one is requested here.
   for (const src of await page.$$eval('img', (imgs) => imgs.map((i) => i.src))) {
     const status = (await page.request.get(src)).status()
     if (status !== 200) problems.push(`dashboard: image ${src} answered ${status}`)

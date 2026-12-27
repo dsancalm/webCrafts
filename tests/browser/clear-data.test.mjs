@@ -1,6 +1,6 @@
-// The dashboard's "Clear data" button in headless Chrome, on a site built from fake releases: it deletes what
-// the apps keep under the site's folder (service workers, Cache Storage, cookies), leaves what belongs to the
-// whole origin, and an isolated app gets cross-origin isolated again on its next visit.
+// Tests the "Clear data" button of the dashboard in headless Chrome, on a site built from fake releases. It has to
+// delete what the apps keep under the site's folder (service workers, Cache Storage, cookies) and keep what belongs to
+// the whole origin. An isolated app has to be cross-origin isolated again on its next visit.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
@@ -37,7 +37,7 @@ test('"Clear data" deletes only what is under the site, and isolated apps work a
 
     await tab.goto(`${site}photocraft/`)
     await started()
-    // The reload that installs the worker gives the app back its URL byte for byte (not re-encoded as a form).
+    // After the reload that installs the worker, the app has exactly the same URL, without being re-encoded as a form.
     await tab.goto(`${site}lemon-studio/?file=a%20b&q=~x&flag`)
     await started()
     assert.deepEqual(await tab.evaluate(() => [crossOriginIsolated, location.search]), [true, '?file=a%20b&q=~x&flag'], 'the isolated app is isolated on its first visit')
@@ -75,9 +75,9 @@ test('"Clear data" deletes only what is under the site, and isolated apps work a
     await tab.click('dialog.reset .close')
     assert.equal(await tab.evaluate(() => document.querySelector('dialog.reset').open), false)
 
-    // Back in the isolated app, in the same tab: the service worker comes back and the page is isolated again.
-    // Over and over (a mark kept in sessionStorage used to make it give up on one of these visits), and after a
-    // hard reload, which bypasses the worker.
+    // When going back to the isolated app in the same tab, the service worker is installed again and the page is
+    // isolated again. This is repeated several times, because a mark kept in sessionStorage used to make one of these
+    // visits fail, and also after a hard reload, which doesn't use the worker.
     const isolatedNow = async () => {
       await started()
       return tab.evaluate(() => ({ isolated: crossOriginIsolated, url: location.href }))

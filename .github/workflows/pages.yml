@@ -1,9 +1,10 @@
 name: Build and deploy to GitHub Pages
 
 # Builds the site with the app versions in versions.lock.json and publishes it with GitHub Pages
-# (Settings → Pages → Source: "GitHub Actions"). Every push builds and smoke-tests; only the default branch
-# deploys. New app releases come in through update.yml, which runs this workflow when one lands. After a deploy,
-# the release job publishes what was merged since the last release as a pre-release: making it final is up to a person.
+# (Settings → Pages → Source: "GitHub Actions"). Every push builds the site and runs the smoke test, but only the
+# default branch is deployed. update.yml adds the new releases of the apps and then starts this workflow. After a
+# deploy, the release job publishes a pre-release with the changes merged since the last release. A person has to make
+# it final.
 on:
   push:
   workflow_dispatch:
@@ -13,7 +14,8 @@ permissions:
 
 concurrency:
   group: pages-${{ github.ref }}
-  # On the default branch a run waits its turn, so a newer push doesn't cut a deploy or a release short.
+  # On the default branch each run waits for the previous one, so that a new push doesn't interrupt a deploy or a
+  # release.
   cancel-in-progress: ${{ github.ref_name != github.event.repository.default_branch }}
 
 jobs:
@@ -41,7 +43,7 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      # tests/browser/: "Clear data", packed apps and smoke.mjs in the runner's Chrome, on sites built from fake releases.
+      # Runs tests/browser/ in the runner's Chrome, on sites built from fake releases.
       - name: Browser tests
         run: npm run test:browser
 
@@ -50,9 +52,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-      # Every app in headless Chrome under /<repo>/, as Pages serves it. Off the default branch a failure turns
-      # the check red; on it, it's only reported (summary, screenshots), so one bad upstream release doesn't
-      # hold back the deploy (update.yml --verify already checked new releases).
+      # Opens every app in headless Chrome under /<repo>/, as Pages serves it. On other branches a failure makes the
+      # check fail. On the default branch it is only reported (summary and screenshots), so that a broken release of one
+      # app doesn't stop the deploy. update.yml has already checked the new releases with --verify.
       - id: smoke
         name: Smoke test in Chrome
         continue-on-error: ${{ github.ref_name == github.event.repository.default_branch }}
@@ -93,26 +95,26 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 
-  # A pre-release of the site just deployed, when there is a feat or a fix since the last release (scripts/release.mjs
-  # says which version it is). Skipped when an app failed to install or failed the smoke test, so a release never
-  # holds a site known to be broken: the next deploy releases those changes.
+  # Publishes a pre-release of the deployed site when there is a feat or a fix since the last release.
+  # scripts/release.mjs works out its version. Nothing is published when an app fails to install or fails the smoke
+  # test, so that no release contains a broken site. Those changes are released with the next deploy.
   release:
     needs: [build, deploy]
     if: needs.build.outputs.smoke == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 20 # a stuck upload would hold back the deploys waiting for this run
+    timeout-minutes: 20 # an upload that hangs would block the deploys that wait for this run
     permissions:
       contents: write # create the release and its tag
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # the tags, and the commits since the last one
+          fetch-depth: 0 # needed for the tags and the commits since the last one
 
       - uses: actions/setup-node@v7
         with:
           node-version: 22
 
-      # The site just deployed: artifact.tar.
+      # Downloads the deployed site as artifact.tar.
       - uses: actions/download-artifact@v8
         with:
           name: github-pages
@@ -126,10 +128,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      # gh publishes it, and GitHub creates the tag, once the site has finished uploading.
-      # GITHUB_TOKEN can't release a commit whose workflows aren't the default branch's: when a push changed them
-      # meanwhile, its own run, waiting for this one, makes the release. When publishing fails gh deletes the release
-      # but not the tag GitHub may have made: left there, it would pass for a release already out.
+      # When the site has finished uploading, gh publishes the release and GitHub creates the tag.
+      # GITHUB_TOKEN can't release a commit whose workflows differ from those of the default branch. If a push changed
+      # them in the meantime, its own run, which waits for this one, makes the release. If publishing fails, gh deletes
+      # the release but not the tag that GitHub may have created. The tag is deleted here, because otherwise it would
+      # look like a release that was already published.
       - name: Publish the pre-release
         if: steps.next.outputs.tag != ''
         run: |

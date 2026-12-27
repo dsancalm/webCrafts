@@ -7,9 +7,9 @@ import { app, tempDir, writeCatalog } from './helpers.mjs'
 
 const script = join(import.meta.dirname, '..', 'scripts', 'release.mjs')
 
-// A repository whose apps are WordCraft and SolidCraft, with one commit. `update` commits as update.yml does. `release`
-// runs release.mjs on a site with those `apps`, and `published` are the ones of the site the last release holds: gh,
-// replaced by a script, gives them.
+// Creates a repository with one commit, whose apps are WordCraft and SolidCraft. `update` commits as update.yml does.
+// `release` runs release.mjs on a site with those `apps`. `published` has the apps in the site of the last release,
+// which a script that replaces gh returns.
 function repo() {
   const dir = tempDir()
   const git = (...args) => execFileSync('git', ['-c', 'user.name=Dev', '-c', 'user.email=dev@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, encoding: 'utf8' })
@@ -57,7 +57,7 @@ test('app updates and housekeeping make no release by themselves: they wait for 
   const { tag, notes } = release({ apps: { ...site, wordcraft: ok('v0.3.0') }, published: site })
   assert.equal(tag, 'v1.0.1')
   assert.match(notes, /## Arreglos\n\n- el buscador pierde el foco \(#21\)\n/)
-  // One line per app from the last release to this one, however many daily updates there were.
+  // There is one line per app from the last release to this one, regardless of the number of daily updates.
   assert.match(notes, /## Cambios en las apps\n\n- WordCraft v0\.1\.0 → v0\.3\.0\n\n/)
   assert.match(notes, /## Otros cambios\n\n- docs: explica las releases \(#20\)\n/)
   assert.doesNotMatch(notes, /Update WordCraft/)
@@ -66,7 +66,7 @@ test('app updates and housekeeping make no release by themselves: they wait for 
 test('the biggest change decides the version, with merge commits read by their pull request title', () => {
   const { git, commit, release } = repo()
   git('tag', 'v1.9.3')
-  git('tag', 'v1.10.0') // newer than v1.9.3, though not alphabetically
+  git('tag', 'v1.10.0') // newer than v1.9.3, although it goes before it in alphabetical order
   commit('fix: uno')
   commit('Merge pull request #30 from dsancalm/rama', 'feat(panel): favoritos')
   const minor = release()
@@ -82,7 +82,7 @@ test('a site missing an app it should have is not released', () => {
   const { release } = repo()
   assert.deepEqual(release({ apps: { wordcraft: { status: 'failed', error: 'HTTP 502' } } }), { tag: '', notes: null })
   assert.deepEqual(release({ apps: { wordcraft: { status: 'missing' } } }), { tag: '', notes: null })
-  // An app with a hosted copy becomes a link to it when it fails: still not the site the release should hold.
+  // When an app with a hosted copy fails, it becomes a link to that copy. That site shouldn't be released either.
   assert.deepEqual(release({ apps: { wordcraft: { status: 'external', error: 'HTTP 502' } } }), { tag: '', notes: null })
 })
 

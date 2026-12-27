@@ -1,18 +1,19 @@
-// Picking the release (and its web zip) an app is installed from.
+// Chooses the release, and its web zip, that an app is installed from.
 import { lockedTag } from './lock.mjs'
 
 // "<name>-web.zip", "<name>-<version>-web.zip", "<name>-web-<version>.zip"
 export const DEFAULT_ASSET = '-web([-.][^/]*)?\\.zip$'
 
-// The release's web zip for the app (uploaded, matching its asset pattern), or undefined.
+// Returns the release's web zip: the asset that matches the app's pattern and has finished uploading. Undefined if
+// none.
 const webAsset = (release, app) => {
   const pattern = new RegExp(app.asset ?? DEFAULT_ASSET, 'i')
   return release.assets.find((a) => pattern.test(a.name) && (a.state ?? 'uploaded') === 'uploaded')
 }
 
-// The newest stable (not pre-release) published release with a matching asset, or null when there is none.
-// Apps with `prerelease: true` take the newest release, stable or not. Tags in the app's `skipTags`
-// (releases whose web build is known to be broken) are passed over.
+// Returns the newest published stable release with a matching asset, or null when there is none. For apps with
+// `prerelease: true` it returns the newest release, stable or not. The tags in the app's `skipTags`, whose web build is
+// known to be broken, are skipped.
 export function pickRelease(releases, app) {
   const skip = new Set(app.skipTags ?? [])
   const candidates = releases
@@ -23,9 +24,10 @@ export function pickRelease(releases, app) {
   return (app.prerelease ? candidates[0] : candidates.find((c) => !c.release.prerelease)) ?? null
 }
 
-// The release the build installs for the app: its `pin`, else its first tag in the lock. One not in the lock yet,
-// or whose tag is gone or has no web zip, gets the one pickRelease chooses, and `warning` says why. With no
-// release to install, `release` and `asset` are null.
+// Returns the release that the build installs for the app: its `pin`, or else its first tag in the lock. If the app
+// isn't in the lock yet, or its tag no longer exists or has no web zip, it returns the release that pickRelease
+// chooses. `warning` explains why a pinned or locked tag wasn't used. When there is no release to install, `release`
+// and `asset` are null.
 export async function resolveRelease(app, lock, github, { lockFile = 'versions.lock.json' } = {}) {
   const tag = app.pin ?? lockedTag(lock, app.id)
   const source = app.pin ? 'pin in apps.json' : lockFile

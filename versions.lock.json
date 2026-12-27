@@ -1,5 +1,5 @@
 {
-  "$comment": "Release tag of each app, newest (the deployed one) first, at most 3. Updated daily by .github/workflows/update.yml, which puts a pinned app (pin in apps.json) on its pin; to stay on an older version of any app, set pin in apps.json.",
+  "$comment": "Release tag of each app, newest (the deployed one) first, at most 3. Updated daily by .github/workflows/update.yml. To keep an app on a given version, set its pin in apps.json: the update then writes that tag here.",
   "apps": {
     "photocraft": ["v0.24.6","v0.24.4","v0.24.3"],
     "vectorcraft": ["v0.27.0","v0.26.0","v0.25.3"],

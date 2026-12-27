@@ -5,8 +5,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, buildSite, page, release, tempDir } from './helpers.mjs'
 
-// The whole build against a fake GitHub: one app installed, one isolated, one without a web release, one
-// hosted upstream, one whose repo is gone.
+// Runs the whole build against a fake GitHub with five apps: one that installs, an isolated one, one without a web
+// release, one hosted by its project and one whose repo no longer exists.
 test('build.mjs installs releases and renders the dashboard', async () => {
   const site = {
     releases: {
@@ -44,10 +44,11 @@ test('build.mjs installs releases and renders the dashboard', async () => {
   assert.ok(!existsSync(join(out, 'photocraft', 'main_bg.wasm.gz')))
   assert.ok(existsSync(join(out, 'icons', 'photocraft.webp')))
   assert.ok(existsSync(join(out, 'assets', 'style.css')))
-  // the font the page preloads, and its license beside it
+  // the font that the page preloads, with its license next to it
   for (const f of ['bricolage-grotesque.woff2', 'OFL.txt']) assert.ok(existsSync(join(out, 'assets', 'fonts', f)), f)
   assert.ok(existsSync(join(out, '404.html')))
-  // the licenses ask for their texts to go with the apps, so the site carries them and the page leads there
+  // the licenses require their texts to be distributed with the apps, so the site includes them and the page links to
+  // them
   assert.match(readFileSync(join(out, 'THIRD-PARTY-NOTICES.txt'), 'utf8'), /Permission is hereby granted/)
   assert.match(readFileSync(join(out, 'lemon-studio', 'index.html'), 'utf8'), /webcrafts-coi\.js/)
   const index = readFileSync(join(out, 'index.html'), 'utf8')
@@ -55,18 +56,18 @@ test('build.mjs installs releases and renders the dashboard', async () => {
   assert.match(index, /href="THIRD-PARTY-NOTICES\.txt"/)
   assert.match(index, /href="https:\/\/github.com\/me\/webCrafts"/)
 
-  // A second build reuses the downloaded zips, and drops what's left of an old download.
+  // A second build reuses the downloaded zips and deletes the remains of an old download.
   writeFileSync(join(dir, 'cache', 'photocraft-99.zip.part'), 'half a zip')
   const again = await buildSite(dir, site)
   assert.match(again.stdout, /photocraft: app-web-v2\.0\.0\.zip \(cached\)/)
   assert.ok(!existsSync(join(dir, 'cache', 'photocraft-99.zip.part')))
 
-  // --strict turns the failed app into an error.
+  // With --strict, the failed app makes the build fail.
   await assert.rejects(buildSite(dir, { ...site, args: ['--strict'] }))
 })
 
-// Over the size budget, with files packing can't shrink, the biggest app with a hosted copy is linked to it;
-// without one, it's left out.
+// When the site is over budget and packing can't shrink its files, the biggest app with a hosted copy is replaced by a
+// link to it. If there is no hosted copy, the biggest app is left out.
 test('build.mjs keeps the site within its size budget', async () => {
   const big = (n) => randomBytes(n * 1024 * 1024)
   const dir = tempDir()
@@ -94,9 +95,9 @@ test('build.mjs keeps the site within its size budget', async () => {
   assert.match(index, /<span class="l-en">Too big for GitHub Pages<\/span>/)
 })
 
-// Over the size budget, apps are counted packed before any is left out: here, with the big apps packed, only
-// the app with a service worker of its own (which can't be packed) has to go. Then an app whose packing the
-// site can do without stays as it is: as few apps as possible depend on our worker.
+// When the site is over budget, the apps count at their packed size before any is left out. In this test, with the big
+// apps packed, only the app with its own service worker, which can't be packed, has to be removed. After that, an app
+// that doesn't need to be packed is left as it is, so that as few apps as possible depend on our worker.
 test('build.mjs packs apps to stay within the budget before leaving any out, and only as many as it must', async () => {
   const code = (n) => Buffer.alloc(n * 1024 * 1024, 'compressible wasm ')
   const dir = tempDir()
@@ -124,7 +125,7 @@ test('build.mjs packs apps to stay within the budget before leaving any out, and
   assert.doesNotMatch(readFileSync(join(out, 'deckcraft', 'index.html'), 'utf8'), /webcrafts-coi/)
 })
 
-// update.mjs --verify checks a new release the way the deployed site may serve it: packed.
+// update.mjs --verify checks new releases packed, because the deployed site may serve them that way.
 test('build.mjs --pack-all packs every app it can, whatever the budget', async () => {
   const dir = tempDir()
   const { versions } = await buildSite(dir, {
@@ -138,8 +139,8 @@ test('build.mjs --pack-all packs every app it can, whatever the budget', async (
 
 const titled = (tag, date) => release(tag, { 'index.html': page(tag, '') }, { published_at: date })
 
-// versions.lock.json decides the version: the locked one, even with a newer release out; an app missing from it,
-// or whose locked release is gone, gets its newest stable release.
+// versions.lock.json sets the version of each app, even when there is a newer release. An app that isn't in the file,
+// or whose locked release no longer exists, gets its newest stable release.
 test('build.mjs installs the versions in versions.lock.json', async () => {
   const dir = tempDir()
   writeFileSync(join(dir, 'versions.lock.json'), JSON.stringify({ apps: { photocraft: ['v1'], gridcraft: ['v8', 'v7'] } }))
@@ -158,7 +159,7 @@ test('build.mjs installs the versions in versions.lock.json', async () => {
   assert.match(readFileSync(join(dir, 'dist', 'photocraft', 'index.html'), 'utf8'), /<title>v1<\/title>/)
 })
 
-// `pin` in apps.json wins over versions.lock.json: it is the version the update check keeps the lock on too.
+// `pin` in apps.json takes priority over versions.lock.json. The update check also keeps the lock on that version.
 test('build.mjs installs the release an app is pinned to', async () => {
   const dir = tempDir()
   writeFileSync(join(dir, 'versions.lock.json'), JSON.stringify({ apps: { photocraft: ['v3', 'v2'] } }))

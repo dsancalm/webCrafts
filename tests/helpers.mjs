@@ -7,7 +7,7 @@ import { promisify } from 'node:util'
 
 export const tempDir = () => mkdtempSync(join(tmpdir(), 'webcrafts-test-'))
 
-// A zip of `files` ({ 'path/in/zip': 'contents' }), returned as its path.
+// Creates a zip with `files` ({ 'path/in/zip': 'contents' }) and returns its path.
 export function makeZip(files) {
   const dir = tempDir()
   for (const [path, contents] of Object.entries(files)) {
@@ -22,8 +22,8 @@ export function makeZip(files) {
 export const MIT = (who) => `MIT License\n\nCopyright (c) 2026 ${who}\n\nPermission is hereby granted, free of charge`
 const MIT_PROJECT = { 'Cargo.toml': 'license = "MIT"\n', LICENSE: MIT('its team') }
 
-// A stand-in for api.github.com: `releases` maps owner/repo to its releases, whose assets carry a `zip`
-// (local path) served at the asset's API URL.
+// Starts a fake api.github.com. `releases` maps each owner/repo to its releases. The assets of a release have a `zip`
+// (local path), which is served at the API URL of the asset.
 export async function fakeGitHub(releases) {
   const assets = new Map()
   const server = createServer((req, res) => {
@@ -40,7 +40,7 @@ export async function fakeGitHub(releases) {
       if (!release) return res.writeHead(404, { 'content-type': 'application/json' }).end('{"message":"Not Found"}')
       return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(strip(release)))
     }
-    // raw.githubusercontent.com: a release has the files of an MIT project, unless it says which (`files`)
+    // raw.githubusercontent.com: a release has the files of an MIT project, unless `files` sets others
     const f = url.pathname.match(/^\/raw\/([^/]+\/[^/]+)\/([^/]+)\/(.+)$/)
     const text = f && (releases[f[1]]?.find((r) => r.tag_name === decodeURIComponent(f[2]))?.files ?? MIT_PROJECT)[f[3]]
     if (text) return res.writeHead(200).end(text)
@@ -81,7 +81,7 @@ export const writeCatalog = (file, apps) => writeFileSync(file, JSON.stringify({
 
 export const app = (id, repo, extra = {}) => ({ id, name: id, repo, description: { en: id, es: id }, ...extra })
 
-// A release with one web zip holding `files`.
+// A release with one web zip that contains `files`.
 export const release = (tag, files, extra = {}) => ({
   tag_name: tag,
   published_at: '2026-10-01T00:00:00Z',
@@ -90,8 +90,8 @@ export const release = (tag, files, extra = {}) => ({
   ...extra,
 })
 
-// Runs scripts/build.mjs into <dir>/dist against a fake GitHub serving `releases`, with `apps` as the catalog and
-// <dir>/versions.lock.json as the lock. Resolves to its { stdout, stderr } and the apps of the versions.json it wrote.
+// Runs scripts/build.mjs with output in <dir>/dist, against a fake GitHub that serves `releases`. `apps` is the catalog
+// and <dir>/versions.lock.json the lock. Resolves to { stdout, stderr } and the apps of the versions.json it wrote.
 export async function buildSite(dir, { releases, apps, args = [], env = {} }) {
   const gh = await fakeGitHub(releases)
   const catalog = join(dir, 'apps.json')

@@ -79,7 +79,7 @@ test('no web zip anywhere gives null', () => {
   assert.equal(pickRelease([], {}), null)
 })
 
-// A stand-in for lib/github.mjs over a list of releases per repo.
+// A fake lib/github.mjs with a list of releases per repo.
 const githubStub = (repos) => ({
   getRelease: async (repo, tag) => {
     const r = repos[repo]?.find((x) => x.tag_name === tag)
@@ -117,11 +117,11 @@ test('resolveRelease falls back to the newest release, and says why', async () =
   assert.equal(gone.release.tag_name, 'v3')
   assert.match(gone.warning, /^v0 from versions\.lock\.json no longer exists/)
   assert.deepEqual(await resolveRelease({ id: 'b', repo: 'o/b' }, { apps: {} }, gh), { release: null, asset: null, warning: undefined })
-  // A locked tag that is gone, with nothing to fall back to: still says so.
+  // The locked tag no longer exists and there is no other release. The warning has to appear anyway.
   const nothing = await resolveRelease({ id: 'b', repo: 'o/b' }, { apps: { b: ['v1'] } }, gh)
   assert.equal(nothing.release, null)
   assert.equal(nothing.warning, 'v1 from versions.lock.json no longer exists, and there is no other release to use')
-  // A pin that names no release: the warning points at apps.json, where the pin is.
+  // The pin doesn't match any release. The warning mentions apps.json, which is where the pin is set.
   const badPin = await resolveRelease({ ...app, pin: 'v9' }, { apps: { a: ['v3'] } }, gh)
   assert.equal(badPin.warning, 'v9 from pin in apps.json no longer exists; using its newest release instead')
 })

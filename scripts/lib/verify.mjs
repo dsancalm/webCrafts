@@ -1,6 +1,6 @@
-// Which of the releases about to be promoted shouldn't be, with the reason: `built` is the trial build's
-// versions.json `apps`, `smoke` the smoke report's `apps` ({ [id]: { ok, problems } }), or null when Chrome
-// couldn't run (the build alone decides).
+// Returns the new releases that shouldn't be promoted, with the reason. `built` is the `apps` field of the trial
+// build's versions.json. `smoke` is the `apps` field of the smoke test report ({ [id]: { ok, problems } }), or null
+// when Chrome couldn't run. In that case only the build is taken into account.
 export function rejectedUpdates(ids, built, smoke) {
   const rejected = new Map()
   for (const id of ids) {

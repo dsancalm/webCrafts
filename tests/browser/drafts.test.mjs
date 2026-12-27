@@ -1,15 +1,15 @@
-// Drafts (site/drafts.js) in headless Chrome, on a site built from a fake release of an app with `drafts`: a
-// stand-in for WordCraft's web host mode. Unsaved work has to survive the page going away without saving, and
-// must not come back once the user saved it, threw it away, or another open tab is still working on it.
+// Tests the drafts (site/drafts.js) in headless Chrome, on a site built from a fake release of an app with `drafts`
+// that imitates WordCraft's web host mode. Unsaved work has to be kept when the page is closed without saving. It must
+// not be offered again if the user saved it or discarded it, or while another tab has it open.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { app, buildSite, page, release, tempDir } from '../helpers.mjs'
 import { withBrowser } from './helpers.mjs'
 
-// WordCraft's side of the contract (apps/wordcraft-web/src/host.rs): host mode only if the canvas says so when it
-// starts, events on the canvas, and the commands drafts.js runs, over a document that is plain text. Keys type into
-// it, as they do into the real editor.
+// WordCraft's part of the contract (apps/wordcraft-web/src/host.rs), with a plain text document. Host mode is only used
+// if the canvas has the attribute when the app starts. It sends the events on the canvas and has the commands that
+// drafts.js runs. The keys pressed are written in the document, as in the real editor.
 const appJs = `
 const canvas = document.getElementById('wordcraft_canvas')
 const hosted = canvas.dataset.host === 'page'
@@ -33,11 +33,12 @@ window.fake = {
     fake.recent = [doc.path, ...fake.recent.filter((r) => r !== doc.path)]
     localStorage.setItem('fake-recent', JSON.stringify(fake.recent))
   },
-  // A click on a document of the Recent list: the web build has no files to read, so it only logs why (frame.rs).
+  // Simulates a click on a document of the Recent list. The web version can't read files, so it only logs the reason
+  // (frame.rs).
   clickRecent(name) {
     console.warn('[wordcraft_ui_egui::app::frame] ui-egui/src/app/frame.rs:21: ' + name + ': ' + name + ': files are opened through the browser on the web')
   },
-  // The user's Save: the bytes go to the page, and the document is clean.
+  // Simulates a save by the user. The page receives the bytes and the document has no unsaved changes.
   save() {
     post('save', { name: doc.path ?? 'Document1.docx', bytes: bytes(), saveAs: !doc.path })
     doc.path ??= 'Document1.docx'
@@ -58,7 +59,7 @@ window.wordcraft = {
     if (command === 'file.info') return { dirty: doc.dirty, path: doc.path, encrypted: doc.encrypted }
     if (command === 'file.save' && params.copy) {
       if (fake.saveBeforeCopy) {
-        // The user's Save lands first, and the copy's bytes only once the page has dealt with it.
+        // The user's save arrives first, and the bytes of the copy arrive when the page has already processed it.
         fake.save()
         await new Promise((resolve) => setTimeout(resolve, 200))
       }
@@ -67,7 +68,7 @@ window.wordcraft = {
     }
     if (command === 'view.switchWindows') return { documents: [{ id: doc.id, active: true, dirty: doc.dirty }, ...fake.others] }
     if (command === 'file.newFromTemplate') {
-      // WordCraft picks the reader by the name's extension.
+      // WordCraft chooses the reader by the extension of the name.
       doc.text = params.path.endsWith('.docx') ? atob(params.data) : 'garbled'
       doc.path = null
       doc.id++
@@ -121,7 +122,7 @@ test('a copy is kept 2 s after the last key, and every 10 s at most while the ty
     await tab.waitForTimeout(1600)
     assert.deepEqual((await drafts(tab)).map((d) => d.text), ['hi'])
 
-    // Typing without a 2 s pause: the copy still comes, within 10 s of the first key it misses.
+    // When typing without a 2 s pause, the copy is still made within 10 s of the first key that isn't in the last copy.
     const start = Date.now()
     while (Date.now() - start < 11_000) {
       await tab.keyboard.type('x')
@@ -136,11 +137,11 @@ test('a page closed without saving leaves its copy, and the next visit recovers 
   await withBrowser(dist, async (browser, site) => {
     const context = await browser.newContext({ locale: 'es-ES' })
     const first = await open(context, site)
-    await first.evaluate(() => (fake.doc.path = 'Notas.txt')) // a text file: the copy is a .docx all the same
+    await first.evaluate(() => (fake.doc.path = 'Notas.txt')) // a text file, although the copy is still a .docx
     await first.keyboard.type('hola')
     await first.waitForTimeout(2600)
     const [left] = await drafts(first)
-    await first.close({ runBeforeUnload: false }) // as when the browser is killed: nothing runs
+    await first.close({ runBeforeUnload: false }) // nothing runs, as when the browser process ends
 
     const next = await open(context, site)
     await next.waitForSelector('dialog.webcrafts-drafts[open]')
@@ -151,7 +152,7 @@ test('a page closed without saving leaves its copy, and the next visit recovers 
     assert.deepEqual(await next.evaluate(() => [fake.doc.text, fake.doc.path, fake.doc.dirty]), ['hola', null, true])
     await next.waitForSelector('dialog.webcrafts-drafts', { state: 'detached' })
 
-    // This page keeps its own copy of the recovered document, and the one it came from goes.
+    // This page keeps its own copy of the recovered document, and the original copy is deleted.
     await next.waitForTimeout(2600)
     const now = await drafts(next)
     assert.equal(now.length, 1)
@@ -251,7 +252,7 @@ test('a copy that arrives after the user saved is not kept, and a recovered copy
     await next.waitForSelector('dialog.webcrafts-drafts[open]')
     await next.click('dialog.webcrafts-drafts .recover')
     await next.waitForFunction(() => fake.calls.includes('ui.backstage'))
-    // Saved before this page kept a copy of its own: nothing is left to offer.
+    // The document was saved before this page had its own copy, so there is nothing left to offer.
     await next.evaluate(() => fake.save())
     await next.waitForTimeout(300)
     assert.deepEqual(await drafts(next), [])

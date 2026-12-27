@@ -1,9 +1,10 @@
-// Service worker of an app's folder, set up by the build (scripts/lib/install.mjs), which puts its job in
-// self.WEBCRAFTS above this line:
-// - isolate: makes the pages in its folder cross-origin isolated (see webcrafts-coi.js): it passes every
-//   request through and adds COOP/COEP to the answers, plus CORP so same-site resources load under
-//   require-corp. Opaque (no-cors cross-origin) answers can't be changed and are passed through as is.
-// - packed: files of the folder stored gzipped (<file>.gz) to fit GitHub Pages' size limit, served decompressed.
+// Service worker of an app's folder. The build (scripts/lib/install.mjs) adds it and writes its configuration in
+// self.WEBCRAFTS, above this line:
+// - isolate: makes the pages of the folder cross-origin isolated (see webcrafts-coi.js). The worker forwards every
+//   request and adds the COOP/COEP headers to the response, plus CORP so that same-site resources load under
+//   require-corp. Opaque responses (no-cors, cross-origin) can't be modified and are returned as they are.
+// - packed: files of the folder that are stored gzipped (<file>.gz) because of GitHub Pages' size limit, and are served
+//   decompressed.
 const { isolate, packed, sizes } = self.WEBCRAFTS
 const packedSizes = new Map(packed.map((p) => [new URL(p, self.location).pathname, sizes[p]]))
 
@@ -34,7 +35,7 @@ const isolated = (response) => {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
 }
 
-// The original bytes of a gzipped answer for `path` (only its headers, for a HEAD request).
+// Returns a response with the original bytes of a gzipped one for `path`. For a HEAD request it only has the headers.
 const inflate = (gz, path, request) => {
   const headers = new Headers({ 'Content-Type': TYPES[path.split('.').pop().toLowerCase()] ?? 'application/octet-stream' })
   const size = packedSizes.get(path)
@@ -43,9 +44,9 @@ const inflate = (gz, path, request) => {
   return new Response(gz.body.pipeThrough(new DecompressionStream('gzip')), { status: 200, headers })
 }
 
-// A packed file. If this worker's list is stale (the site was rebuilt with other files packed and the new
-// worker hasn't taken over yet), the other form of the file is tried: here the plain one, and in plain() the
-// packed one.
+// Serves a packed file. The list of this worker may be out of date, if the site was rebuilt with other files packed and
+// the new worker hasn't taken control yet. In that case the other version of the file is tried: the unpacked one here,
+// and the packed one in plain().
 async function unpack(path, request) {
   const gz = await fetch(`${path}.gz`, { credentials: 'same-origin' })
   if (gz.status === 404) return fetch(request)
@@ -61,7 +62,7 @@ async function plain(path, request) {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request
-  // Chrome throws on these when they're re-fetched from a worker.
+  // Chrome throws an error when a worker fetches one of these requests again.
   if (request.cache === 'only-if-cached' && request.mode !== 'same-origin') return
   const url = new URL(request.url)
   const mine = url.origin === self.location.origin && (request.method === 'GET' || request.method === 'HEAD')

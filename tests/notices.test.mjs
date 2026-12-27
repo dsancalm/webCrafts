@@ -9,9 +9,9 @@ import { app, MIT, tempDir, writeCatalog } from './helpers.mjs'
 
 const root = join(import.meta.dirname, '..')
 
-// Runs scripts/notices.mjs on `apps` and `lock` against a stand-in for raw.githubusercontent.com that has `files`
-// ({ 'owner/repo/tag/path': text }), over the file of an earlier run (`before`). Resolves to the file it left, or null,
-// its exit code and its stderr.
+// Runs scripts/notices.mjs with `apps` and `lock` against a fake raw.githubusercontent.com that has `files`
+// ({ 'owner/repo/tag/path': text }). `before` is the file of an earlier run. Resolves to the resulting file, or null,
+// the exit code and stderr.
 async function notices(files, apps, lock, before) {
   const dir = tempDir()
   const out = join(dir, 'out.md')
@@ -55,14 +55,14 @@ test('each app goes in at its deployed version, with its own copyright, license 
   assert.ok(text, stderr)
   assert.match(text, /### photo v2\n\n- Licencia: MIT OR Apache-2\.0\n- Copyright: Copyright \(c\) 2026 Photo team\n/)
   assert.match(text, /Photo includes the Inter font\./)
-  // the pin is what the site installs, whatever the lock says; and the FSF owns the GPL's text, not the app
+  // the site installs the pin, whatever the lock says, and the FSF owns the text of the GPL, not the app
   assert.match(text, /### gpl v5\n\n- Licencia: GPL-3\.0-or-later\n- Copyright: GPL people\n/)
   assert.match(text, /Version 3, 29 June 2007/)
   assert.equal(text.match(/January 2004/g).length, 1, 'the Apache text only where there is no MIT to choose')
   assert.match(text, /Bricolage Grotesque/)
 })
 
-// MIT asks for every holder's name to stay, wherever the repo keeps it.
+// MIT requires the names of all the holders to be kept, whatever file of the repo they are in.
 test('no holder is lost or cut, whatever license file they are in', async () => {
   const { text, stderr } = await notices(
     {
@@ -81,7 +81,7 @@ test('no holder is lost or cut, whatever license file they are in', async () => 
   assert.match(text, /- Copyright: Copyright \(C\) 2026 Two Inc\. and friends\.\n/)
 })
 
-// LightCraft Classic's NOTICE quotes the license of the icons it includes: their author isn't the app's.
+// LightCraft Classic's NOTICE quotes the license of the icons it includes, whose author isn't the author of the app.
 test('the holder of something an app includes does not pass for the holder of the app', async () => {
   const gpl = (repo, notice) => ({ [`${repo}/v1/Cargo.toml`]: 'license = "GPL-3.0-only"\n', [`${repo}/v1/LICENSE`]: GPL, [`${repo}/v1/NOTICE`]: notice })
   const { text, stderr } = await notices(
@@ -106,12 +106,14 @@ test('it fails, writing nothing, for an app whose license is not accepted or not
     assert.equal(text, null, `${license}`)
     assert.match(stderr, /photo v1: its license is .*, not one the project accepts/)
   }
-  // The MIT text is no license for what says it's GPL; with the GPL's under its own name, it is.
+  // The MIT text isn't valid for an app that declares the GPL. When the GPL text is there under its own name, it is
+  // accepted.
   const other = await notices(files('GPL-3.0-only'), apps, lock)
   assert.equal(other.text, null)
   assert.match(other.stderr, /no text of its license, GPL-3\.0-only/)
   assert.ok((await notices({ ...files('GPL-3.0-only'), 'o/photo/v1/LICENSE-GPL-3.0.txt': GPL }, apps, lock)).text)
-  // An error isn't a missing file: the notice would silently go out without it.
+  // An error is not the same as a missing file. If it were treated as one, the notice would be published without that
+  // file and nobody would know.
   const failing = await notices({ ...files('MIT'), 'o/photo/v1/NOTICE': 403 }, apps, lock)
   assert.equal(failing.text, null)
   assert.match(failing.stderr, /NOTICE: HTTP 403/)
@@ -127,7 +129,7 @@ test('an app that can no longer be read keeps its entry, and does not stop the o
   assert.equal(entry(next.text, 'gone'), entry(first.text, 'gone'))
   assert.match(entry(next.text, 'word'), /^v2\n/)
   assert.match(next.stderr, /gone v1: .*; its notice stays as it was/)
-  // The entry of another version says nothing of the one going out.
+  // The entry of another version isn't valid for the version being published.
   const moved = await notices(project('o/word', 'v2'), apps, { gone: ['v2'], word: ['v2'] }, first.text)
   assert.notEqual(moved.code, 0)
   assert.equal(moved.text, first.text)

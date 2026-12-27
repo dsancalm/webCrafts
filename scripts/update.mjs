@@ -1,17 +1,18 @@
 #!/usr/bin/env node
-// The app update check (.github/workflows/update.yml): moves each app in versions.lock.json to its newest
-// stable release with a web zip (an app with `prerelease: true` in apps.json: its newest release of any
-// kind). An app without one stays on the version it has, and an app with `pin` stays on its pinned tag. A release
-// whose license can't go in THIRD-PARTY-NOTICES.md (lib/notices.mjs) is held back: the app stays on the version it has.
+// Checks for app updates (.github/workflows/update.yml). It moves each app in versions.lock.json to its newest stable
+// release with a web zip, or to its newest release of any kind if it has `prerelease: true` in apps.json. An app
+// with no such release stays on its current version, and an app with `pin` stays on its pinned tag. A release is held
+// back, and its app stays on its current version, when its license can't go in THIRD-PARTY-NOTICES.md
+// (lib/notices.mjs).
 //
 //   node scripts/update.mjs [--catalog apps.json] [--lock versions.lock.json] [--cache .cache]
 //                           [--verify] [--message-file path]
 //
-// With --verify, the releases about to be promoted are first built and opened in headless Chrome (the same
-// check scripts/smoke.mjs runs for the deploy): one that fails is held back too.
+// With --verify, the new releases are first built and opened in headless Chrome, with the same check that
+// scripts/smoke.mjs runs for the deploy. A release that fails is held back too.
 //
-// On GitHub Actions (GITHUB_OUTPUT set) it reports `changed` (an app moved to a new release: deploy);
-// --message-file gets the commit message, when the file changed.
+// On GitHub Actions (when GITHUB_OUTPUT is set) it writes `changed`, which is true when an app moved to a new release
+// and the site has to be deployed. When versions.lock.json changed, the commit message is written to --message-file.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -86,7 +87,7 @@ for (const app of catalog.apps) {
   }
 }
 
-// The --verify check (see the header). Returns the ids that shouldn't be promoted, with the reason.
+// Runs the --verify check described above. Returns the ids that shouldn't be promoted, with the reason.
 function verifyUpdates() {
   const tmp = mkdtempSync(join(tmpdir(), 'webcrafts-verify-'))
   try {
@@ -96,8 +97,8 @@ function verifyUpdates() {
     const dist = join(tmp, 'dist')
     const node = process.execPath
     const script = (name) => join(import.meta.dirname, name)
-    // The children's output goes to this run's log, but not to its summary or outputs: this run reports on
-    // its own.
+    // The output of the child processes goes to the log of this run, but not to its summary or outputs, which this
+    // script writes itself.
     const { GITHUB_STEP_SUMMARY, GITHUB_OUTPUT, ...env } = process.env
     console.log(`\nVerifying ${ids.join(', ')} in Chrome...`)
     try {
@@ -116,7 +117,7 @@ function verifyUpdates() {
         { stdio: ['ignore', 'inherit', 'inherit'], env },
       )
     } catch {
-      // Its exit code says the build failed; versions.json (when written) says which app failed and why.
+      // The build failed. If versions.json was written, it says which app failed and why.
     }
     const versionsFile = join(dist, 'versions.json')
     if (!existsSync(versionsFile)) {
@@ -135,7 +136,7 @@ function verifyUpdates() {
           { stdio: ['ignore', 'inherit', 'inherit'], env },
         )
       } catch {
-        // Its exit code says some page failed; the report says which.
+        // Some page failed. The report says which one.
       }
       if (existsSync(report)) smoke = JSON.parse(readFileSync(report, 'utf8')).apps
       else warn('verification: the smoke test could not run; promoting what built without checking it in Chrome')
@@ -152,7 +153,7 @@ if (opts.verify && updates.length) {
     const reason = rejected.get(u.app.id)
     if (!reason) return true
     if (!before[u.app.id]) {
-      // No earlier version to fall back to: it gets installed anyway when the site is built.
+      // There is no earlier version to go back to, so the app is installed anyway when the site is built.
       warn(`${u.app.id}: ${u.to} ${reason} and there is no earlier version to stay on; add pin or skipTags in apps.json`)
       return true
     }
@@ -163,7 +164,8 @@ if (opts.verify && updates.length) {
   })
 }
 
-// Apps no longer in the catalog leave the file too. That alone needs no deploy: their removal shipped with it.
+// Apps that are no longer in the catalog are removed from the file too. This doesn't need a deploy by itself, because
+// the commit that removed them from the catalog was already deployed.
 const dropped = Object.keys(lock.apps).filter((id) => !order.includes(id))
 
 const changed = updates.length > 0
@@ -190,6 +192,6 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   if (!commit) lines.push('', nothing)
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')
 }
-// Every lookup failing means GitHub's API is down or refusing us: worth a red run.
+// If every lookup fails, GitHub's API is down or rejecting our requests, so the run is marked as failed.
 const lookups = catalog.apps.filter((a) => !a.pin).length
 if (lookups > 0 && lookupFailures.length === lookups) process.exitCode = 1

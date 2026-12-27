@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Builds the static site into dist/: the dashboard, plus each app of apps.json unpacked into dist/<id>/ from
-// the web zip of the release lib/releases.mjs resolves (its pin, else its tag in versions.lock.json, which
-// scripts/update.mjs moves forward).
+// Builds the static site in dist/: the dashboard, plus each app of apps.json unpacked into dist/<id>/. Each app
+// comes from the web zip of the release that lib/releases.mjs resolves: its pin, or else its tag in
+// versions.lock.json, which scripts/update.mjs keeps up to date.
 //
 //   node scripts/build.mjs [--out dist] [--cache .cache] [--only id,id] [--list] [--strict] [--catalog apps.json]
 //                          [--lock versions.lock.json] [--budget-mb 950] [--pack-all]
@@ -9,13 +9,13 @@
 //   --only       build just these apps (the others show as unavailable)
 //   --list       only print the release each app would be installed from
 //   --strict     exit with an error when an app's release can't be looked up or installed
-//   --budget-mb  the most the site may weigh; over it, apps are packed (their big files stored gzipped,
-//                served by a service worker), and if that isn't enough, the biggest app with a hosted copy
-//                (`external` in apps.json) is linked to it, else the biggest is left out
-//   --pack-all   pack every app that can be, whatever the budget (update.mjs --verify: a new release is
-//                checked the way the deployed site may serve it)
+//   --budget-mb  maximum size of the site. Over it, apps are packed (their big files are stored gzipped and
+//                served by a service worker). If that isn't enough, the biggest app with a hosted copy
+//                (`external` in apps.json) is replaced by a link to it, or else the biggest app is left out
+//   --pack-all   pack every app that can be packed, whatever the budget. update.mjs --verify uses it to check a
+//                new release the way the deployed site may serve it
 //
-// Set GITHUB_TOKEN to lift GitHub's anonymous API limit (60 requests an hour).
+// Set GITHUB_TOKEN to go over GitHub's limit for anonymous API requests (60 an hour).
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -26,7 +26,7 @@ import { readLock } from './lib/lock.mjs'
 import { resolveRelease } from './lib/releases.mjs'
 import { renderDashboard, renderNotFound } from './lib/render.mjs'
 
-// GitHub Pages: published sites may be at most 1 GB, and git-hosted files at most 100 MB.
+// GitHub limits: a published Pages site can be 1 GB at most, and a file stored in git 100 MB at most.
 const SITE_LIMIT = 1e9
 const FILE_WARN = 100 * 1024 ** 2
 
@@ -59,7 +59,7 @@ async function pool(items, limit, fn) {
   }))
 }
 
-// The release to install (lib/releases.mjs says which); warns when the pinned or locked tag can't be used.
+// Returns the release to install, chosen by lib/releases.mjs. Warns when the pinned or locked tag can't be used.
 async function resolve(app) {
   const picked = await resolveRelease(app, lock, github, { lockFile: opts.lock })
   if (picked.warning) warn(`${app.id}: ${picked.warning}`)
@@ -128,9 +128,10 @@ await pool(catalog.apps, 3, async (app) => {
   }
 })
 
-// Over budget, every app that can be packed (not one with a service worker of its own: ours would take its
-// place) counts at its packed size; if that's still too much, apps go as --budget-mb says. Then those packing
-// saves least stay unpacked while the site fits, so as few apps as possible depend on our worker.
+// When the site is over budget, every app that can be packed counts at its packed size. An app with its own service
+// worker can't be packed, because ours would take its place. If the site is still too big, apps are removed as
+// described in --budget-mb. Then the apps that save the least space are left unpacked while the site fits, so that as
+// few apps as possible depend on our worker.
 const budget = Number(opts['budget-mb']) * 1024 ** 2
 let total = walk(out).reduce((n, f) => n + statSync(f).size, 0)
 const plans = {}
@@ -139,7 +140,7 @@ if (total > budget || opts['pack-all']) {
     const plan = packFiles(join(out, app.id))
     if (!plan.packed.length) continue
     plans[app.id] = plan
-    total -= plan.saved // counted as packed (on disk, until packApp, there are both copies)
+    total -= plan.saved // counted as packed, although both copies are on disk until packApp
     results[app.id].bytes -= plan.saved
   }
 }
@@ -174,7 +175,7 @@ const builtAt = new Date().toISOString()
 writeFileSync(join(out, 'index.html'), renderDashboard({ catalog, results, builtAt, siteRepo: process.env.GITHUB_REPOSITORY }))
 writeFileSync(join(out, '404.html'), renderNotFound())
 writeFileSync(join(out, '.nojekyll'), '')
-cpSync('THIRD-PARTY-NOTICES.md', join(out, 'THIRD-PARTY-NOTICES.txt')) // .txt: every browser shows it instead of downloading it
+cpSync('THIRD-PARTY-NOTICES.md', join(out, 'THIRD-PARTY-NOTICES.txt')) // browsers show a .txt instead of downloading it
 const versions = Object.fromEntries(
   catalog.apps.map((a) => {
     const { status, reason, tag, date, asset, bytes, packed, error } = results[a.id]
@@ -183,7 +184,8 @@ const versions = Object.fromEntries(
 )
 writeFileSync(join(out, 'versions.json'), JSON.stringify({ builtAt, apps: versions }, null, 2) + '\n')
 
-// Zips of releases no longer current, and failed downloads, only take cache space (.tar.gz: MailCraft's, now out).
+// Zips of old releases and failed downloads only take up cache space. The .tar.gz files come from MailCraft, which is
+// no longer in the catalog.
 for (const f of readdirSync(opts.cache)) {
   const p = join(opts.cache, f)
   if (/\.(zip|tar\.gz)(\.part)?$/.test(f) && !usedZips.has(p) && !only) rmSync(p, { force: true })

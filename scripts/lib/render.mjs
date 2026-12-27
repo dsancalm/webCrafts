@@ -1,9 +1,9 @@
-// The dashboard page (dist/index.html), rendered from the catalog and what the build installed.
+// Generates the dashboard page (dist/index.html) from the catalog and the results of the build.
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
-// Text in both languages; the stylesheet shows the one in <html data-lang>.
+// Returns a text in both languages. The stylesheet shows the one set in <html data-lang>.
 const t = (en, es = en) => (en === es ? esc(en) : `<span class="l-en">${esc(en)}</span><span class="l-es">${esc(es)}</span>`)
 
 const GITHUB_MARK =
@@ -24,7 +24,7 @@ const formatDate = (iso) => (iso ? new Date(iso).toISOString().slice(0, 10) : ''
 
 const hrefOf = (app, { status }) => (status === 'ok' ? `${app.id}/` : status === 'external' ? app.external : null)
 
-// An app's name and its second line, in both namings.
+// The name of an app and its second line, for both naming options.
 const names = (app) => `<span class="own">${esc(app.name)}</span><span class="alt">${esc(app.alternativeTo ?? app.name)}</span>`
 const subtitle = (app) =>
   app.alternativeTo
@@ -80,8 +80,9 @@ function section(group, results) {
       </section>`
 }
 
-// The wall of icons in the hero. A shortcut for the pointer: every app is also a card below, so the keyboard and
-// screen readers skip it. The caption (the app under the lens, see main.js) fills what the last row leaves free.
+// The wall of icons in the hero. It is only a shortcut for the pointer. Every app also has a card below, so the
+// keyboard and screen readers skip the wall. The caption names the app under the lens (see main.js) and takes up the
+// columns left free by the last row.
 const WALL_COLUMNS = 6
 function wall(apps, results) {
   if (!apps.length) return ''
@@ -115,7 +116,7 @@ export function renderDashboard({ catalog, results, builtAt, siteRepo }) {
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <script>
-    // Language and naming before the first paint (assets/main.js keeps them in sync with the toggles).
+    // Sets the language and the naming before the first paint. assets/main.js keeps them in sync with the switches.
     {
       const root = document.documentElement
       const saved = (k) => { try { return localStorage.getItem(k) } catch { return null } }
@@ -148,7 +149,7 @@ export function renderDashboard({ catalog, results, builtAt, siteRepo }) {
       <h1>${t('Creative and office apps that run in your browser', 'Apps creativas y de oficina que funcionan en el navegador')}</h1>
       <p class="lead">${t(
         `${ready} open-source alternatives to well-known creative and office software, compiled to WebAssembly. There's nothing to install, and your files never leave your device.`,
-        `${ready} alternativas de código abierto a programas creativos y de oficina conocidos, compiladas a WebAssembly. No hay que instalar nada y tus archivos no salen de tu equipo.`,
+        `${ready} alternativas de código abierto a programas creativos y de oficina conocidos, compiladas a WebAssembly. No es necesario instalar nada y los archivos no salen del equipo.`,
       )}</p>
       </div>${wall(usable, results)}
     </section>
@@ -174,15 +175,15 @@ export function renderDashboard({ catalog, results, builtAt, siteRepo }) {
   <footer class="wrap foot">
     <div class="foot-inner">
     <p>${t(
-      'Each app is the official web build from a GitHub release of its project, with only the changes needed to serve it from this site. A browser with hardware acceleration (WebGPU or WebGL 2) is strongly recommended.',
-      'Cada app es la versión web oficial de una release de su proyecto en GitHub, con los ajustes justos para servirla desde esta web. Conviene mucho usar un navegador con aceleración por hardware (WebGPU o WebGL 2).',
+      'Each app is the official web version from a GitHub release of its project, with the changes needed to serve it from this site. A browser with hardware acceleration (WebGPU or WebGL 2) is strongly recommended.',
+      'Cada app es la versión web oficial de una release de su proyecto en GitHub, con los ajustes necesarios para servirla desde esta web. Es muy recomendable usar un navegador con aceleración por hardware (WebGPU o WebGL 2).',
     )}</p>
     <p>${t('Built', 'Generado el')} <time datetime="${esc(builtAt)}">${formatDate(builtAt)}</time>${
       source ? ` · <a href="${esc(source)}">${t('Source of this site', 'Código de esta web')}</a>` : ''
     } · <a href="THIRD-PARTY-NOTICES.txt">${t('Third-party licenses', 'Licencias de terceros')}</a> · ${t('Inspired by', 'Inspirado en')} <a href="https://playground.daijro.dev/">playground.daijro.dev</a></p>
     <p class="legal">${t(
-      "We're not affiliated with Adobe, Microsoft, Autodesk, Avid, Image-Line or Figma, and they don't endorse or sponsor this site. Product names are trademarks of their owners and only appear to say which product each open-source project is an alternative to.",
-      'No tenemos relación con Adobe, Microsoft, Autodesk, Avid, Image-Line ni Figma, y no nos respaldan ni patrocinan. Los nombres de producto son marcas de sus dueños y solo aparecen para decir a qué producto sustituye cada proyecto de código abierto.',
+      "webCrafts is not affiliated with Adobe, Microsoft, Autodesk, Avid, Image-Line or Figma, and they don't endorse or sponsor this site. Product names are trademarks of their owners and are only mentioned to say which product each open-source project is an alternative to.",
+      'webCrafts no tiene relación con Adobe, Microsoft, Autodesk, Avid, Image-Line ni Figma, que tampoco respaldan ni patrocinan esta web. Los nombres de producto son marcas de sus propietarios y solo se mencionan para indicar a qué producto sustituye cada proyecto de código abierto.',
     )}</p>
     </div>
   </footer>
@@ -190,16 +191,16 @@ export function renderDashboard({ catalog, results, builtAt, siteRepo }) {
     <form method="dialog">
       <h2 id="reset-title">${t('Clear app data', 'Borrar datos de las apps')}</h2>
       <p>${t(
-        "Deletes what the apps keep in this browser under this site's address: service workers, cached files (WebAssembly included) and cookies.",
-        'Borra lo que las apps guardan en este navegador bajo la dirección de esta web: service workers, archivos en caché (WebAssembly incluido) y cookies.',
+        "Deletes the data the apps keep in this browser under this site's address: service workers, cached files (including WebAssembly) and cookies.",
+        'Borra los datos que las apps guardan en este navegador bajo la dirección de esta web: service workers, archivos en caché (incluido WebAssembly) y cookies.',
       )}</p>
       <p>${t(
-        'Databases, files in browser storage and local storage are kept. They belong to the whole domain, which other sites may share, so the documents and settings the apps save there stay.',
-        'No se tocan las bases de datos, los archivos del almacenamiento del navegador ni el almacenamiento local. Son de todo el dominio, que pueden compartir otras webs, así que los documentos y ajustes que las apps guardan ahí se quedan.',
+        'Databases, files in browser storage and local storage are not deleted. They belong to the whole domain, which other sites may share, so the documents and settings the apps save there are kept.',
+        'No se borran las bases de datos, los archivos del almacenamiento del navegador ni el almacenamiento local. Pertenecen a todo el dominio, que pueden compartir otras webs, por lo que se conservan los documentos y ajustes que las apps guardan ahí.',
       )}</p>
       <p class="note">${t(
-        "The browser's regular HTTP cache can only be emptied from its settings. GitHub Pages has it check for new versions every 10 minutes.",
-        'La caché HTTP normal del navegador solo se puede vaciar desde sus ajustes. GitHub Pages hace que compruebe si hay versiones nuevas cada 10 minutos.',
+        "The browser's regular HTTP cache can only be emptied from the browser settings. GitHub Pages makes the browser check for new versions every 10 minutes.",
+        'La caché HTTP normal del navegador solo se puede vaciar desde los ajustes del navegador. GitHub Pages hace que el navegador compruebe cada 10 minutos si hay versiones nuevas.',
       )}</p>
       <p class="usage" aria-live="polite"></p>
       <ul class="result" hidden></ul>
@@ -238,7 +239,7 @@ export function renderNotFound() {
     <p><a id="home" href="/">webCrafts</a></p>
   </main>
   <script>
-    // On <user>.github.io/<repo>/ the site lives one folder down.
+    // On <user>.github.io/<repo>/ the home page is in the first folder of the path.
     if (location.hostname.endsWith('.github.io')) {
       const first = location.pathname.split('/')[1]
       if (first) document.getElementById('home').href = '/' + first + '/'

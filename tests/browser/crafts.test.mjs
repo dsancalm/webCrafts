@@ -1,13 +1,14 @@
-// Drafts and recent files (site/drafts.js) for the Crafts other than WordCraft (drafts.test.mjs), in headless Chrome, on
-// a site built from fake releases: GridCraft's side of the page API, and an app that only has recent files.
+// Tests the drafts and recent files (site/drafts.js) of the Craft apps other than WordCraft, which has its own tests in
+// drafts.test.mjs. They run in headless Chrome, on a site built from fake releases, with a fake GridCraft page API and
+// an app that only has recent files.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { app, buildSite, page, release, tempDir } from '../helpers.mjs'
 import { withBrowser } from './helpers.mjs'
 
-// GridCraft's API over a workbook of one cell, plain text. Its file commands enter the cell being typed first, and typing
-// after that replaces what the cell had, as in the real app.
+// GridCraft's API for a workbook with a single cell of plain text. As in the real app, its file commands first confirm
+// the cell being edited, and typing after that replaces the content of the cell.
 const gridJs = `
 const canvas = document.getElementById('gridcraft_canvas')
 const book = { title: 'Book1', dirty: false }
@@ -75,7 +76,7 @@ post('ready', {})
 document.title = 'started'
 `
 
-// An app in its normal mode: an <input> to open, and a download link or the browser's save dialog to save.
+// An app in its normal mode, which opens with an <input> and saves with a download link or the browser's save dialog.
 const pdfJs = `
 window.fake = {
   hosted: Boolean(document.querySelector('canvas').dataset.host),
@@ -132,7 +133,7 @@ const kept = (tab, name) =>
   )
 const DIALOG = 'dialog.webcrafts-drafts'
 const listed = (tab) => tab.$$eval(`${DIALOG}[open] li b`, (bs) => bs.map((b) => b.textContent))
-// Picks a file in the browser's own picker, which the app has to reach for this to work.
+// Picks a file in the browser's own picker. It only works if the app gets to open it.
 async function pick(tab, name, text) {
   const [chooser] = await Promise.all([tab.waitForEvent('filechooser', { timeout: 5000 }), tab.evaluate(() => fake.ask())])
   await chooser.setFiles({ name, mimeType: '', buffer: Buffer.from(text) })
@@ -173,7 +174,7 @@ test('a copy never enters the cell being typed: it waits for it, also past the 1
     await tab.keyboard.press('Enter')
     assert.equal(await tab.evaluate(() => fake.cell()), 'abcdef', 'a copy in the pause would have left only "def"')
 
-    // Cell after cell with no pause: the copy comes between two of them.
+    // Several cells are typed without a pause, and the copy is made between two of them.
     const start = Date.now()
     for (let n = 0; Date.now() - start < 12_000; n++) {
       await tab.keyboard.type(`w${n}`, { delay: 40 })
@@ -251,7 +252,7 @@ test('when the app asks for a file, the recent ones come first; the picker stays
     await next.evaluate(() => fake.ask())
     assert.deepEqual(await listed(next), ['Saved.xlsx', 'Picked.xlsx'], 'the newest first, and no exports')
     await next.keyboard.press('Escape')
-    await next.waitForFunction(() => fake.cancelled === 1) // the app waits for an answer: without one it may never ask again
+    await next.waitForFunction(() => fake.cancelled === 1) // the app waits for an answer, and without one it may not ask again
     await next.evaluate(() => fake.ask())
     await next.click(`${DIALOG} li:has-text("Picked.xlsx") .recover`)
     await next.waitForFunction(() => fake.book.title === 'Picked.xlsx')
@@ -266,7 +267,7 @@ test('when the app asks for a file, the recent ones come first; the picker stays
     for (const name of ['Third.csv', 'Picked.xlsx', 'Saved.xlsx']) await next.click(`${DIALOG} li:has-text("${name}") .discard`)
     await next.waitForSelector(DIALOG, { state: 'detached' })
     assert.deepEqual(await kept(next, 'files'), [])
-    await pick(next, 'Fourth.xlsx', 'fourth') // with none left, straight to the browser's picker
+    await pick(next, 'Fourth.xlsx', 'fourth') // there are no recent files left, so the browser's picker opens directly
   })
 })
 
@@ -338,7 +339,7 @@ test('a recent file opens as another tab last saved it', { timeout: 120_000 }, a
   })
 })
 
-// FigCraft takes the window's focus, 1 s later, for its picker closed with nothing picked.
+// When the window gets the focus, FigCraft waits 1 s and assumes that its picker was closed without choosing a file.
 test('switching windows with the recent files open does not cancel the pick', { timeout: 120_000 }, async () => {
   await withBrowser(dist, async (browser, site) => {
     const tab = await open(await browser.newContext(), site)
@@ -355,7 +356,7 @@ test('switching windows with the recent files open does not cancel the pick', { 
     assert.deepEqual(await tab.evaluate(() => focuses), ['closed'], 'the app hears of it once it has its file')
     await tab.evaluate(() => dispatchEvent(new Event('focus')))
     assert.equal(await tab.evaluate(() => focuses.length), 2)
-    // With the browser's own picker the app hears it as always.
+    // With the browser's own picker, the app receives the event as usual.
     await tab.evaluate(() => fake.ask())
     await Promise.all([tab.waitForEvent('filechooser', { timeout: 5000 }), tab.click(`${DIALOG} .other`)])
     await tab.evaluate(() => dispatchEvent(new Event('focus')))
@@ -366,7 +367,8 @@ test('switching windows with the recent files open does not cancel the pick', { 
 test('an app that only has recent files stays in its normal mode, and what it saves is kept', { timeout: 120_000 }, async () => {
   await withBrowser(dist, async (browser, site) => {
     const context = await browser.newContext({ acceptDownloads: true })
-    // The browser's save dialog can't be driven: a file of the page's private storage stands in for the one picked.
+    // The browser's save dialog can't be controlled from a test, so a file of the page's private storage is used
+    // instead.
     await context.addInitScript(() => {
       window.showSaveFilePicker = async ({ suggestedName }) => (await navigator.storage.getDirectory()).getFileHandle(suggestedName, { create: true })
     })

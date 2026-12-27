@@ -1,8 +1,9 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-// The Chrome/Chromium that headless checks open (scripts/smoke.mjs, tests/browser/): $CHROME_PATH, else
-// Playwright's Chromium in $PLAYWRIGHT_BROWSERS_PATH, else a system Chrome/Chromium. Undefined when there is none.
+// Returns the path of the Chrome or Chromium used by the headless checks (scripts/smoke.mjs, tests/browser/). It looks
+// for $CHROME_PATH, then for Playwright's Chromium in $PLAYWRIGHT_BROWSERS_PATH, and then for one installed in the
+// system. Undefined when there is none.
 export function findBrowser() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH
   const pw = process.env.PLAYWRIGHT_BROWSERS_PATH

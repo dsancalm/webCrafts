@@ -1,5 +1,5 @@
-// Packed apps in headless Chrome, on sites built from fake releases with a budget small enough that the build
-// packs them: the stored .gz files must reach the app as their original bytes, with no failed request.
+// Tests the packed apps in headless Chrome, on sites built from fake releases with a budget so small that the build
+// packs them. The app has to receive the original bytes of the stored .gz files, without failed requests.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, writeFileSync } from 'node:fs'
@@ -23,7 +23,7 @@ ${pad(600 * 1024)}`
 const workerJs = `postMessage('worker-ok')${pad(600 * 1024)}`
 
 const files = { 'index.html': page, 'main.js': mainJs, 'worker.js': workerJs, 'data.bin': DATA }
-// Into `dir`/dist, with a budget that packs both apps unless said otherwise.
+// Builds the site in `dir`/dist. The default budget makes the build pack both apps.
 const build = (dir, budget = '1') =>
   buildSite(dir, {
     releases: { 'o/plain': [release('v1', files)], 'o/iso': [release('v1', files)] },
@@ -80,16 +80,16 @@ test('an isolated app keeps working for a returning visitor after the site is re
     tab.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`))
     await tab.goto(`${site}lemon-studio/`)
     await started()
-    // (the old worker doesn't know the original sizes: no Content-Length for the HEAD request)
+    // the old worker doesn't know the original sizes, so the HEAD request has no Content-Length
     assert.match(await tab.title(), /^started true worker-ok /, 'the old worker finds the packed files')
     assert.equal(await tab.evaluate(() => crossOriginIsolated), true)
     assert.deepEqual(problems, [])
   })
 })
 
-// On <user>.github.io every Pages site of the user shares the origin: a worker another site registered over
-// this one's folder (here, over /webCrafts/) mustn't be taken for the app's own, even one that isolates the
-// page as coi-serviceworker does.
+// On <user>.github.io, all the Pages sites of the user share the origin. If another site registered a worker whose
+// scope covers this folder (here, /webCrafts/), it must not be mistaken for the app's own worker, even if it isolates
+// the page as coi-serviceworker does.
 test('packed apps start under a foreign service worker whose scope covers their folder', { timeout: 120_000 }, async () => {
   const dir = tempDir()
   await build(dir)

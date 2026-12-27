@@ -22,7 +22,7 @@ test('rejects duplicate ids, bad ids, bad repos and bad pins', () => {
   const app = (extra) => ({ id: 'a', name: 'A', repo: 'o/a', description: { en: 'A' }, ...extra })
   assert.throws(() => parseCatalog(group([app(), app()])), /duplicate/)
   assert.throws(() => parseCatalog(group([app({ id: 'Bad Id' })])), /lowercase/)
-  // the dashboard's own folders in the site: installing the app there would wipe them
+  // these are folders of the dashboard, and installing an app there would delete them
   for (const id of ['assets', 'icons']) assert.throws(() => parseCatalog(group([app({ id })])), /dashboard/)
   assert.throws(() => parseCatalog(group([app({ repo: 'nope' })])), /owner\/name/)
   assert.throws(() => parseCatalog(group([app({ asset: '(' })])), /Invalid regular expression/)

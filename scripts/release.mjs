@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// The next release of webCrafts (the "release" job of .github/workflows/pages.yml): its version and its notes.
+// Works out the version and the notes of the next webCrafts release. The "release" job of .github/workflows/pages.yml
+// runs it.
 //
 //   node scripts/release.mjs --built versions.json --notes notes.md [--catalog apps.json]
 //
-// The version is semantic and comes from the titles of what was merged since the last v* tag, written as
-// "type: summary": `feat` moves the minor, `fix` the patch and a `!` before the colon the major. Anything else
-// makes no release by itself: the daily app updates (update.yml's commits) and the other types wait for the next
-// feat or fix, and are listed in its notes. With no tag yet, the release is v1.0.0.
+// The version is semantic. It comes from the titles of the changes merged since the last v* tag, which are written as
+// "type: summary": `feat` increases the minor number, `fix` the patch number, and a `!` before the colon the major
+// number. The other types and the daily app updates (the commits of update.yml) don't make a release by themselves.
+// They wait for the next feat or fix and are listed in its notes. If there is no tag yet, the release is v1.0.0.
 //
-// Writes `tag` to GITHUB_OUTPUT, empty when there is nothing to release. --built is the versions.json of the site
-// that was built, so the notes only name the apps it has. A site missing an app because its download or install
-// failed, or its release is gone, isn't released: build.mjs carries on without it.
+// Writes `tag` to GITHUB_OUTPUT, empty when there is nothing to release. --built is the versions.json of the built
+// site, so the notes only name the apps it contains. build.mjs carries on when an app can't be downloaded or
+// installed, or when its release no longer exists. A site that lacks an app for one of those reasons isn't released.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
@@ -28,7 +29,8 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 
 const last = git('tag', '--list', 'v*', '--sort=-v:refname').split('\n').find((t) => /^v\d+\.\d+\.\d+$/.test(t))
 
-// What each merge brought: the pull request's title is the subject of a squash, and the body of a merge commit.
+// Returns the change of each merge. The title of the pull request is the subject of a squash commit and the body of a
+// merge commit.
 function changesSince(tag) {
   const log = git('log', '--first-parent', '--format=%an%x1f%s%x1f%b%x1e', `${tag}..HEAD`)
   return log.split('\x1e').map((entry) => entry.trim()).filter(Boolean)
@@ -50,9 +52,9 @@ function nextVersion(tag, changes) {
   return ''
 }
 
-// The apps the site of release `tag` had: its versions.json, attached to it. The lock file can't tell, because it
-// also has the apps that didn't fit. If that release was deleted, but not its tag, the notes list every app. Any other
-// error stops the release: its notes couldn't be put right afterwards.
+// Returns the apps in the site of release `tag`, read from the versions.json attached to it. The lock file can't be
+// used for this, because it also has the apps that didn't fit. If the release was deleted but its tag wasn't, the notes
+// list every app. Any other error stops the release, because its notes couldn't be corrected afterwards.
 function releasedApps(tag) {
   try {
     return JSON.parse(execFileSync('gh', ['release', 'download', tag, '--pattern', 'versions.json', '--output', '-'], { encoding: 'utf8' })).apps
@@ -90,7 +92,7 @@ if (tag) {
     ...section('Arreglos', changes.filter((c) => !c.breaking && c.type === 'fix').map((c) => c.summary)),
     ...section(Object.keys(before).length ? 'Cambios en las apps' : 'Apps incluidas', apps),
     ...section('Otros cambios', changes.filter(isOther).map((c) => c.title)),
-    '`webcrafts.tar` es la web ya construida, para servirla desde otro sitio: el README explica cómo. `versions.json` dice qué apps lleva.',
+    '`webcrafts.tar` contiene la web ya construida. El README indica cómo servirla desde otro servidor. `versions.json` contiene la lista de apps incluidas.',
     '',
   ].join('\n'))
 }
