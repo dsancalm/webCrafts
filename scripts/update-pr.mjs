@@ -58,6 +58,7 @@ if (!exists || !succeeds('diff', '--quiet', REMOTE, update) || !succeeds('merge-
 const body = `${message}
 
 Este PR se genera a partir de \`main\` y se renueva cada día hasta que se fusiona, por lo que no se debe editar a mano. Para
-fusionarlo se debe pulsar «Approve workflows to run» y esperar a que la CI termine en verde.`
+fusionarlo se debe pulsar «Approve workflows to run», esperar a que la CI termine en verde y usar merge o squash. No se
+debe usar rebase, porque recuperaría versiones de días anteriores.`
 if (number) gh('api', '-X', 'PATCH', `repos/${repo}/pulls/${number}`, '-f', `body=${body}`, '--silent')
 else console.log(gh('pr', 'create', '--base', 'main', '--head', BRANCH, '--title', 'chore: actualizar las apps', '--body', body))

@@ -44,6 +44,8 @@ Para usar las apps no es necesario instalar nada: basta con abrir la web.
 2. Activar los workflows en la pestaña Actions.
 3. Elegir «GitHub Actions» en Settings › Pages › Source.
 4. Lanzar el workflow `Build and deploy to GitHub Pages`.
+5. Para recibir las actualizaciones de las apps, permitir que los workflows abran PR. En
+   [Actualización de las apps](docs/actualizacion-de-apps.md) se indican el ajuste y cómo fusionar el PR diario.
 
 ### Copia propia en otro servidor
 

@@ -44,6 +44,8 @@ The apps need no installation: open the website to use them.
 2. Enable the workflows in the Actions tab.
 3. Choose "GitHub Actions" in Settings › Pages › Source.
 4. Run the `Build and deploy to GitHub Pages` workflow.
+5. To receive app updates, allow the workflows to open pull requests. [App updates](docs/actualizacion-de-apps.md)
+   (in Spanish) names the setting and explains how to merge the daily one.
 
 ### Your own copy on another server
 

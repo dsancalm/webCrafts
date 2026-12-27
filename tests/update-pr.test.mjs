@@ -79,7 +79,7 @@ test('one pull request, renewed without touching main and only when there is som
   assert.notEqual(branch('apps-update'), pushed)
 })
 
-// Dioni can merge in any way, and GitHub keeps the branch.
+// GitHub keeps the branch after merging. A rebase isn't supported (see docs/actualizacion-de-apps.md).
 for (const how of ['--no-ff', '--squash']) {
   test(`after merging with ${how}, the next pull request has no conflicts`, () => {
     const { daily, merge, lockOf } = setup()

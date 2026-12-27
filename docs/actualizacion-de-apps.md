@@ -17,7 +17,10 @@ Hay un único PR, desde la rama `apps-update`, que se renueva cada día hasta qu
 
 1. Se pulsa «Approve workflows to run» en el PR. GitHub lo exige porque el PR lo abre un workflow.
 2. Se espera a que la CI termine en verde.
-3. Se fusiona. La fusión despliega la web.
+3. Se fusiona con «Create a merge commit» o «Squash and merge». La fusión despliega la web.
+
+No se debe usar «Rebase and merge»: la rama conserva los commits de los días anteriores, y el rebase los volvería a
+aplicar, incluidas las versiones que ya no están en el PR.
 
 El contenido se calcula de nuevo cada día a partir de `main`, por lo que la rama no se debe editar a mano. Si una app no
 supera las comprobaciones un día, sale del PR y vuelve cuando las supera. Si no queda ninguna actualización pendiente, el

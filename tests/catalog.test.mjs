@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadCatalog, parseCatalog } from '../scripts/lib/catalog.mjs'
+import { lockedTag, readLock } from '../scripts/lib/lock.mjs'
 
 const root = join(import.meta.dirname, '..')
 
@@ -15,6 +16,13 @@ test('apps.json is valid and every app has an icon and both descriptions', () =>
     assert.ok(app.description.es, `${app.id}: description.es`)
     assert.match(app.accent ?? '#000000', /^#[0-9a-f]{6}$/i, `${app.id}: accent`)
   }
+})
+
+// An app without a version has none to stay on when its release fails, so it would block the daily pull request, and with
+// it the updates of the others. node scripts/update.mjs adds the version.
+test('every app has a version in versions.lock.json', () => {
+  const lock = readLock(join(root, 'versions.lock.json'))
+  assert.deepEqual(loadCatalog(join(root, 'apps.json')).apps.filter((app) => !lockedTag(lock, app.id)).map((app) => app.id), [])
 })
 
 test('rejects duplicate ids, bad ids, bad repos and bad pins', () => {
