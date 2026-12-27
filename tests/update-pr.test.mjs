@@ -30,7 +30,6 @@ function repo() {
   mkdirSync(bin)
   writeFileSync(join(bin, 'gh'), `#!/bin/sh
 case "$1 $2" in
-  'pr list') cat '${open}' 2> /dev/null; exit 0 ;;
   'pr create') echo 7 > '${open}' ;;
   'pr close') rm '${open}' ;;
 esac
@@ -42,7 +41,7 @@ echo "$1 $2" >> '${log}'
     writeFileSync(join(run, 'site', 'versions.lock.json'), lock)
     writeFileSync(join(run, 'message.txt'), `Update WordCraft v1 → ${lock}\n`)
     rmSync(log, { force: true })
-    const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, RUNNER_TEMP: run, GITHUB_REF_NAME: 'main', GITHUB_REPOSITORY: 'o/site' }
+    const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, RUNNER_TEMP: run, NUMBER: existsSync(open) ? readFileSync(open, 'utf8').trim() : '', GITHUB_REF_NAME: 'main', GITHUB_REPOSITORY: 'o/site' }
     execFileSync('bash', ['-e', '-c', step], { cwd: join(run, 'site'), env, stdio: 'pipe' })
     return existsSync(log) ? readFileSync(log, 'utf8').trim() : ''
   }

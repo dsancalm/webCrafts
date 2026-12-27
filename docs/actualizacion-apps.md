@@ -11,8 +11,8 @@ Con las que pasan se actualizan `versions.lock.json` y `THIRD-PARTY-NOTICES.md`,
 workflow no escribe en `main`. Mientras el PR siga abierto, cada día se vuelve a generar a partir de `main` y se renueva
 el mismo, así que siempre contiene todo lo pendiente. Si deja de haber algo que actualizar, se cierra.
 
-Si una release falla, esa app se queda en la versión que tenía y las demás siguen. El resumen de la ejecución indica el
-motivo.
+Si una release falla, o ese día no se puede consultar el repositorio de una app, las demás apps siguen. Esa se queda en la
+versión que tenía, o en la que ya estaba pendiente en el PR. El resumen de la ejecución indica el motivo.
 
 La prueba en Chrome se repite en cada PR y en cada despliegue. En un PR, un fallo deja la CI en rojo. En el despliegue
 aparece en el resumen y en las capturas, pero no frena la publicación de las demás apps.

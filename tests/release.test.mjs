@@ -7,9 +7,9 @@ import { app, tempDir, writeCatalog } from './helpers.mjs'
 
 const script = join(import.meta.dirname, '..', 'scripts', 'release.mjs')
 
-// A repository whose apps are WordCraft and SolidCraft, with one commit. `update` commits as update.yml does, and a squash of its pull request too. `release`
-// runs release.mjs on a site with those `apps`, and `published` are the ones of the site the last release holds: gh,
-// replaced by a script, gives them.
+// A repository whose apps are WordCraft and SolidCraft, with one commit. `update` commits as update.yml does, and a
+// squash of its pull request too. `release` runs release.mjs on a site with those `apps`, and `published` are the ones of
+// the site the last release holds: gh, replaced by a script, gives them.
 function repo() {
   const dir = tempDir()
   const git = (...args) => execFileSync('git', ['-c', 'user.name=Dev', '-c', 'user.email=dev@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, encoding: 'utf8' })

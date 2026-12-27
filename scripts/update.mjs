@@ -5,10 +5,13 @@
 // whose license can't go in THIRD-PARTY-NOTICES.md (lib/notices.mjs) is held back: the app stays on the version it has.
 //
 //   node scripts/update.mjs [--catalog apps.json] [--lock versions.lock.json] [--cache .cache]
-//                           [--verify] [--message-file path]
+//                           [--verify] [--pending lock.json] [--message-file path]
 //
 // With --verify, the releases about to be promoted are first built and opened in headless Chrome (the same
 // check scripts/smoke.mjs runs for the deploy): one that fails is held back too.
+//
+// --pending is the lock file of the update that waits to be merged. An app whose newest release can't be looked up, or is
+// held back, stays on the version it has there, so a bad day takes nothing out of that update.
 //
 // --message-file gets the commit message, when the file changed.
 import { execFileSync } from 'node:child_process'
@@ -29,6 +32,7 @@ const { values: opts } = parseArgs({
     lock: { type: 'string', default: 'versions.lock.json' },
     cache: { type: 'string', default: '.cache' },
     verify: { type: 'boolean', default: false },
+    pending: { type: 'string' },
     'message-file': { type: 'string' },
   },
 })
@@ -36,6 +40,7 @@ const { values: opts } = parseArgs({
 const catalog = loadCatalog(opts.catalog)
 const lock = readLock(opts.lock)
 const before = structuredClone(lock.apps)
+const pending = opts.pending ? readLock(opts.pending).apps : {}
 const order = catalog.apps.map((a) => a.id)
 const warn = (text) => {
   console.warn(text)
@@ -47,8 +52,22 @@ const pins = [] // pinned apps whose lock entry moves: { app, from, to }
 const heldBack = [] // new releases that failed the license check or --verify: { app, from, to, reason }
 const lookupFailures = []
 
+// The version an app stays on when it can't move to its newest release: the pending one, if it comes from the one it has.
+function stayOn(app) {
+  const [tag, ...older] = pending[app.id] ?? []
+  const current = before[app.id]?.[0]
+  return older.includes(current) ? tag : current
+}
+
+const lineOf = (app, from, to) => `${app.name} ${from ? `${from} → ` : ''}${to}`
+function moveTo(app, from, to) {
+  promote(lock, app.id, to)
+  updates.push({ app, from, to, line: lineOf(app, from, to) })
+}
+
 for (const app of catalog.apps) {
   const current = lockedTag(lock, app.id)
+  const stay = stayOn(app)
   if (app.pin) {
     if (current !== app.pin) {
       promote(lock, app.id, app.pin)
@@ -71,17 +90,18 @@ for (const app of catalog.apps) {
     try {
       await noticeOf(app, tag)
     } catch (e) {
-      heldBack.push({ app, from: current ?? 'nothing', to: tag, reason: e.message })
-      warn(`${app.id}: ${tag} ${e.message}; staying on ${current ?? 'nothing'}`)
+      heldBack.push({ app, from: stay ?? 'nothing', to: tag, reason: e.message })
+      warn(`${app.id}: ${tag} ${e.message}; staying on ${stay ?? 'nothing'}`)
+      if (stay !== current) moveTo(app, current, stay)
       continue
     }
-    promote(lock, app.id, tag)
-    updates.push({ app, from: current, to: tag, line: `${app.name} ${current ? `${current} → ` : ''}${tag}` })
+    moveTo(app, current, tag)
     console.log(`${app.id}: ${current ?? 'nothing'} → ${tag}`)
   } catch (e) {
-    const text = `${app.id}: ${e.message}; stays on ${current ?? 'nothing'}`
+    const text = `${app.id}: ${e.message}; stays on ${stay ?? 'nothing'}`
     lookupFailures.push(text)
     warn(text)
+    if (stay !== current) moveTo(app, current, stay)
   }
 }
 
@@ -154,10 +174,15 @@ if (opts.verify && updates.length) {
       warn(`${u.app.id}: ${u.to} ${reason} and there is no earlier version to stay on; add pin or skipTags in apps.json`)
       return true
     }
+    const stay = stayOn(u.app)
     lock.apps[u.app.id] = before[u.app.id]
-    heldBack.push({ app: u.app, from: u.from, to: u.to, reason })
-    warn(`${u.app.id}: ${u.to} ${reason}; staying on ${u.from}`)
-    return false
+    heldBack.push({ app: u.app, from: stay, to: u.to, reason })
+    warn(`${u.app.id}: ${u.to} ${reason}; staying on ${stay}`)
+    if (stay === u.from) return false
+    // The pending version passed this check the day it came in, and its pull request checks it again.
+    promote(lock, u.app.id, stay)
+    u.line = lineOf(u.app, u.from, stay)
+    return true
   })
 }
 

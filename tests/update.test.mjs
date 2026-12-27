@@ -212,3 +212,36 @@ test('update.mjs --verify holds back releases that fail the trial build or Chrom
     gh.close()
   }
 })
+
+// The daily pull request is made anew from the default branch: without this, a bad day would close it or take apps out.
+test('an app whose lookup or check fails today stays on the version that waits to be merged', async () => {
+  const newer = (repo) => [webRelease('v3', '2026-10-05T00:00:00Z', `${repo}-web-3.zip`), webRelease('v2', '2026-10-03T00:00:00Z', `${repo}-web-2.zip`)]
+  const gh = await fakeGitHub({ 'o/photo': newer('photo'), 'o/word': newer('word').slice(1), 'o/grid': [newer('grid')[1], webRelease('v1', '2026-10-01T00:00:00Z', 'grid-web-1.zip')], 'o/other': newer('other') }) // o/gone isn't there: its lookup fails
+  const dir = tempDir()
+  const lock = join(dir, 'versions.lock.json')
+  const pending = join(dir, 'pending.json')
+  writeCatalog(join(dir, 'apps.json'), [
+    app('photocraft', 'o/photo', { name: 'PhotoCraft' }),
+    app('wordcraft', 'o/word', { name: 'WordCraft' }),
+    app('gone', 'o/gone', { name: 'Gone' }),
+    app('ahead', 'o/gone', { name: 'Ahead' }),
+    app('gridcraft', 'o/grid', { name: 'GridCraft', skipTags: ['v2'] }),
+    app('other', 'o/other', { name: 'Other' }),
+  ])
+  writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1'], wordcraft: ['v1'], gone: ['v1'], ahead: ['v3', 'v1'], gridcraft: ['v1'], other: ['v1'] } }))
+  writeFileSync(pending, JSON.stringify({ apps: { photocraft: ['v2', 'v1'], wordcraft: ['v2', 'v1'], gone: ['v2', 'v1'], ahead: ['v2', 'v1'], gridcraft: ['v2', 'v1'], other: ['v1'] } }))
+  try {
+    await runUpdate(dir, gh, { script: stubScripts(), args: ['--verify', '--pending', pending], env: { STUB_BUILD_FAIL: '', STUB_SMOKE_FAIL: 'photocraft,wordcraft,other' } })
+    assert.deepEqual(readLock(lock).apps, {
+      photocraft: ['v2', 'v1'], // v3 fails: the pending v2 stays
+      wordcraft: ['v2', 'v1'], // the pending release itself fails today
+      gone: ['v2', 'v1'],
+      ahead: ['v3', 'v1'], // the default branch went past the pending version meanwhile
+      gridcraft: ['v1'], // the pending release is no longer wanted
+      other: ['v1'], // nothing pending
+    })
+    assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update PhotoCraft v1 → v2, WordCraft v1 → v2, Gone v1 → v2\n')
+  } finally {
+    gh.close()
+  }
+})
