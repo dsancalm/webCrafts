@@ -1,5 +1,5 @@
-// Dashboard behavior: language and naming toggles (both remembered), search, local dates, the wall of icons in
-// the hero and "Clear data".
+// Behavior of the dashboard: the language and naming switches, whose value is remembered, the search, the dates in the
+// user's format, the wall of icons in the hero and "Clear data".
 const root = document.documentElement
 const save = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
 const TEXT = {
@@ -31,7 +31,7 @@ const TEXT = {
 const text = () => TEXT[root.dataset.lang]
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
-// Text that was swapped for another comes in from just below.
+// Animates a text that replaced another one, which appears from slightly below.
 const rise = (el, delay = 0) => {
   if (reducedMotion.matches) return
   el.animate([{ opacity: 0, transform: 'translateY(0.4em)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay, easing: EASE, fill: 'backwards' })
@@ -72,7 +72,7 @@ naming.addEventListener('change', () => {
   swapped.forEach((el, i) => rise(el, i * 12))
 })
 
-// Search: every word typed must appear in the card's name, alternative, description or repo.
+// Search. Every word typed has to appear in the name, alternative, description or repo of the card.
 const cards = [...document.querySelectorAll('.card')]
 const groups = [...document.querySelectorAll('.group')]
 const empty = document.querySelector('.empty')
@@ -83,7 +83,7 @@ const apps = document.getElementById('apps')
 const found = document.getElementById('found')
 const jumps = [...document.querySelectorAll('.jump a')]
 
-// Runs `update`, which shows and hides cards, and slides the ones that stay from where they were to their new place.
+// Runs `update`, which shows and hides cards, and moves the ones that remain from their old position to the new one.
 function rearrange(update) {
   if (reducedMotion.matches) return update()
   const shown = () => cards.filter((c) => !c.hidden)
@@ -110,7 +110,7 @@ function search() {
     for (const card of cards) card.hidden = !words.every((w) => card.dataset.search.includes(w))
     for (const group of groups) group.hidden = !group.querySelector('.card:not([hidden])')
     for (const jump of jumps) jump.hidden = document.querySelector(jump.hash).hidden
-    // The results start at the top of the list, which the page may be scrolled past.
+    // The results start at the top of the list, and the page may be scrolled further down.
     apps.classList.toggle('searching', words.length > 0)
     if (words.length && apps.getBoundingClientRect().top < filter.getBoundingClientRect().bottom) apps.scrollIntoView({ behavior: 'instant' })
   })
@@ -141,8 +141,8 @@ document.addEventListener('keydown', (e) => {
   filter.focus()
 })
 
-// The wall of icons: a lens enlarges the tiles around a point and pushes the rest aside. It follows the pointer;
-// left alone, it moves to another app every few seconds and the caption names it.
+// The wall of icons. A lens enlarges the tiles around a point and pushes the rest aside. The lens follows the pointer.
+// When the pointer isn't on the wall, it moves to another app every few seconds, and the caption shows the app's name.
 const wall = document.querySelector('.wall')
 if (wall) {
   const tiles = [...wall.querySelectorAll('.tile')]
@@ -159,7 +159,7 @@ if (wall) {
   let frame = 0
   let last = 0
 
-  // (offsetLeft and friends ignore the transforms the lens sets.)
+  // offsetLeft and similar properties ignore the transforms applied by the lens.
   const measure = () => {
     places = tiles.map((t) => ({ x: t.offsetLeft + t.offsetWidth / 2, y: t.offsetTop + t.offsetHeight / 2 }))
     pitch = tiles[0].offsetWidth * 1.14
@@ -179,7 +179,7 @@ if (wall) {
     })
     const moving = Math.abs(target.x - lens.x) + Math.abs(target.y - lens.y) > 0.2 || Math.abs(target.power - lens.power) > 0.002
     frame = moving ? requestAnimationFrame(draw) : 0
-    // The tiles moved under a pointer that may have stopped: name the one that ended up there.
+    // The tiles may have moved under a still pointer, so the caption is updated with the tile that is there now.
     if (!moving && hovering) showAt(pointer)
   }
   const move = (x, y) => {
@@ -243,11 +243,11 @@ if (wall) {
   applyMotion()
 }
 
-// "Clear data": only what the apps keep in this browser under this site's folder: service workers, Cache
-// Storage entries and cookies whose path is in it. IndexedDB, browser files (OPFS), local and session storage
-// and cookies for '/' belong to the whole origin, which on <user>.github.io every Pages site of that user
-// shares and can't be told apart by site, so they are left alone. The dialog shows the size of what it will
-// delete: that of the cached files (service workers and cookies weigh next to nothing).
+// "Clear data" only deletes what the apps keep in this browser under this site's folder: service workers, Cache Storage
+// entries and cookies whose path is in it. IndexedDB, browser files (OPFS), local and session storage and the cookies
+// for '/' belong to the whole origin. On <user>.github.io, all the Pages sites of that user share the origin and there
+// is no way to know which site each item comes from, so they are not deleted. The size shown in the dialog is that of
+// the cached files, because service workers and cookies take up almost nothing.
 const dialog = document.querySelector('dialog.reset')
 const base = new URL('.', location.href)
 const inSite = (url) => url.startsWith(base.href)
@@ -259,8 +259,8 @@ const formatSize = (bytes) =>
       ? `${(bytes / 1024 ** 2).toFixed(1)} MB`
       : `${Math.round(bytes / 1024)} KB`
 
-// Runs in a short-lived worker (see siteCachesIn): finds the Cache Storage entries under `base`, deletes them
-// if `clear`, and says how many caches had some and what they weigh.
+// Runs in a temporary worker (see siteCachesIn). It finds the Cache Storage entries under `base`, deletes them if
+// `clear` is true, and returns how many caches had any and their total size.
 function siteCaches() {
   onmessage = async ({ data: { base, clear } }) => {
     try {
@@ -270,7 +270,7 @@ function siteCaches() {
         const cache = await caches.open(name)
         const requests = await cache.keys()
         const mine = requests.filter((r) => r.url.startsWith(base))
-        if (!mine.length) continue // (an empty cache can't be told apart by site: it stays)
+        if (!mine.length) continue // an empty cache is kept, because there is no way to know which site it belongs to
         count++
         for (const r of mine) bytes += (await (await cache.match(r))?.blob())?.size ?? 0
         if (!clear) continue
@@ -284,8 +284,8 @@ function siteCaches() {
   }
 }
 
-// A deleted cache stays on disk while any page or worker still holds it open, and each one has to be opened
-// to read its URLs: a worker does it, and ending the worker lets go of them at once.
+// A deleted cache stays on disk while a page or a worker has it open, and each cache has to be opened to read its URLs.
+// This is done in a worker because all the caches are released at once when the worker ends.
 const siteCachesIn = (clear) =>
   new Promise((resolve, reject) => {
     const url = URL.createObjectURL(new Blob([`(${siteCaches})()`], { type: 'text/javascript' }))
@@ -302,7 +302,7 @@ const siteCachesIn = (clear) =>
 
 async function clearSiteData(appIds) {
   const done = { workers: 0, caches: 0, bytes: 0, cookies: 0, failed: false }
-  // Each step runs only where the browser has its API.
+  // Each step only runs if the browser has the API it needs.
   const step = async (supported, fn) => {
     if (!supported) return
     try {
@@ -323,11 +323,11 @@ async function clearSiteData(appIds) {
     done.bytes = bytes
   })
   await step(true, async () => {
-    // A cookie is only visible from its own path: those the apps set for their folder are read and expired
-    // through a hidden iframe of a small same-origin file there (the app's icon). document.cookie doesn't
-    // say which path each one has, so every name seen is expired at this site's paths only, never at '/',
-    // and what disappeared is counted. A cookie set without a path gets its page's folder without the
-    // final slash ('/webCrafts/app'), one set with it keeps it: both are expired.
+    // A cookie is only visible from its own path. The ones that the apps set for their folder are read and expired
+    // through a hidden iframe that loads a small file from that folder (the app's icon). document.cookie doesn't give
+    // the path of each cookie, so every name found is expired in the paths of this site, never in '/', and the cookies
+    // that disappear are counted. A cookie set without a path gets the folder of its page without the final slash
+    // ('/webCrafts/app'), and one set with the slash keeps it, so both paths are expired.
     const count = (doc) => doc.cookie.split(';').filter((c) => c.trim()).length
     const expire = (doc, folder) => {
       const before = count(doc)
@@ -368,9 +368,9 @@ const usageLine = dialog.querySelector('.usage')
 const result = dialog.querySelector('.result')
 const [cancel, go, close] = ['.cancel', '.go', '.close'].map((s) => dialog.querySelector(s))
 
-// `busy` while a deletion runs: the dialog can be closed (Escape) and opened again meanwhile, and then it
-// shows that one until it ends instead of offering a second. `opened` tells a late size estimate from an
-// earlier opening to stay quiet.
+// `busy` is true while data is being deleted. During that time the dialog can be closed (Escape) and opened again, and
+// it then shows the deletion in progress instead of offering another one. `opened` is used to ignore a size estimate
+// that arrives late, from an earlier time the dialog was opened.
 let busy = false
 let opened = 0
 

@@ -1,4 +1,4 @@
-// The dashboard in headless Chrome: search, sections and the wall of icons in the hero.
+// Tests the dashboard in headless Chrome: the search, the sections and the wall of icons in the hero.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
@@ -26,7 +26,8 @@ test('the dashboard: search, wall of icons and reduced motion', { timeout: 60_00
     await tab.keyboard.press('Enter')
     assert.equal(tab.url(), site)
 
-    // The list is right as soon as a key is typed (Enter may follow at once), whatever is still moving.
+    // The list has to be correct as soon as a key is typed, even if the animation hasn't finished, because Enter may
+    // come right after.
     await tab.fill('#filter', 'vector')
     assert.deepEqual(await visible(), ['vectorcraft'])
     assert.equal(await tab.textContent('#found'), '1 app found')
@@ -37,14 +38,14 @@ test('the dashboard: search, wall of icons and reduced motion', { timeout: 60_00
     assert.deepEqual(await visible(), ['photocraft', 'vectorcraft', 'wordcraft'])
     assert.equal(await tab.evaluate(() => document.activeElement.id), 'filter')
 
-    // The caption names the tile under the pointer, in the naming chosen.
+    // The caption names the tile under the pointer, with the naming option chosen.
     const caption = () => tab.innerText('.caption')
     await tab.hover('.tile[data-id="wordcraft"]')
     assert.equal(await caption(), 'Word\nAlternative to Big Word')
     await tab.click('.switch')
     assert.equal(await caption(), 'Big Word\nWord · open source')
 
-    // Left alone it moves on by itself, until it's paused (WCAG 2.2.2).
+    // Without the pointer it moves by itself until it is paused (WCAG 2.2.2).
     await tab.mouse.move(0, 0)
     await tab.waitForFunction(() => !document.querySelector('.caption').innerText.startsWith('Big Word'), null, { timeout: 10_000 })
     await tab.click('.pause')
@@ -52,9 +53,10 @@ test('the dashboard: search, wall of icons and reduced motion', { timeout: 60_00
     await tab.waitForTimeout(3500)
     assert.equal(await caption(), paused)
 
-    // With the list scrolled: a section link goes back to the section's start, and using the bar doesn't scroll.
+    // When the list is scrolled, a section link goes to the start of the section and using the bar doesn't scroll the
+    // page.
     await tab.setViewportSize({ width: 1100, height: 300 })
-    await tab.emulateMedia({ reducedMotion: 'reduce' }) // (no smooth scrolling to wait for)
+    await tab.emulateMedia({ reducedMotion: 'reduce' }) // avoids waiting for the smooth scrolling
     await tab.evaluate(() => scrollTo(0, document.body.scrollHeight))
     await tab.click('.jump a')
     assert.equal(await tab.evaluate(() => Math.round(document.querySelector('.group').getBoundingClientRect().top)), 88)
@@ -63,7 +65,7 @@ test('the dashboard: search, wall of icons and reduced motion', { timeout: 60_00
     await tab.click('.switch')
     assert.equal(await tab.evaluate(() => scrollY), y)
 
-    // Searching from there brings the results into view, below the bar.
+    // A search from that position brings the results into view below the bar.
     for (const [query, first] of [['photo', '.card'], ['nothing like this', '.empty p']]) {
       await tab.evaluate(() => scrollBy({ top: 120, behavior: 'instant' }))
       await tab.fill('#filter', query)

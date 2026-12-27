@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const REPO = /^[\w.-]+\/[\w.-]+$/
 
-// apps.json, checked.
+// Reads apps.json and validates it.
 export function loadCatalog(file) {
   return parseCatalog(JSON.parse(readFileSync(file, 'utf8')))
 }
@@ -21,7 +21,7 @@ export function parseCatalog(data) {
         seen.add(app.id)
         if (!REPO.test(app.repo ?? '')) throw new Error(`app ${app.id}: repo must be owner/name`)
         if (!app.name || !app.description?.en) throw new Error(`app ${app.id}: needs a name and description.en`)
-        if (app.asset) new RegExp(app.asset) // throws on a bad pattern
+        if (app.asset) new RegExp(app.asset) // throws if the pattern isn't valid
         if (app.prerelease !== undefined && typeof app.prerelease !== 'boolean') throw new Error(`app ${app.id}: prerelease must be true or false`)
         if (app.drafts !== undefined && typeof app.drafts !== 'boolean') throw new Error(`app ${app.id}: drafts must be true or false`)
         if (app.recents !== undefined && typeof app.recents !== 'boolean') throw new Error(`app ${app.id}: recents must be true or false`)

@@ -1,9 +1,9 @@
-// The dashboard page (dist/index.html), rendered from the catalog and what the build installed.
+// Generates the dashboard page (dist/index.html) from the catalog and the results of the build.
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
-// Text in both languages; the stylesheet shows the one in <html data-lang>.
+// Returns a text in both languages. The stylesheet shows the one set in <html data-lang>.
 const t = (en, es = en) => (en === es ? esc(en) : `<span class="l-en">${esc(en)}</span><span class="l-es">${esc(es)}</span>`)
 
 const GITHUB_MARK =
@@ -24,7 +24,7 @@ const formatDate = (iso) => (iso ? new Date(iso).toISOString().slice(0, 10) : ''
 
 const hrefOf = (app, { status }) => (status === 'ok' ? `${app.id}/` : status === 'external' ? app.external : null)
 
-// An app's name and its second line, in both namings.
+// The name of an app and its second line, for both naming options.
 const names = (app) => `<span class="own">${esc(app.name)}</span><span class="alt">${esc(app.alternativeTo ?? app.name)}</span>`
 const subtitle = (app) =>
   app.alternativeTo
@@ -80,8 +80,9 @@ function section(group, results) {
       </section>`
 }
 
-// The wall of icons in the hero. A shortcut for the pointer: every app is also a card below, so the keyboard and
-// screen readers skip it. The caption (the app under the lens, see main.js) fills what the last row leaves free.
+// The wall of icons in the hero. It is only a shortcut for the pointer. Every app also has a card below, so the
+// keyboard and screen readers skip the wall. The caption names the app under the lens (see main.js) and takes up the
+// columns left free by the last row.
 const WALL_COLUMNS = 6
 function wall(apps, results) {
   if (!apps.length) return ''
@@ -115,7 +116,7 @@ export function renderDashboard({ catalog, results, builtAt, siteRepo }) {
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <script>
-    // Language and naming before the first paint (assets/main.js keeps them in sync with the toggles).
+    // Sets the language and the naming before the first paint. assets/main.js keeps them in sync with the switches.
     {
       const root = document.documentElement
       const saved = (k) => { try { return localStorage.getItem(k) } catch { return null } }
@@ -238,7 +239,7 @@ export function renderNotFound() {
     <p><a id="home" href="/">webCrafts</a></p>
   </main>
   <script>
-    // On <user>.github.io/<repo>/ the site lives one folder down.
+    // On <user>.github.io/<repo>/ the home page is in the first folder of the path.
     if (location.hostname.endsWith('.github.io')) {
       const first = location.pathname.split('/')[1]
       if (first) document.getElementById('home').href = '/' + first + '/'

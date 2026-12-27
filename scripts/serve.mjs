@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Serves dist/ the way GitHub Pages serves a project site: under /<repo>/, folders redirect to their
-// trailing slash and answer with their index.html, unknown paths get 404.html.
+// Serves dist/ the way GitHub Pages serves a project site. The site is under /<repo>/, a folder is redirected to its
+// path with a trailing slash and answers with its index.html, and an unknown path answers with 404.html.
 //
 //   node scripts/serve.mjs [--dir dist] [--base /webCrafts/] [--port 8080]
 import { createReadStream, existsSync, statSync } from 'node:fs'

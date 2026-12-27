@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-// Writes THIRD-PARTY-NOTICES.md: what the site hands out that isn't ours, with its version, license, copyright and
-// license texts (lib/notices.mjs). The apps are the ones in apps.json, at their pin or their tag in versions.lock.json.
-// .github/workflows/update.yml runs it every day; run it by hand after changing apps.json or versions.lock.json.
+// Writes THIRD-PARTY-NOTICES.md, the list of third-party components that the site distributes, with their version,
+// license, copyright and license texts (lib/notices.mjs). It covers the apps in apps.json, at their pin or their tag in
+// versions.lock.json. .github/workflows/update.yml runs it every day. After changing apps.json or versions.lock.json it
+// has to be run by hand.
 //
 //   node scripts/notices.mjs [--catalog apps.json] [--lock versions.lock.json] [--out THIRD-PARTY-NOTICES.md]
 //
-// An app whose repository can't be read now keeps the entry it had for that same version, with a warning, so it doesn't
-// stop the others. With none, it fails and writes nothing: no version goes out without its license (update.mjs already
-// leaves out the releases that lack it).
+// If the repository of an app can't be read, the app keeps the entry it had for that same version, with a warning, so
+// that the others can continue. If it had none, the script fails and writes nothing, because no version may be
+// distributed without its license. update.mjs already leaves out the releases that lack one.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { loadCatalog } from './lib/catalog.mjs'
@@ -28,7 +29,7 @@ const warn = (text) => console.warn(process.env.GITHUB_ACTIONS ? `::warning::${t
 const shipped = Object.entries(JSON.parse(readFileSync('package-lock.json', 'utf8')).packages).filter(([path, p]) => path && !p.dev)
 if (shipped.length) throw new Error(`not only for development, so it needs its notice here: ${shipped.map(([path]) => path).join(', ')}`)
 
-// The entries of the last run, by app: each one goes from its mark to the next.
+// Returns the entry that the last run wrote for an app. Each entry goes from its mark to the next one.
 const mark = (id) => `<!-- app: ${id} -->\n`
 const before = existsSync(opts.out) ? readFileSync(opts.out, 'utf8') : ''
 function previous(app, tag) {

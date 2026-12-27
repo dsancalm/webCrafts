@@ -67,7 +67,7 @@ test('clean drops host files, compressed twins and cargo leftovers', () => {
     mkdirSync(join(root, f, '..'), { recursive: true })
     writeFileSync(join(root, f), f)
   }
-  // build/ is the app's own here: no cargo marker.
+  // Here build/ belongs to the app, because there is no Cargo marker.
   const removed = clean(root).sort()
   assert.deepEqual(removed, ['.htaccess', '_headers', 'app.js.br', 'app.wasm.gz'])
   assert.ok(existsSync(join(root, 'pack.bin.gz')), 'a .gz without twin is kept')
@@ -85,10 +85,10 @@ test('addDrafts puts the drafts script right after the canvas, so it hears the a
     addDrafts(html, 'wordcraft'),
     '<head><script type="module">import init from "./w.js"</script></head><body>\n  <canvas id="wordcraft_canvas"></canvas>\n<script src="webcrafts-drafts.js" data-app="wordcraft"></script>\n  <div id="wordcraft_loading">Loading</div></body>',
   )
-  // A page whose canvas moved or was renamed fails the install rather than shipping an app that keeps no drafts.
+  // If the canvas of the page was moved or renamed, the install fails, because the app would not keep drafts.
   assert.throws(() => addDrafts('<canvas id="wordcraft_canvas_old"></canvas><canvas id="other"></canvas>', 'wordcraft'), /no <canvas id="wordcraft_canvas">/)
-  // Host mode is the script's to turn on: in the page, it would stay on with nobody to download the saves if the
-  // script didn't run.
+  // Only the script turns on host mode. If the page did it and the script didn't run, nothing would download the saved
+  // files.
   assert.doesNotMatch(addDrafts(html, 'wordcraft'), /data-host/)
   assert.doesNotMatch(patchPage(html, {}), /webcrafts-drafts/)
   assert.match(patchPage(html, { drafts: 'wordcraft' }), /<canvas id="wordcraft_canvas"><\/canvas>\n<script src="webcrafts-drafts\.js"/)
@@ -100,7 +100,8 @@ test('installZip ships the drafts script with the apps that keep drafts', () => 
   installZip(zip, join(out, 'wordcraft'), { app: { id: 'wordcraft', drafts: true }, siteDir: site })
   assert.equal(readFileSync(join(out, 'wordcraft', 'webcrafts-drafts.js'), 'utf8'), readFileSync(join(site, 'drafts.js'), 'utf8'))
   assert.match(readFileSync(join(out, 'wordcraft', 'index.html'), 'utf8'), /<script src="webcrafts-drafts\.js" data-app="wordcraft">/)
-  // With recent files only, in the head: nothing of the page is needed, and Lemon Studio's has no canvas.
+  // With recent files only, the script goes in the head, because it needs nothing from the page and Lemon Studio's has
+  // no canvas.
   installZip(makeZip({ 'index.html': '<html><head></head><body></body></html>' }), join(out, 'recents'), { app: { id: 'lemon-studio', recents: true }, siteDir: site })
   assert.ok(existsSync(join(out, 'recents', 'webcrafts-drafts.js')))
   assert.match(readFileSync(join(out, 'recents', 'index.html'), 'utf8'), /<head>\n<script src="webcrafts-drafts\.js" data-app="lemon-studio"><\/script>/)
@@ -134,8 +135,8 @@ test('installZip flattens the top folder, patches the page and reports sizes', (
   assert.ok(!existsSync(join(out, 'app', 'webcrafts-coi.js')))
 })
 
-// PhotoCraft's zip ships its wasm-bindgen JS in app/ but its snippets/ at the top: the browser asks for
-// app/snippets/…, gets a 404, and the app never starts. The copy has to sit where the import resolves.
+// PhotoCraft's zip has its wasm-bindgen JS in app/ but its snippets/ at the top. The browser requests app/snippets/…,
+// gets a 404 and the app doesn't start, so the copy has to be in the path that the import resolves to.
 test('installZip puts snippets/ next to the JS that imports it, when the build left it elsewhere', () => {
   const out = tempDir()
   const zip = makeZip({
@@ -163,8 +164,8 @@ test('installZip sets up isolation files for isolated apps and rejects zips with
   assert.ok(!existsSync(join(out, 'bad')))
 })
 
-// unzip keeps an archive's symbolic links: one leading out of the app's folder would serve, and publish,
-// a file of the machine that builds the site.
+// unzip keeps the symbolic links of an archive. One that points out of the app's folder would publish a file of the
+// machine that builds the site.
 test('installZip refuses an archive with a link out of its folder, and keeps the links inside it', (t) => {
   const outside = tempDir()
   writeFileSync(join(outside, 'index.html'), 'a file of the runner')
@@ -182,7 +183,7 @@ test('installZip refuses an archive with a link out of its folder, and keeps the
   })
   installZip(inside, join(out, 'inside'), { app: { id: 'inside' }, siteDir: site })
   assert.ok(lstatSync(join(out, 'inside', 'alias.html')).isSymbolicLink())
-  // A link back in through the name of the zip's top folder, which the installed folder doesn't keep.
+  // A link that comes back in through the name of the zip's top folder, which the installed folder doesn't keep.
   const back = zipOf((src) => {
     mkdirSync(join(src, 'app-web'))
     writeFileSync(join(src, 'app-web', 'index.html'), '<html></html>')
@@ -200,7 +201,7 @@ test('installZip refuses an archive with a link out of its folder, and keeps the
   if (!lstatSync(join(probe, 'leak.txt')).isSymbolicLink()) return t.skip('this unzip turns links that lead out into plain files')
   assert.throws(() => installZip(leak, join(out, 'leak'), { app: { id: 'leak' }, siteDir: site }), /link out of the app's folder: leak\.txt/)
   assert.ok(!existsSync(join(out, 'leak')))
-  // A lone top-level link to a folder isn't the app's folder either.
+  // If the only top-level item is a link to a folder, it isn't the app's folder either.
   const top = zipOf((src) => symlinkSync(outside, join(src, 'app-web')))
   assert.throws(() => installZip(top, join(out, 'top'), { app: { id: 'top' }, siteDir: site }), /link out of the app's folder: app-web/)
   assert.ok(!existsSync(join(out, 'top')))
@@ -216,8 +217,8 @@ test('installZip notices an app that registers its own service worker', () => {
   assert.equal(installZip(none, join(out, 'none'), { app: { id: 'none' }, siteDir: site }).ownWorker, false)
 })
 
-// Packing is what lets more apps fit in GitHub Pages' 1 GB: it has to shrink what is stored, and give back
-// exactly the original bytes.
+// Packing allows more apps to fit in the 1 GB of GitHub Pages. It has to reduce the stored size and return exactly the
+// original bytes.
 test('packFiles gzips big compressible files only, and the .gz holds the original bytes; discardPack takes it back', () => {
   const dir = tempDir()
   const wasm = Buffer.alloc(2 * 1024 * 1024, 'wasm-ish code ')
@@ -237,8 +238,8 @@ test('packFiles gzips big compressible files only, and the .gz holds the origina
   assert.ok(!existsSync(join(dir, 'app_bg.wasm.gz')) && existsSync(join(dir, 'app_bg.wasm')))
 })
 
-// The page's classic scripts and stylesheets load on the first visit, before the worker is in charge: packed,
-// they would fail.
+// The classic scripts and the stylesheets of the page load on the first visit before the worker takes control, so they
+// would fail if they were packed.
 test('packFiles leaves out what the page loads before the worker is in charge', () => {
   const dir = tempDir()
   writeFileSync(join(dir, 'index.html'), '<link rel="stylesheet" href="./big.css"><script src="classic.js"></script><script type="module" src="./mod.js"></script>')
@@ -265,7 +266,7 @@ test('packApp hands the packed files to the folder\'s service worker and holds t
   assert.match(html, /type="text\/x-webcrafts-module" src="\.\/a\.js"/)
   assert.doesNotMatch(html, /preload/)
 
-  // An isolated app already has the page script: its worker gets the list, and isolation stays on.
+  // An isolated app already has the page script. Its worker receives the list of packed files and keeps the isolation.
   const iso = tempDir()
   const page = patchPage('<html><meta charset="utf-8"><script type="module" src="./a.js"></script></html>', { isolated: true })
   writeFileSync(join(iso, 'index.html'), page)

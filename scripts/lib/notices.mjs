@@ -1,7 +1,7 @@
 import { getFile } from './github.mjs'
 
-// The licenses the project accepts, each with words its text has. Each app is a work of its own, served beside the
-// others: the GPL of one doesn't reach the rest.
+// The licenses the project accepts, each with a pattern found in its text. Each app is an independent work served next
+// to the others, so the GPL of one app doesn't apply to the rest.
 const BSD = /Redistribution and use in source and binary forms/
 const GPL3 = /GNU GENERAL PUBLIC LICENSE\s+Version 3/i
 const ACCEPTED = {
@@ -18,18 +18,21 @@ const ACCEPTED = {
 }
 const LICENSES = ['LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'LICENSE-GPL-3.0', 'LICENSE-GPL', 'COPYING'].flatMap((name) => [name, `${name}.txt`, `${name}.md`])
 const NOTICES = ['NOTICE', 'NOTICE.md', 'NOTICE.txt', 'LICENSE-BRAND', 'TRADEMARKS.md']
-// Lists of what an app includes, linked: some run to a megabyte. Cargo.lock names every library compiled into it.
+// Lists of what an app includes. They are linked and not copied, because some take up a megabyte. Cargo.lock names
+// every library compiled into the app.
 const LISTS = ['Cargo.lock', 'ATTRIBUTION.md', 'ASSETS.md', 'assets/ATTRIBUTION.md', 'docs/ATTRIBUTION.md', 'THIRD-PARTY-NOTICES.txt', 'THIRD-PARTY-LICENSES.txt']
 
-// The copyright lines of a text: not the blanks a license leaves to fill in, nor the GPL's own, its publisher's.
+// Returns the copyright lines of a text. It leaves out the blank ones that a license template has to fill in, and the
+// one of the GPL's own text, which belongs to its publisher.
 const copyrights = (text) =>
   (text?.match(/^[ \t]*copyright (?:(?:\(c\)|©) *(?![[<{ ])|\d{4}).*$/gim) ?? []).map((line) => line.trim()).filter((line) => !line.includes('Free Software Foundation'))
 
 export const block = (text) => `~~~~text\n${text.replace(/\r/g, '').trimEnd()}\n~~~~`
 
-// The entry of an app's release in THIRD-PARTY-NOTICES.md, from its repository at `tag`: the license its Cargo.toml
-// states, the holders, and its license and notice files, whole. Throws when the license isn't one the project
-// accepts (of "A OR B", one is enough; anything more involved is for a person to read), or its text isn't there.
+// Returns the entry of an app's release in THIRD-PARTY-NOTICES.md, read from its repository at `tag`. It has the
+// license stated in its Cargo.toml, the copyright holders, and the complete license and notice files. Throws when the
+// project doesn't accept the license or when the repository doesn't have its text. For "A OR B" it is enough to accept
+// one of them. A person has to review any more complex expression.
 export async function noticeOf(app, tag) {
   const names = ['Cargo.toml', 'README.md', ...LICENSES, ...NOTICES, ...LISTS]
   const files = Object.fromEntries(await Promise.all(names.map(async (name) => [name, await getFile(app.repo, tag, name)])))
@@ -39,13 +42,13 @@ export async function noticeOf(app, tag) {
   if (!accepted.length) throw new Error(`its license is ${license ?? 'unknown'}, not one the project accepts`)
   const isText = (name, id) => ACCEPTED[id].test(files[name])
   if (!has(LICENSES).some((name) => accepted.some((id) => isText(name, id)))) throw new Error(`its repository has no text of its license, ${license}`)
-  // With MIT to choose, the Apache text (11 KB) only goes in when it names someone.
+  // When MIT can be chosen, the Apache text (11 KB) is only included if it names a copyright holder.
   const mit = accepted.includes('MIT') && has(LICENSES).some((name) => isText(name, 'MIT'))
   const texts = has(LICENSES).filter((name) => !mit || isText(name, 'MIT') || !isText(name, 'Apache-2.0') || copyrights(files[name]).length)
   const holders = [...new Set(texts.flatMap((name) => copyrights(files[name])))]
   if (!holders.length) {
-    // A NOTICE names its app's holders in its first paragraph; further down come those of what the app includes. A
-    // README goes on after the holders in the same line (Lemon Studio's).
+    // A NOTICE names the holders of the app in its first paragraph, and further down those of what the app includes. In
+    // a README, the line may continue after the holders, as in Lemon Studio's.
     const line = copyrights(files.NOTICE?.trim().split(/\n\s*\n/)[0])[0] ?? copyrights(files['README.md'])[0]?.replace(/\. [A-Z].*$/, '.')
     const authors = files['Cargo.toml'].match(/^authors\s*=\s*\["([^"]+)"/m)?.[1]
     holders.push(line ?? authors ?? `Colaboradores de ${app.name}${files.NOTICE ? ' y los titulares que nombra su NOTICE' : ''}`)

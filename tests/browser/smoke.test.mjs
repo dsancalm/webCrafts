@@ -1,4 +1,4 @@
-// scripts/smoke.mjs on a site built from fake releases: --only takes the same list as build.mjs --only.
+// Tests scripts/smoke.mjs on a site built from fake releases. --only accepts the same list as build.mjs --only.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -11,7 +11,7 @@ test('smoke --only checks the apps named, spaces after the commas and all', { ti
   await buildSite(dir, {
     releases: {
       'o/a': [release('v1', { 'index.html': page('app', '') })],
-      // Only opening it shows this app is broken.
+      // The error of this app only appears when it is opened.
       'o/b': [release('v1', { 'index.html': page('app', '<script src="./missing.js"></script>') })],
     },
     apps: [app('photocraft', 'o/a'), app('wordcraft', 'o/b')],

@@ -11,8 +11,8 @@ const root = join(import.meta.dirname, '..')
 const run = promisify(execFile)
 const webRelease = (tag, date, name) => ({ tag_name: tag, published_at: date, prerelease: false, assets: [{ name, state: 'uploaded' }] })
 
-// Runs `script` on <dir>/apps.json and <dir>/versions.lock.json against the fake GitHub `gh`, with the commit
-// message going to <dir>/message.txt. Resolves to its { stdout, stderr } and what it wrote to GITHUB_OUTPUT.
+// Runs `script` with <dir>/apps.json and <dir>/versions.lock.json against the fake GitHub `gh`. The commit message is
+// written to <dir>/message.txt. Resolves to { stdout, stderr } and what the script wrote to GITHUB_OUTPUT.
 async function runUpdate(dir, gh, { script = 'scripts/update.mjs', args = [], env = {} } = {}) {
   const output = join(dir, 'output')
   writeFileSync(output, '')
@@ -71,7 +71,7 @@ test('update.mjs moves apps to their newest stable release, and only reports a c
     assert.equal(first.output, 'changed=true\n')
     assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update PhotoCraft v2 → v3, Lemon Studio web.8 → web.9\n')
 
-    // Nothing new: no change, no commit, the file untouched.
+    // There are no new releases, so there is no change and no commit, and the file isn't modified.
     const before = readFileSync(lock, 'utf8')
     const { stdout, output } = await runUpdate(dir, gh)
     assert.match(stdout, /No app has a new release: nothing to deploy\./)
@@ -82,7 +82,7 @@ test('update.mjs moves apps to their newest stable release, and only reports a c
   }
 })
 
-// The site can't hand out a version without its license, and one app's problem is no reason to stop the others.
+// The site can't distribute a version without its license, and a problem with one app must not stop the others.
 test('a release whose license the project does not accept is held back, and the other apps still move', async () => {
   const gh = await fakeGitHub({
     'o/photo': [{ ...webRelease('v2', '2026-10-03T00:00:00Z', 'photo-web-2.zip'), files: { 'Cargo.toml': 'license = "BUSL-1.1"\n', LICENSE: 'Business Source License' } }],
@@ -119,7 +119,8 @@ test('pin keeps an app on its tag, whatever its newest release is', async () => 
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v1', 'v0'] })
     assert.equal(output, 'changed=false\n')
 
-    // Moving the pin moves the lock: it commits (no deploy: the pin shipped with the commit).
+    // When the pin changes, the lock changes and there is a commit. There is no deploy, because the commit that changed
+    // the pin was already deployed.
     writeCatalog(join(dir, 'apps.json'), [app('photocraft', 'o/photo', { name: 'PhotoCraft', pin: 'v2' })])
     assert.equal((await runUpdate(dir, gh)).output, 'changed=false\n')
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v2', 'v1', 'v0'] })
@@ -129,8 +130,8 @@ test('pin keeps an app on its tag, whatever its newest release is', async () => 
   }
 })
 
-// A copy of scripts/ with stub build.mjs and smoke.mjs: the wiring of --verify (trial build, Chrome check,
-// rollback of what fails, reporting) without downloads or a browser.
+// Creates a copy of scripts/ with fake build.mjs and smoke.mjs, to test the steps of --verify (trial build, check in
+// Chrome, rollback of what fails, report) without downloads or a browser.
 function stubScripts() {
   const dir = join(tempDir(), 'scripts')
   cpSync(join(root, 'scripts'), dir, { recursive: true })
@@ -138,13 +139,13 @@ function stubScripts() {
     join(dir, 'build.mjs'),
     `import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-// Like the real build: it reports to the run it's in.
+// Like the real build, it writes to the summary and the outputs of the run it is in.
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### webCrafts build\\n')
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'changed=stub\\n')
 const args = process.argv.slice(2)
 const arg = (n) => args[args.indexOf(n) + 1]
 const ids = arg('--only').split(',')
-// The deployed site may serve a release packed: the trial has to check it that way.
+// The deployed site may serve a release packed, so the trial has to check it packed.
 if (!args.includes('--pack-all')) throw new Error('the trial build must pack every app it can (--pack-all)')
 const fail = new Set((process.env.STUB_BUILD_FAIL ?? '').split(',').filter(Boolean))
 mkdirSync(arg('--out'), { recursive: true })
@@ -189,11 +190,11 @@ test('update.mjs --verify holds back releases that fail the trial build or Chrom
     runUpdate(dir, gh, { script, args: ['--verify'], env: { GITHUB_STEP_SUMMARY: summary, STUB_BUILD_FAIL: '', STUB_SMOKE_FAIL: '', ...fails } })
   try {
     const { stderr, output } = await verify({ STUB_BUILD_FAIL: 'wordcraft', STUB_SMOKE_FAIL: 'photocraft,newapp' })
-    // WordCraft's new release doesn't install; PhotoCraft's panics in Chrome: both stay on v1.
+    // WordCraft's new release doesn't install and PhotoCraft's panics in Chrome, so both stay on v1.
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v1'], wordcraft: ['v1'], newapp: ['v2'] })
     assert.match(stderr, /wordcraft: v2 doesn't install: the zip has no index\.html; staying on v1/)
     assert.match(stderr, /photocraft: v2 fails in Chrome: panicked at src\/lib\.rs:1; staying on v1/)
-    // NewApp has no earlier version to stay on, so it goes in with a warning.
+    // NewApp has no earlier version to stay on, so it is added with a warning.
     assert.match(stderr, /newapp: v2 fails in Chrome: panicked at src\/lib\.rs:1 and there is no earlier version/)
     assert.equal(output, 'changed=true\n')
     assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update NewApp v2\n')
@@ -203,13 +204,13 @@ test('update.mjs --verify holds back releases that fail the trial build or Chrom
     assert.match(lines, /- WordCraft v2: doesn't install: the zip has no index\.html; stays on v1/)
     assert.ok(!lines.includes('### webCrafts build'), 'the trial build does not write to this run\'s summary')
 
-    // Everything passes: all promoted.
+    // All the releases pass, so all of them are promoted.
     writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1'], wordcraft: ['v1'] } }))
     await verify({})
     assert.deepEqual(readLock(lock).apps, { photocraft: ['v2', 'v1'], wordcraft: ['v2', 'v1'], newapp: ['v2'] })
     assert.equal(readFileSync(join(dir, 'message.txt'), 'utf8'), 'Update PhotoCraft v1 → v2, WordCraft v1 → v2, NewApp v2\n')
 
-    // Every new release held back: nothing to deploy, but there were new releases, and the summary says so.
+    // All the new releases are held back, so there is nothing to deploy. The summary has to mention them anyway.
     writeFileSync(lock, JSON.stringify({ apps: { photocraft: ['v1'], wordcraft: ['v1'], newapp: ['v2'] } }))
     writeFileSync(summary, '')
     const held = await verify({ STUB_SMOKE_FAIL: 'photocraft,wordcraft' })

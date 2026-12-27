@@ -1,8 +1,8 @@
-# Dependabot opens a weekly pull request when the npm dev dependency (playwright-core, smoke.mjs's driver) or
-# an action used in .github/workflows has a new version. Every pull request runs pages.yml (unit tests,
-# browser tests, build and smoke test), so a red check says the update needs a look before merging.
-# Minor and patch updates come grouped, one pull request per ecosystem; each major version gets its own.
-# The apps' own releases are not npm packages: update.yml moves those, daily.
+# Dependabot opens a pull request every week when there is a new version of the npm development dependency
+# (playwright-core, which smoke.mjs uses to control the browser) or of an action used in .github/workflows. Every pull
+# request runs pages.yml (unit tests, browser tests, build and smoke test), so a failed check means that the update has
+# to be reviewed before merging. Minor and patch updates are grouped in one pull request per ecosystem. Each major
+# version has its own. The releases of the apps are not npm packages. update.yml updates them every day.
 version: 2
 updates:
   - package-ecosystem: npm

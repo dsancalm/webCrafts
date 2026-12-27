@@ -1,4 +1,4 @@
-/* The page stays neutral: the colour comes from the apps' icons. */
+/* The page uses neutral colours. The only colour comes from the apps' icons. */
 @font-face {
   font-family: "Bricolage Grotesque";
   src: url("fonts/bricolage-grotesque.woff2") format("woff2");
@@ -11,7 +11,7 @@
   --surface: #1b1b19;
   --raised: #2a2a27;
   --line: #2f2f2b;
-  --edge: #74746c; /* the outline of a control: 3:1 on --bg */
+  --edge: #74746c; /* outline of the controls, with a contrast of 3:1 on --bg */
   --text: #f0efea;
   --muted: #aeada5;
   --faint: #918f87;
@@ -74,7 +74,7 @@ button { font: inherit; }
 }
 .skip:focus { position: fixed !important; top: 8px; left: 8px; width: auto; height: auto; clip: auto; padding: 8px 12px; background: var(--surface); z-index: 10; }
 
-/* Language and naming switches: everything is rendered twice, the stylesheet picks. */
+/* Language and naming switches. The page has both versions of each text and the stylesheet shows one of them. */
 .l-es, .alt { display: none; }
 :root[data-lang="es"] .l-es { display: inline; }
 :root[data-lang="es"] .l-en { display: none; }
@@ -151,7 +151,7 @@ h1 {
   .pause { bottom: -56px; }
 }
 
-/* Search, sections and naming: they stay at the top while the list scrolls. */
+/* Search, sections and naming, which stay at the top while the list scrolls. */
 .bar {
   position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px 32px;
   padding: 12px 0; margin-bottom: 40px; background: var(--bg); border-bottom: 1px solid var(--line);
@@ -192,7 +192,7 @@ h1 {
   .jump a, .switch { white-space: nowrap; }
 }
 @media (max-width: 999px) {
-  /* Only the search stays at the top: the rest would take too much of a small screen. */
+  /* Only the search stays at the top, because the rest would take up too much of a small screen. */
   .bar { display: contents; }
   .search { position: sticky; top: 8px; z-index: 5; }
   .jump { margin: 12px 0 8px -10px; }
@@ -200,8 +200,8 @@ h1 {
 }
 
 /* List */
-/* What a link or the keyboard brings into view stops below the bar. (Not scroll-padding: using the bar itself
-   would then scroll the page.) */
+/* An element brought into view by a link or the keyboard stops below the bar. scroll-padding isn't used for this,
+   because the page would then scroll when using the bar itself. */
 #apps, .group, .card, .card a { scroll-margin-top: 88px; }
 #apps.searching { min-height: 100vh; }
 .group { margin: 0 0 56px; }
@@ -310,11 +310,11 @@ h1 {
   :is(.reset-open, .pause, .clear-search, .reset .actions button):active { transform: scale(0.96); }
   .card:not(.disabled):active .icon { transform: scale(0.94); }
 
-  /* On load the icons are dealt onto the wall, one after another. */
+  /* When the page loads, the icons appear on the wall one after another. */
   .tile img { animation: deal 0.6s var(--ease) calc(var(--i) * 28ms) backwards; }
   @keyframes deal { from { opacity: 0; transform: translateY(28px) rotate(-14deg) scale(0.6); } }
 
-  /* Down the list, each icon settles into its card as it comes into view. */
+  /* In the list, each icon moves to its place in the card when it comes into view. */
   @supports (animation-timeline: view()) {
     .icon { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% entry 160%; }
     @keyframes settle { from { rotate: -16deg; scale: 0.7; } }
