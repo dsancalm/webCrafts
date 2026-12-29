@@ -24,14 +24,14 @@ La web no incluye ningún paquete de npm. Los de `package-lock.json` solo se usa
 ## Apps
 
 <!-- app: photocraft -->
-### PhotoCraft v0.24.6
+### PhotoCraft v0.25.0
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 ArtCraft Team and the PhotoCraft contributors
-- Código fuente: https://github.com/storytold/photocraft/tree/v0.24.6
-- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/photocraft/blob/v0.24.6/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/photocraft/blob/v0.24.6/ATTRIBUTION.md)
+- Código fuente: https://github.com/storytold/photocraft/tree/v0.25.0
+- Lo que incluye de otros: [Cargo.lock](https://github.com/storytold/photocraft/blob/v0.25.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/storytold/photocraft/blob/v0.25.0/ATTRIBUTION.md)
 
-[LICENSE-MIT](https://github.com/storytold/photocraft/blob/v0.24.6/LICENSE-MIT):
+[LICENSE-MIT](https://github.com/storytold/photocraft/blob/v0.25.0/LICENSE-MIT):
 
 ~~~~text
 MIT License
@@ -57,7 +57,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-[NOTICE](https://github.com/storytold/photocraft/blob/v0.24.6/NOTICE):
+[NOTICE](https://github.com/storytold/photocraft/blob/v0.25.0/NOTICE):
 
 ~~~~text
 PhotoCraft
@@ -80,6 +80,7 @@ Lucide icons (assets/icons/*.svg, except slice-knife.svg) — ISC; icons derived
 SCOWL English word list (assets/dict/en_US-scowl-50.txt.gz) — SCOWL license. See assets/dict/LICENSE-SCOWL.txt.
 libfacedetection face detection weights and network (crates/algo/data/libfacedetection.bin, crates/algo/src/faces/cnn.rs) — BSD-3-Clause, Copyright (c) 2015-2019, Shiqi Yu, all rights reserved. See crates/algo/data/LICENSE-libfacedetection.txt.
 Interface translations (embedded at build time from storytold/craft-i18n locales/<code>/common.tsv and photocraft.tsv, at the commit in craft-i18n.rev) — MIT OR Apache-2.0, Copyright (c) 2026 ArtCraft Team and the craft-i18n contributors; the license texts are the same as LICENSE-MIT and LICENSE-APACHE. Per-language credits and provenance: https://github.com/storytold/craft-i18n/blob/main/ATTRIBUTION.md
+Hyphenation data (embedded at build time by craft-proof from storytold/craft-i18n language-data/, at the commit in craft-i18n.rev): the Moby Hyphenator II English word list by Grady Ward — public domain; the English hyphenation patterns (en-us/hyphenation.pat), trained from that list by the DesignCraft contributors — public domain (CC0-1.0); the English and Russian word supplements (en-us/en-extra.txt, ru/ru-extra.txt) by the WordCraft contributors — MIT OR Apache-2.0; TeX hyphenation patterns from hyph-utf8, each embedded with its copyright and licence header: German, Copyright (c) 2013-2024 Stephan Hennig, Werner Lemberg, Günter Milde, Sander van Geloven, Georg Pfeiffer, Gisbert W. Selke, Tobias Wendorf, Keno Wehr — MIT; Polish, Copyright (C) 1987-1995 Hanna Kołodziejska, Bogusław Jackowski, Marek Ryćko — MIT; Italian, Copyright (C) 2008-2011 Claudio Beccari — MIT; Portuguese, Copyright (C) 1987, 1994, 1996, 2015 Pedro J. de Rezende, 1996, 2015 J. Joao Dias Almeida, 2024 Leonardo Araujo and Aline Benevides — BSD-3-Clause; and the SCOWL English spelling lists — SCOWL license (see assets/dict/LICENSE-SCOWL.txt).
 
 Builds made with craft-fonts (CRAFT_FONTS_DIR; all official releases) also embed the fonts listed in
 https://github.com/storytold/craft-fonts/blob/main/ATTRIBUTION.md (today BIZ UDPGothic, Shippori Mincho and
@@ -306,6 +307,41 @@ Original src/avx2/fdct.rs opening notice
  * Based on the x86 SIMD extension for IJG JPEG library
  * Copyright (C) 1999-2006, MIYASAKA Masaru.
  */
+
+Shared SDK dependency notices
+
+aes 0.9.4 (unmodified dependency), MIT OR Apache-2.0.
+Copyright (c) 2018-2024 The RustCrypto Project Developers
+Copyright (c) 2018 Artyom Pavlov
+Source: https://crates.io/crates/aes/0.9.4 and https://github.com/RustCrypto/block-ciphers.
+
+cipher 0.5.2 (unmodified dependency), MIT OR Apache-2.0.
+Copyright (c) 2016-2025 RustCrypto Developers
+Source: https://crates.io/crates/cipher/0.5.2 and https://github.com/RustCrypto/traits.
+
+cpubits 0.1.1 (unmodified dependency), MIT OR Apache-2.0.
+Copyright (c) 2023-2026 The RustCrypto Project Developers
+Copyright (c) 2014 Alex Crichton (vendored cfg_if macro).
+Source: https://crates.io/crates/cpubits/0.1.1 and https://github.com/RustCrypto/utils.
+
+inout 0.2.6 (unmodified dependency), MIT OR Apache-2.0.
+Copyright (c) 2022-2025 The RustCrypto Project Developers
+Copyright (c) 2022 Artyom Pavlov
+Source: https://crates.io/crates/inout/0.2.6 and https://github.com/RustCrypto/utils.
+
+md-5 0.11.0 (unmodified dependency), MIT OR Apache-2.0.
+Copyright (c) 2016-2026 The RustCrypto Project Developers
+Copyright (c) 2016 Artyom Pavlov
+Copyright (c) 2009-2013 Mozilla Foundation
+Copyright (c) 2006-2009 Graydon Hoare
+Source: https://crates.io/crates/md-5/0.11.0 and https://github.com/RustCrypto/hashes.
+
+sysinfo 0.39.6 (unmodified dependency), MIT.
+Copyright (c) 2015 Guillaume Gomez
+Source: https://crates.io/crates/sysinfo/0.39.6 and https://github.com/GuillaumeGomez/sysinfo.
+
+The MIT permission and warranty terms are retained in LICENSE-MIT; Apache-2.0 terms
+are retained in LICENSE-APACHE. These published packages contain no separate NOTICE file.
 ~~~~
 
 <!-- app: vectorcraft -->
@@ -2282,14 +2318,14 @@ Per-file asset list: `assets/ATTRIBUTION.md`.
 ~~~~
 
 <!-- app: firecraft -->
-### FireCraft v0.4.7
+### FireCraft v0.4.9
 
 - Licencia: Apache-2.0
 - Copyright: Copyright 2026 FireCraft contributors
-- Código fuente: https://github.com/aliasfoxkde/FireCraft/tree/v0.4.7
-- Lo que incluye de otros: [Cargo.lock](https://github.com/aliasfoxkde/FireCraft/blob/v0.4.7/Cargo.lock), [docs/ATTRIBUTION.md](https://github.com/aliasfoxkde/FireCraft/blob/v0.4.7/docs/ATTRIBUTION.md)
+- Código fuente: https://github.com/aliasfoxkde/FireCraft/tree/v0.4.9
+- Lo que incluye de otros: [Cargo.lock](https://github.com/aliasfoxkde/FireCraft/blob/v0.4.9/Cargo.lock), [docs/ATTRIBUTION.md](https://github.com/aliasfoxkde/FireCraft/blob/v0.4.9/docs/ATTRIBUTION.md)
 
-[LICENSE](https://github.com/aliasfoxkde/FireCraft/blob/v0.4.7/LICENSE):
+[LICENSE](https://github.com/aliasfoxkde/FireCraft/blob/v0.4.9/LICENSE):
 
 ~~~~text
                               Apache License
@@ -2547,7 +2583,7 @@ The `jpeg-encoder` dependency carries IJG-derived code; see its license terms
 and source distribution for the associated conditions.
 ~~~~
 
-[NOTICE](https://github.com/aliasfoxkde/FireCraft/blob/v0.4.7/NOTICE):
+[NOTICE](https://github.com/aliasfoxkde/FireCraft/blob/v0.4.9/NOTICE):
 
 ~~~~text
 FireCraft is an independent project and is not affiliated with, sponsored by,
@@ -4646,14 +4682,14 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 ~~~~
 
 <!-- app: notecraft -->
-### NoteCraft v0.0.44
+### NoteCraft v0.0.45
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 AlienTech Software and the NoteCraft contributors
-- Código fuente: https://github.com/AlienTechSoftware/notecraft/tree/v0.0.44
-- Lo que incluye de otros: [Cargo.lock](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.44/Cargo.lock), [ATTRIBUTION.md](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.44/ATTRIBUTION.md)
+- Código fuente: https://github.com/AlienTechSoftware/notecraft/tree/v0.0.45
+- Lo que incluye de otros: [Cargo.lock](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.45/Cargo.lock), [ATTRIBUTION.md](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.45/ATTRIBUTION.md)
 
-[LICENSE-MIT](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.44/LICENSE-MIT):
+[LICENSE-MIT](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.45/LICENSE-MIT):
 
 ~~~~text
 MIT License
@@ -4679,7 +4715,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-[NOTICE](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.44/NOTICE):
+[NOTICE](https://github.com/AlienTechSoftware/notecraft/blob/v0.0.45/NOTICE):
 
 ~~~~text
 NoteCraft
@@ -5674,14 +5710,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
 <!-- app: solidcraft -->
-### SolidCraft v0.75.0
+### SolidCraft v0.77.0
 
 - Licencia: MIT OR Apache-2.0
 - Copyright: Copyright (c) 2026 SolidCraft contributors
-- Código fuente: https://github.com/bherbruck/solvecraft/tree/v0.75.0
-- Lo que incluye de otros: [Cargo.lock](https://github.com/bherbruck/solvecraft/blob/v0.75.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/bherbruck/solvecraft/blob/v0.75.0/ATTRIBUTION.md), [THIRD-PARTY-LICENSES.txt](https://github.com/bherbruck/solvecraft/blob/v0.75.0/THIRD-PARTY-LICENSES.txt)
+- Código fuente: https://github.com/bherbruck/solvecraft/tree/v0.77.0
+- Lo que incluye de otros: [Cargo.lock](https://github.com/bherbruck/solvecraft/blob/v0.77.0/Cargo.lock), [ATTRIBUTION.md](https://github.com/bherbruck/solvecraft/blob/v0.77.0/ATTRIBUTION.md), [THIRD-PARTY-LICENSES.txt](https://github.com/bherbruck/solvecraft/blob/v0.77.0/THIRD-PARTY-LICENSES.txt)
 
-[LICENSE-MIT](https://github.com/bherbruck/solvecraft/blob/v0.75.0/LICENSE-MIT):
+[LICENSE-MIT](https://github.com/bherbruck/solvecraft/blob/v0.77.0/LICENSE-MIT):
 
 ~~~~text
 MIT License
@@ -5707,7 +5743,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-[NOTICE](https://github.com/bherbruck/solvecraft/blob/v0.75.0/NOTICE):
+[NOTICE](https://github.com/bherbruck/solvecraft/blob/v0.77.0/NOTICE):
 
 ~~~~text
 SolidCraft
@@ -5757,7 +5793,7 @@ of the Blender Foundation. Product names appear only to describe compatibility, 
 navigation presets in Preferences › Navigation and file formats from public specifications.
 ~~~~
 
-[LICENSE-BRAND](https://github.com/bherbruck/solvecraft/blob/v0.75.0/LICENSE-BRAND):
+[LICENSE-BRAND](https://github.com/bherbruck/solvecraft/blob/v0.77.0/LICENSE-BRAND):
 
 ~~~~text
 SolidCraft Brand Licence
